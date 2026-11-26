@@ -1,7 +1,7 @@
-// Genera los iconos de la app: bandera de España ondeando (fondo) y emblema legionario (primer plano).
+// Genera los iconos de la app: bandera de España ondeando (fondo) y dos fusiles cruzados (primer plano).
 // Salida: recursos/android/res/mipmap-*/ (icono adaptativo + versiones clásicas) y recursos/icono-512.png (Google Play).
 // Uso: node tools/gen_iconos.js   (requiere Playwright con Chromium)
-const { chromium } = require('playwright');
+const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..', 'recursos');
 
@@ -17,30 +17,27 @@ const BANDERA = `
   <path d="M0 0 C 20 6, 30 50, 54 54 S 90 100, 108 108 L108 0 Z" fill="#000" opacity=".08"/>
   <rect width="108" height="108" fill="url(#luz)"/><rect width="108" height="108" fill="url(#vin)"/>`;
 
-// emblema: alabarda, arcabuz y ballesta cruzados bajo corona (dibujo propio)
-const FORMAS = `<path d="M62 54 L68 26 L84 42 L100 16 L116 42 L132 26 L138 54 Z"/><rect x="58" y="54" width="84" height="11" rx="2"/>
-  <circle cx="68" cy="22" r="5"/><circle cx="100" cy="12" r="5"/><circle cx="132" cy="22" r="5"/>
-  <path d="M150 86 Q176 86 180 112 L160 102 Z"/><path d="M161 79 L176 60 L169 84 Z"/><path d="M151 199 L172 221 L160 229 L139 208 Z"/><rect x="94" y="208" width="12" height="16" rx="2"/>`;
-const TRAZOS = `<line x1="40" y1="216" x2="162" y2="80"/><line x1="146" y1="200" x2="36" y2="80"/><line x1="100" y1="98" x2="100" y2="214"/><path d="M44 124 Q100 84 156 124"/><path d="M44 124 L100 146 L156 124" stroke-width="7"/>`;
-// el emblema ocupa la zona segura del icono adaptativo (66 dp centrales de 108)
+// distintivo: dos fusiles con bayoneta cruzados (dibujo propio, sin emblemas oficiales)
+const RIFLE = `<path d="M100 14 L103.5 50 L96.5 50 Z"/><rect x="97.5" y="48" width="5" height="62"/><rect x="95" y="78" width="10" height="72" rx="3"/><path d="M95 146 L105 146 L113 207 L92 214 Z"/><circle cx="108.5" cy="141" r="4"/>`;
+const FORMAS = `<g transform="rotate(38 100 120)">${RIFLE}</g><g transform="rotate(-38 100 120)">${RIFLE}</g>`;
+// el distintivo ocupa la zona segura del icono adaptativo (66 dp centrales de 108)
 const EMBLEMA = `
   <defs><filter id="sombra" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.6" flood-color="#000" flood-opacity=".55"/></filter></defs>
-  <g transform="translate(26 20) scale(0.28)" filter="url(#sombra)">
-    <g fill="#e8b923" stroke="#e8b923" stroke-width="28" stroke-linejoin="round" stroke-linecap="round">${FORMAS}<g fill="none">${TRAZOS}</g></g>
-    <g fill="#1b0f06" stroke="#1b0f06" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">${FORMAS}<g fill="none">${TRAZOS}</g></g>
-    <g fill="none" stroke="#5a3a12" stroke-width="2.5" stroke-linecap="round" opacity=".9">${TRAZOS}</g>
+  <g transform="translate(22 17.5) scale(0.32)" filter="url(#sombra)">
+    <g fill="#e8b923" stroke="#e8b923" stroke-width="24" stroke-linejoin="round" stroke-linecap="round">${FORMAS}</g>
+    <g fill="#1b0f06" stroke="#1b0f06" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">${FORMAS}</g>
   </g>`;
 
 let nc = 0;
 const svg = (contenido, forma) => { const id = 'c' + (nc++); return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="100%" height="100%">
   ${forma ? `<defs><clipPath id="${id}">${forma}</clipPath></defs><g clip-path="url(#${id})">${contenido}</g>` : contenido}</svg>`; };
 const CUADRADO = '<rect x="9" y="9" width="90" height="90" rx="20"/>', CIRCULO = '<circle cx="54" cy="54" r="45"/>';
-// versión clásica: recorta el centro (90 de 108) para que el emblema quede grande
+// versión clásica: recorta el centro (90 de 108) para que el distintivo quede grande
 const clasico = (forma) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="9 9 90 90" width="100%" height="100%"><defs><clipPath id="c">${forma}</clipPath></defs><g clip-path="url(#c)">${BANDERA}${EMBLEMA}</g></svg>`;
 
 const DENS = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 (async () => {
-  const b = await chromium.launch(); const p = await b.newPage();
+  const b = await chromium.launch(process.env.CANAL ? { channel: process.env.CANAL } : {}); const p = await b.newPage();
   async function png(contenido, px, archivo, transparente) {
     await p.setViewportSize({ width: px, height: px });
     await p.setContent(`<html><body style="margin:0;background:${transparente ? 'transparent' : '#000'}">${contenido}</body></html>`);

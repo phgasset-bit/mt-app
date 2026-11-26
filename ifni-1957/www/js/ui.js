@@ -309,17 +309,14 @@ const UI = (() => {
     b.onclick = async () => { b.disabled = true; if (await Progreso.Anuncios.recompensado()) { Progreso.P.pts += res.pts; Progreso.guardar(); b.textContent = 'Pesetas dobladas'; onDoblar && onDoblar(); } else b.disabled = false; };
   }
 
-  // ---------- portada: bandera de España ondeando y emblema de la Legión ----------
+  // ---------- portada: bandera de España ondeando y distintivo del juego (dos fusiles cruzados, dibujo propio) ----------
   let nEmb = 0;
   function emblema(tam) {
     const id = 'emb' + (nEmb++);
-    return '<svg width="' + tam + '" height="' + Math.round(tam * 1.15) + '" viewBox="0 0 200 230" role="img" aria-label="Emblema de la Legión: alabarda, arcabuz y ballesta bajo corona"><defs>' +
-      '<g id="' + id + 'f"><path d="M62 54 L68 26 L84 42 L100 16 L116 42 L132 26 L138 54 Z"/><rect x="58" y="54" width="84" height="11" rx="2"/>' +
-      '<circle cx="68" cy="22" r="5"/><circle cx="100" cy="12" r="5"/><circle cx="132" cy="22" r="5"/>' +
-      '<path d="M150 86 Q176 86 180 112 L160 102 Z"/><path d="M161 79 L176 60 L169 84 Z"/><path d="M151 199 L172 221 L160 229 L139 208 Z"/><rect x="94" y="208" width="12" height="16" rx="2"/></g>' +
-      '<g id="' + id + 't" fill="none" stroke-linecap="round"><line x1="40" y1="216" x2="162" y2="80"/><line x1="146" y1="200" x2="36" y2="80"/><line x1="100" y1="98" x2="100" y2="214"/><path d="M44 124 Q100 84 156 124"/><path d="M44 124 L100 146 L156 124" stroke-width="0.4em"/></g></defs>' +
-      '<use href="#' + id + 'f" fill="#241307" stroke="#241307" stroke-width="10"/><use href="#' + id + 't" stroke="#241307" stroke-width="15"/>' +
-      '<use href="#' + id + 'f" fill="#e8b923"/><use href="#' + id + 't" stroke="#e8b923" stroke-width="7"/></svg>';
+    return '<svg width="' + tam + '" height="' + Math.round(tam * 1.15) + '" viewBox="0 0 200 230" role="img" aria-label="Dos fusiles cruzados"><defs>' +
+      '<g id="' + id + 'r"><path d="M100 14 L103.5 50 L96.5 50 Z"/><rect x="97.5" y="48" width="5" height="62"/><rect x="95" y="78" width="10" height="72" rx="3"/><path d="M95 146 L105 146 L113 207 L92 214 Z"/><circle cx="108.5" cy="141" r="4"/></g>' +
+      '<g id="' + id + 'f"><use href="#' + id + 'r" transform="rotate(38 100 120)"/><use href="#' + id + 'r" transform="rotate(-38 100 120)"/></g></defs>' +
+      '<use href="#' + id + 'f" fill="#241307" stroke="#241307" stroke-width="10" stroke-linejoin="round"/><use href="#' + id + 'f" fill="#e8b923"/></svg>';
   }
   function portada(alEntrar) {
     $('pEmblema').innerHTML = emblema(150);

@@ -72,5 +72,4 @@ Las mismas capturas valen para «Tablet de 7 pulgadas» y «Tablet de 10 pulgada
 
 ## Pendiente antes de pasar a producción
 
-- Cambiar el himno por una grabación con permiso (ver `PUBLICAR_GOOGLE_PLAY.md`).
-- Confirmar el uso del emblema de la Legión, que aparece en el icono, la cabecera y las capturas.
+- Himno y emblema de la Legión: resueltos (ver `PUBLICAR_GOOGLE_PLAY.md`). Hay que volver a subir a Play Console el icono, la cabecera y las capturas 7 y 8.

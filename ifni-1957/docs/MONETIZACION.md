@@ -81,7 +81,7 @@ Se ven en el antebrazo en primera persona, que es lo que el jugador mira todo el
 | Calavera y tibias | ◆ 60 | — |
 | Novio de la Muerte | ◆ 120 | — |
 | Cristo de la Buena Muerte | ◆ 150 | — |
-| Alabarda, arcabuz y ballesta | ◆ 200 | Sargento |
+| Fusiles cruzados | ◆ 200 | Sargento |
 
 Los cosméticos son la compra más aceptada en los shooters: no alteran el equilibrio y apelan a la identidad legionaria. Ampliación natural: gorrillos con borla de colores, camisas y medallas visibles en el uniforme.
 

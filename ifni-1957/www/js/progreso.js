@@ -59,7 +59,7 @@ const Progreso = (() => {
     legion: { nom: 'Puñal «Legión»', pts: 600, oro: 0, rango: 2 },
     novio: { nom: 'Novio de la Muerte', pts: 0, oro: 25 },
     cristo: { nom: 'Cristo de la Buena Muerte', pts: 0, oro: 30 },
-    armas: { nom: 'Alabarda, arcabuz y ballesta', pts: 0, oro: 40, rango: 4 }
+    armas: { nom: 'Fusiles cruzados', pts: 0, oro: 40, rango: 4 }
   };
   function dibujaTatuaje(id, g, cx, cy, s) {
     g.save(); g.translate(cx, cy); g.scale(s, s);
@@ -74,7 +74,7 @@ const Progreso = (() => {
       case 'legion': g.beginPath(); g.moveTo(0, -34); g.lineTo(5, 8); g.lineTo(-5, 8); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(-12, 10); g.lineTo(12, 10); g.moveTo(0, 10); g.lineTo(0, 24); g.stroke(); cinta(0, 30); texto('LEGIÓN', 4, 12); break;
       case 'novio': calavera(-22); cinta(16, 40); texto('NOVIO DE LA', 13, 9); texto('MUERTE', 24, 9); break;
       case 'cristo': g.lineWidth = 4; g.beginPath(); g.moveTo(0, -34); g.lineTo(0, 30); g.moveTo(-18, -18); g.lineTo(18, -18); g.stroke(); g.lineWidth = 1.5; for (let a = 0; a < 12; a++) { const an = a / 12 * 6.28; g.beginPath(); g.moveTo(Math.cos(an) * 9, -18 + Math.sin(an) * 9); g.lineTo(Math.cos(an) * 16, -18 + Math.sin(an) * 16); g.stroke(); } break;
-      case 'armas': g.lineWidth = 2.6; g.beginPath(); g.moveTo(-24, 28); g.lineTo(24, -28); g.moveTo(24, 28); g.lineTo(-24, -28); g.moveTo(0, 30); g.lineTo(0, -32); g.stroke(); g.beginPath(); g.moveTo(-24, -28); g.lineTo(-14, -30); g.lineTo(-20, -20); g.closePath(); g.fill(); g.beginPath(); g.arc(0, -10, 16, Math.PI * 1.15, Math.PI * 1.85); g.stroke(); g.fillRect(19, 22, 8, 10); break;
+      case 'armas': for (const s of [1, -1]) { g.save(); g.rotate(s * 0.66); g.beginPath(); g.moveTo(0, -36); g.lineTo(1.6, -22); g.lineTo(-1.6, -22); g.closePath(); g.fill(); g.fillRect(-1.2, -23, 2.4, 22); g.fillRect(-2.6, -12, 5.2, 24); g.beginPath(); g.moveTo(-2.6, 10); g.lineTo(2.6, 10); g.lineTo(5.5, 33); g.lineTo(-4, 35); g.closePath(); g.fill(); g.restore(); } break;
     }
     g.restore();
   }

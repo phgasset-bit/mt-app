@@ -50,8 +50,8 @@
 - Publicar `app-ads.txt` en la web del desarrollador con la línea `google.com, pub-5467403730677498, DIRECT, f08c47fec0942fa0`.
 - Guardado en la nube del progreso (Play Juegos) para no perder compras al desinstalar.
 - Recomendado: verificación de compras en servidor (contra fraude).
-- Consultar el uso comercial del emblema de la Legión con el Ministerio de Defensa.
-- **Sustituir `www/audio/himno.mp3`**: la grabación actual de «El novio de la muerte» es de terceros y solo vale para pruebas. Antes de publicar hay que poner una grabación propia o con permiso (o borrar el archivo: entonces suena la marcha de cornetas del juego).
+- Hecho: el emblema de la Legión se ha sustituido por un distintivo propio (dos fusiles cruzados) en el icono, la portada, el menú, el tatuaje y las imágenes de la ficha.
+- Hecho: se ha quitado `www/audio/himno.mp3` (grabación de terceros de «El novio de la muerte», obra aún con derechos). Suena la marcha de cornetas y tambores del propio juego. Si algún día se consigue una grabación con licencia, basta con volver a poner el archivo con ese nombre.
 
 ## Subida automática a la prueba interna (opcional)
 

@@ -137,12 +137,13 @@ const MISIONES = [
   {
     id: 'buchon1', epilogo: true, tit: 'Buchones sobre la Saguia', dato: 'Aeródromo de El Aaiún · febrero de 1958',
     parte: ['El 71 Escuadrón ha llegado a África con sus Hispano HA-1112 «Buchón». No hay aviación enemiga: vuestro trabajo es el ataque a tierra.',
-      'Pulsa GAS y el avión despega solo. En el aire, el joystick hacia arriba sube y hacia los lados gira. Bate las dos posiciones que frenan a la columna y vuelve a tomar tierra: cañones de 20 mm con CAÑÓN y cohetes de 80 mm con COHETE. No bajes demasiado sobre el enemigo: tiran a todo lo que vuela.'],
+      'Pulsa GAS y el avión despega solo. En el aire, el joystick hacia arriba sube y hacia los lados gira. Bate las dos posiciones que frenan a la columna y vuelve a tomar tierra: cañones de 20 mm con CAÑÓN y cohetes de 80 mm con COHETE. Entre una y otra saldrá un convoy de camiones: cázalo antes de que escape. No bajes demasiado sobre el enemigo: sus ametralladoras tiran a todo lo que vuela.'],
     historia: 'El 71 Escuadrón, con cazas Hispano Aviación HA-1112-M1L «Buchón», salió hacia África el 30 de enero de 1958 y operó desde Gando y El Aaiún. Sin aviación enemiga, los Buchones se emplearon en ataque a tierra con sus cañones de 20 mm y cohetes de 80 mm.',
     desierto: true, amp: 2, seed: 12.4, inicio: [120, 250], aliados: 0, caza: true, pista: { x: 120, z0: 255, z1: 40 },
     bumps: [[-60, 40, 45, 6], [-20, -170, 55, 7], [120, 150, 90, -2]],
     fases: [
       { tipo: 'take', x: -60, z: 40, n: 9, pos: 'trinchera', nom: 'Destruye el campamento de la trinchera' },
+      { tipo: 'caravana', x: -135, z: 170, de: [-135, 170], a: [-95, -250], n: 5, nom: 'Convoy enemigo en marcha: destruye los camiones antes de que escapen' },
       { tipo: 'take', x: -20, z: -170, n: 11, pos: 'rocas', nom: 'Destruye el campamento de los peñascos' },
       { tipo: 'aterriza', x: 120, z: 240, nom: 'Vuelve al aeródromo y toma tierra' }
     ]
@@ -158,6 +159,7 @@ const MISIONES = [
       { tipo: 'take', x: 40, z: 90, n: 8, nom: 'Bate los puestos avanzados' },
       { tipo: 'take', x: -40, z: -40, n: 10, pos: 'trinchera', nom: 'Bate la trinchera' },
       { tipo: 'take', x: 30, z: -170, n: 14, poblado: true, nom: 'Bate el poblado sin tocar las casas' },
+      { tipo: 'caravana', x: 60, z: -200, de: [60, -200], a: [135, 160], n: 6, nom: 'Huyen del poblado en camiones: córtales la retirada' },
       { tipo: 'aterriza', x: -120, z: 240, nom: 'Vuelve al aeródromo y toma tierra' }
     ]
   }

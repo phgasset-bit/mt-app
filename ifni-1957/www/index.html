@@ -60,6 +60,9 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bMira{right:calc(max(24px,env(safe-area-inset-right,0px)) + 104px);bottom:34px;width:62px;height:62px}
 #bRec{right:calc(max(24px,env(safe-area-inset-right,0px)) + 96px);bottom:112px;width:56px;height:56px;font-size:11px}
 #bAgach{right:max(24px,env(safe-area-inset-right,0px));bottom:160px;width:58px;height:58px;font-size:11px}
+#bCorre{right:calc(max(24px,env(safe-area-inset-right,0px)) + 160px);bottom:113px;width:54px;height:54px;font-size:10px}
+.zurdo #bCorre{right:auto;left:calc(max(24px,env(safe-area-inset-left,0px)) + 160px)}
+#bCorre.on{border-color:var(--oro,#f2b90f);color:#ffe08a}
 #bGran{right:calc(max(24px,env(safe-area-inset-right,0px)) + 180px);bottom:34px;width:58px;height:58px;font-size:11px}
 #bViva{left:calc(max(20px,env(safe-area-inset-left,0px)) + 76px);top:118px;width:74px;height:74px;border-color:var(--gualda);color:var(--gualda);font-size:16px}
 #bArma{left:calc(max(20px,env(safe-area-inset-left,0px)) + 160px);top:126px;width:52px;height:52px;font-size:11px}
@@ -273,6 +276,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
     <button class="bt" id="bGran" type="button">GRANADA</button>
     <button class="bt" id="bRec" type="button">RECARGA</button>
     <button class="bt" id="bAgach" type="button">AGACHAR</button>
+    <button class="bt" id="bCorre" type="button">CORRER</button>
     <button class="bt" id="bMira" type="button">MIRA</button>
     <button class="bt" id="bFuego" type="button">FUEGO</button>
   </div>

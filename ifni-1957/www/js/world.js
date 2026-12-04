@@ -760,6 +760,31 @@ const World = (() => {
     return { g, barcaza, torre, cuna: cunaG, boca: new C.Vector3(0, 0, -2.95) };
   }
 
+  // jeep Willys con ametralladora en afuste: conductor al volante y sirviente de pie
+  function jeep() {
+    const g = new C.Group(), verde = mat(0x5a5f3f), oscuro = mat(0x2a2b26), goma = mat(0x1c1c1a), lona = mat(0x7d7656), caqui = mat(0x8a8355), piel = mat(0xc99a74), gorro = mat(0x4d5a36), cristal = mat(0x9fb3bb, 'phong', { shininess: 90, transparent: true, opacity: 0.45 });
+    const caj = (w, h, d, m, x, y, z, p, rx) => { const o = new C.Mesh(new C.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; o.castShadow = o.receiveShadow = true; (p || g).add(o); return o; };
+    caj(1.5, 0.22, 3.3, verde, 0, 0.62, 0);                       // bastidor
+    caj(1.4, 0.42, 1.05, verde, 0, 0.94, -1.1);                    // capó
+    caj(1.5, 0.5, 0.08, verde, 0, 0.98, -1.66); caj(0.9, 0.3, 0.04, oscuro, 0, 0.98, -1.71); // calandra
+    for (const l of [-1, 1]) { caj(0.07, 0.5, 1.95, verde, l * 0.74, 0.98, 0.62); caj(0.36, 0.08, 0.8, verde, l * 0.86, 0.82, -1.15); const f = new C.Mesh(new C.SphereGeometry(0.09, 8, 6), mat(0xe9e2c8)); f.position.set(l * 0.5, 1.05, -1.7); g.add(f); }
+    caj(1.5, 0.5, 0.07, verde, 0, 0.98, 1.62);                     // portón
+    caj(1.36, 0.08, 0.45, lona, 0, 0.98, 0.05); caj(1.36, 0.42, 0.08, lona, 0, 1.2, 0.3); // asientos
+    caj(1.42, 0.5, 0.04, cristal, 0, 1.45, -0.55, g, -0.2); caj(1.5, 0.05, 0.05, verde, 0, 1.7, -0.6); for (const l of [-1, 1]) caj(0.05, 0.55, 0.05, verde, l * 0.73, 1.45, -0.56, g, -0.2);
+    for (const l of [-1, 1]) for (const z of [-1.1, 1.05]) { const r = new C.Mesh(new C.CylinderGeometry(0.4, 0.4, 0.26, 12), goma); r.rotation.z = Math.PI / 2; r.position.set(l * 0.78, 0.4, z); r.castShadow = true; g.add(r); const t = new C.Mesh(new C.CylinderGeometry(0.17, 0.17, 0.28, 8), verde); t.rotation.z = Math.PI / 2; t.position.copy(r.position); g.add(t); }
+    { const r = new C.Mesh(new C.CylinderGeometry(0.4, 0.4, 0.24, 12), goma); r.rotation.x = Math.PI / 2; r.position.set(0, 1.0, 1.8); g.add(r); }
+    const vol = new C.Mesh(new C.TorusGeometry(0.17, 0.02, 5, 12), oscuro); vol.position.set(-0.36, 1.32, -0.28); vol.rotation.x = -0.9; g.add(vol);
+    const figura = (p, x, y, z, alto) => { const f = new C.Group(); caj(0.46, alto, 0.28, caqui, 0, alto / 2, 0, f); for (const l of [-1, 1]) caj(0.13, 0.5, 0.42, caqui, l * 0.3, alto - 0.18, -0.2, f, -0.5); const c = new C.Mesh(new C.SphereGeometry(0.13, 8, 6), piel); c.position.y = alto + 0.15; c.castShadow = true; f.add(c); caj(0.24, 0.1, 0.28, gorro, 0, alto + 0.28, 0, f); f.position.set(x, y, z); p.add(f); return f; };
+    figura(g, -0.36, 1.02, 0.1, 0.6);                               // conductor
+    const torre = new C.Group(); torre.position.set(0, 0.74, 1.0); g.add(torre);
+    const poste = new C.Mesh(new C.CylinderGeometry(0.035, 0.05, 1.05, 6), oscuro); poste.position.y = 0.52; torre.add(poste);
+    figura(torre, 0, 0, 0.42, 1.25);                                // sirviente de la ametralladora
+    const cunaG = new C.Group(); cunaG.position.set(0, 1.1, 0); torre.add(cunaG);
+    caj(0.1, 0.13, 0.5, oscuro, 0, 0, -0.05, cunaG); caj(0.2, 0.14, 0.24, verde, -0.16, -0.04, -0.05, cunaG);
+    const tubo = new C.Mesh(new C.CylinderGeometry(0.022, 0.026, 0.95, 8), oscuro); tubo.rotation.x = Math.PI / 2; tubo.position.z = -0.72; cunaG.add(tubo);
+    return { g, torre, cuna: cunaG, boca: new C.Vector3(0, 0, -1.25), jeep: true };
+  }
+
   // camión militar de la columna: cabina, capó y caja con toldo
   function camion() {
     const g = new C.Group(), verde = mat(0x565b3e), lona = mat(0x7d7656), goma = mat(0x1c1c1a), cristal = mat(0x9fb3bb, 'phong', { shininess: 90 });
@@ -861,5 +886,5 @@ const World = (() => {
     return g;
   }
 
-  return { build, height, pathX, obstaculo, colisiona, coberturaCerca, soldado, avion, buchon, bomba, carro, camion, danar, blancosVivos, blancosDe, tex, rng, lin, mat, get refs() { return refs; } };
+  return { build, height, pathX, obstaculo, colisiona, coberturaCerca, soldado, avion, buchon, bomba, carro, jeep, camion, danar, blancosVivos, blancosDe, tex, rng, lin, mat, get refs() { return refs; } };
 })();

@@ -345,7 +345,7 @@
     if (s.esJugador) {
       if (G.vuelo) return;
       if (G.caza) { dmg *= 0.45; G.temblor = Math.max(G.temblor, 0.55); if (!(G.cazaAv > G.t) && P.vida - dmg > 0) { G.cazaAv = G.t + 2.5; aviso('¡Impacto en el avión! Aguanta al ' + Math.ceil(P.vida - dmg) + ' %' + (P.vida - dmg < 45 ? ' · sube y aléjate' : ''), 2); } if (P.vida - dmg <= 0 && !G.caza.suelo && !G.caza.aterrizando && !G.caza.caido) { $('dano').style.opacity = 0.9; Snd.impacto(); return derriboCaza('¡Te han dado! Motor en llamas: saltas en paracaídas'); } }
-      if (G.carro) dmg *= 0.3;
+      if (G.carro) dmg *= G.carro.jeep ? 0.75 : 0.3;
       P.vida -= dmg; G.minVida = Math.min(G.minVida, P.vida); Snd.impacto(); $('dano').style.opacity = clamp(dmg / 40, 0.35, 0.9);
       const rel = Math.atan2(-(desde.x - P.pos.x), -(desde.z - P.pos.z)) - P.yaw;
       const d = $('dir'); d.style.transform = 'rotate(' + (-rel) + 'rad)'; d.style.opacity = 1; G.dirT = 1.2;
@@ -556,7 +556,7 @@
     const V = G.vuelo; if (!V) return; G.vuelo = null;
     scene.remove(V.mira); G.avion = { m: V.m, libre: new V3(-Math.sin(V.rumbo) * 62, 4, -Math.cos(V.rumbo) * 62), t: 8 };
     P.yaw = V.yaw0; P.pitch = V.pitch0; disparando = false; G.mgCarro = false; G.pedido = 0;
-    $('bFuego').textContent = G.carro ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = G.carro ? 'AMETR.' : 'FUEGO';
+    $('bFuego').textContent = G.carro ? (G.carro.jeep ? 'AMETR.' : 'CAÑÓN') : 'FUEGO'; $('fuego2').textContent = G.carro ? 'AMETR.' : 'FUEGO';
     aviso('El Heinkel se retira. ¡Adelante!', 2.5);
   }
   function actualizaVuelo(dt) {
@@ -630,7 +630,7 @@
     particula(mz, 0xffffff, 0.55, 0.07, 0.5, 0, true);
     if (s.team === 'E') Snd.disparo('enemigo', dj, panDe(s.pos)); else Snd.disparo(fao ? 'z45' : 'enemigo', Math.max(dj, 8), panDe(s.pos));
     let p;
-    if (s.team === 'E') { p = (0.3 * Math.exp(-d / 55) + 0.03) * AJ.dif * (G.difX || 1); if (G.viva > 0) p *= 0.6; if (t.agach) p *= 0.55; if (t === P && P.mov > 0.3) p *= P.corriendo ? 0.4 : 0.75; if (t === P && G.salto && G.salto.fase !== 'suelo') p = G.salto.fase === 'campana' ? p * 0.3 : 0; if (t === P && G.nido) p *= 0.7; if (s.tirador) p = Math.min(0.3, p * 3.2); if (t === P && G.caza) p = (0.3 * Math.exp(-s.pos.distanceTo(G.caza.pos) / 70) + 0.015) * AJ.dif * (s.aa ? 1.5 : 0.6); }
+    if (s.team === 'E') { p = (0.3 * Math.exp(-d / 55) + 0.03) * AJ.dif * (G.difX || 1); if (G.viva > 0) p *= 0.6; if (t.agach) p *= 0.55; if (t === P && P.mov > 0.3) p *= P.corriendo ? 0.4 : 0.75; if (t === P && G.carro && G.carro.jeep) p *= clamp(1.25 - Math.abs(G.carro.vel) / 20, 0.5, 1.25); if (t === P && G.salto && G.salto.fase !== 'suelo') p = G.salto.fase === 'campana' ? p * 0.3 : 0; if (t === P && G.nido) p *= 0.7; if (s.tirador) p = Math.min(0.3, p * 3.2); if (t === P && G.caza) p = (0.3 * Math.exp(-s.pos.distanceTo(G.caza.pos) / 70) + 0.015) * AJ.dif * (s.aa ? 1.5 : 0.6); }
     else { p = (0.26 * Math.exp(-d / 60) + 0.05) * (G.viva > 0 ? 1.7 : 1); if (t.agach) p *= 0.6; if (fao) p *= 0.55; }
     const acierta = Math.random() < p;
     const dest = new V3(t.pos.x, t.pos.y + (t.agach ? 1 : 1.35), t.pos.z);
@@ -886,20 +886,21 @@
     }
     if (G_camp && G_camp.lleva) { const L = G_camp.lleva; P.vida = Math.max(55, L.vida); P.curas = Math.max(P.curas, L.curas); P.granadas = Math.max(P.granadas, L.granadas); }
     Snd.narrar(null);
-    G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza ? 'hidden' : '';
+    G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
-      const c = World.carro(); scene.add(c.g);
+      const c = m.jeep ? World.jeep() : World.carro(); scene.add(c.g);
       G.carro = Object.assign(c, { yaw: 0, vel: 0, rec: 0, obuses: 48, mgT: 0, n: 0, polvoT: 0, cab: 0, bal: 0, retro: 0 });
+      if (m.jeep) G.carros = [1].map(lado => { const a = World.jeep(); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + 4, 0, m.inicio[1] + 12), yaw: 0, lado, t: 0, raf: 0, polvoT: 0, vel: 0 }); }); else
       // el resto de la sección: dos carros más que avanzan a los flancos y baten la posición
       G.carros = [-1, 1].map(lado => { const a = World.carro(); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 16, 0, m.inicio[1] + 4), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0 }); });
     }
     G.camiones = null;
     if (m.convoy) { G.convoy = 100; G.camiones = [0, 1, 2].map(i => { const c = World.camion(); const z = m.inicio[1] + 12 + i * 12; c.pos = new V3(World.pathX(z), 0, z); scene.add(c.g); return c; }); }
-    $('bFuego').textContent = m.carro || m.caza ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = m.caza ? 'COHETE' : m.carro ? 'AMETR.' : 'FUEGO';
+    $('bFuego').textContent = m.jeep ? 'AMETR.' : m.carro || m.caza ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = m.caza ? 'COHETE' : m.carro ? 'AMETR.' : 'FUEGO';
     P.corre = P.corriendo = false; P.aliento = 1;
-    ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec'].forEach(id => $(id).style.visibility = m.carro || m.caza ? 'hidden' : ''); ['bCura', 'bMira', 'bViva'].forEach(id => $(id).style.visibility = m.caza ? 'hidden' : '');
+    ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec'].forEach(id => $(id).style.visibility = m.carro || m.caza ? 'hidden' : ''); ['bCura', 'bMira', 'bViva'].forEach(id => $(id).style.visibility = m.caza ? 'hidden' : ''); if (m.jeep) $('bMira').style.visibility = 'hidden';
     if (m.salto) {
       // el Junkers entra sobre la zona de salto; el jugador va en la puerta y la sección salta con él
       const av = World.avion(); av.position.set(m.inicio[0], H(m.inicio[0], m.inicio[1]) + m.salto.alt, m.inicio[1] + 60); scene.add(av);
@@ -929,7 +930,7 @@
     if (m.salto) { aviso('Luz roja: prepárate en la puerta del Junkers', 4); return; }
     if (m.avion && !m.salto) setTimeout(() => { if (G && G.m === m && jugando && P.avion > 0) aviso('Tienes una pasada de aviación: pulsa ✈ AVIÓN (arriba a la derecha) y pilotas tú el Heinkel', 6); }, 9000);
     if (m.caza) { $('bFuego').textContent = 'GAS'; aviso('Pulsa GAS para lanzar el motor: el avión despega solo al coger velocidad', 7); return; }
-    if (m.carro) aviso('Mandas una sección de tres M-24: joystick para conducir, CAÑÓN y AMETR. para disparar', 5);
+    if (m.jeep) aviso('Conduces el jeep con el joystick: AMETR. dispara adonde mires. No te pares bajo el fuego', 6); else if (m.carro) aviso('Mandas una sección de tres M-24: joystick para conducir, CAÑÓN y AMETR. para disparar', 5);
     Snd.corneta(m.noche ? 'diana' : 'ataque');
     setTimeout(() => G && G.m === m && voz('luchar', '¡LEGIONARIOS, A LUCHAR!', 1), 2600);
     setTimeout(() => G && G.m === m && (Snd.voz('coro_viva', 0.9), cartel('¡VIVA!')), 6200);
@@ -1043,11 +1044,12 @@
       if (!G.disparada && (dObj < 45 || P.pos.z < f.z + 20)) {
         G.disparada = true;
         f._spots.forEach((sp, k) => { const s = crearSoldado('E', sp.x, sp.z, k + 3, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: true, t: rnd(0.2, 1.5), spotYaw: sp.yaw }); s.yaw = sp.yaw; if (k % 4 === 2) s.tipoArma = 'fao'; });
-        voz('emboscada', '¡EMBOSCADA!'); aviso('¡Cuerpo a tierra! Busca cobertura', 3);
+        voz('emboscada', '¡EMBOSCADA!'); aviso(G.m.jeep ? '¡Emboscada! Pisa a fondo y bate los flancos con la ametralladora' : '¡Cuerpo a tierra! Busca cobertura', 3);
       }
       const n = G.disparada ? enemigosVivos().length : -1;
       G.obj2 = n < 0 ? 'Avanza con cuidado' : 'Enemigos: ' + n;
       if (G.disparada && n === 0) faseCumplida('Emboscada rechazada');
+      else if (G.disparada && G.m.jeep && P.pos.z < f.z - 60) faseCumplida('Emboscada cruzada a toda velocidad');
     } else if (f.tipo === 'nido') {
       G.holdT -= dt; G.oleada -= dt;
       if (G.oleada <= 0 && G.holdT > 12) {
@@ -1078,7 +1080,7 @@
     } else if (f.tipo === 'rescate') { /* lo lleva actualizaRescate */
     } else if (f.tipo === 'caravana') { actualizaCaravana(dt, f);
     } else if (f.tipo === 'aterriza') { G.obj2 = 'Baja de 45 m y enfila la pista por su cabecera';
-    } else if (f.tipo === 'reach') { G.obj2 = 'Sin enemigos a la vista'; if (dObj < 12) faseCumplida(G.camiones ? 'El convoy ha llegado' : 'Has alcanzado la columna'); }
+    } else if (f.tipo === 'reach') { G.obj2 = 'Sin enemigos a la vista'; if (dObj < 12) faseCumplida(G.camiones ? 'El convoy ha llegado' : G.m.jeep ? 'Pista abierta: punto de reunión alcanzado' : 'Has alcanzado la columna'); }
   }
   function destruirCamion(T) {
     if (!T.vivo) return; T.vivo = false; const K = G.carav; K.dest++; G.bajas += 2;
@@ -1284,11 +1286,12 @@
     let mx = mov.x, my = mov.y;
     if (teclas.KeyW) my -= 1; if (teclas.KeyS) my += 1; if (teclas.KeyA) mx -= 1; if (teclas.KeyD) mx += 1;
     if (P.muerto) mx = my = 0;
-    C.vel += (clamp(-my, -0.5, 1) * 7.5 - C.vel) * Math.min(1, dt * 1.6);
-    C.yaw -= clamp(mx, -1, 1) * dt * (0.55 + 0.35 * Math.min(1, Math.abs(C.vel) / 4)) * (C.vel < -0.3 ? -1 : 1);
+    const J = !!C.jeep; if (J) P.mira = false;
+    C.vel += (clamp(-my, -0.5, 1) * (J ? 15 : 7.5) - C.vel) * Math.min(1, dt * (J ? 1.3 : 1.6));
+    C.yaw -= clamp(mx, -1, 1) * dt * (J ? 1.5 * Math.min(1, Math.abs(C.vel) / 5) : 0.55 + 0.35 * Math.min(1, Math.abs(C.vel) / 4)) * (C.vel < -0.3 ? -1 : 1);
     const px = P.pos.x, pz = P.pos.z;
     P.pos.x -= Math.sin(C.yaw) * C.vel * dt; P.pos.z -= Math.cos(C.yaw) * C.vel * dt;
-    World.colisiona(P.pos, 2.1);
+    World.colisiona(P.pos, J ? 1.3 : 2.1);
     if (Math.hypot(P.pos.x - px, P.pos.z - pz) < Math.abs(C.vel) * dt * 0.4) C.vel *= 0.85;
     P.pos.x = clamp(P.pos.x, -150, 150); P.pos.z = clamp(P.pos.z, -255, 262); P.pos.y = H(P.pos.x, P.pos.z);
     P.mov = 0;
@@ -1297,19 +1300,40 @@
     C.cab += (Math.atan2(hA - hB, 4.4) - C.cab) * Math.min(1, dt * 5); C.bal += (Math.atan2(hD - hI, 2.4) - C.bal) * Math.min(1, dt * 5);
     C.g.position.set(P.pos.x, (hA + hB + hI + hD) / 4, P.pos.z); C.g.rotation.set(C.cab, C.yaw, C.bal, 'YXZ');
     let dy = P.yaw - C.yaw - C.torre.rotation.y; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
-    C.torre.rotation.y += clamp(dy, -dt * 1.6, dt * 1.6);
+    C.torre.rotation.y += clamp(dy, -dt * (J ? 5 : 1.6), dt * (J ? 5 : 1.6));
     C.retro *= Math.pow(0.02, dt);
-    C.cuna.rotation.x += (clamp(P.pitch + 0.1, -0.17, 0.35) - C.cuna.rotation.x) * Math.min(1, dt * 6); C.cuna.position.z = -1.15 + C.retro;
+    C.cuna.rotation.x += (clamp(P.pitch + 0.1, J ? -0.3 : -0.17, J ? 0.5 : 0.35) - C.cuna.rotation.x) * Math.min(1, dt * 6); if (!J) C.cuna.position.z = -1.15 + C.retro;
     // polvo de las cadenas y enemigos arrollados
     if (Math.abs(C.vel) > 1) { C.polvoT -= dt; if (C.polvoT <= 0) { C.polvoT = 0.09; for (const l of [-1.2, 1.2]) particula(new V3(P.pos.x + cy * l + sy * 2.6, P.pos.y + 0.3, P.pos.z - sy * l + cy * 2.6), 0xc9a982, 1.1, rnd(1, 1.8), 2.4, 0.5); } }
     if (Math.abs(C.vel) > 2) for (const s of G.sold) if (s.team === 'E' && !s.muerto && dist2D(s.pos, P.pos) < 2.3) { sangre(new V3(s.pos.x, s.pos.y + 0.8, s.pos.z), null, true); herir(s, 999, P.pos, true); }
     if (C.rec > 0) { C.rec -= dt; if (C.rec <= 0) { C.rec = 0; Snd.cerrojo(); } }
     actualizaCarrosAliados(dt);
-    Snd.motor(P.muerto ? -1 : Math.min(1, Math.abs(C.vel) / 7.5));
+    Snd.motor(P.muerto ? -1 : Math.min(1, Math.abs(C.vel) / (J ? 15 : 7.5)));
   }
   function actualizaCarrosAliados(dt) {
     const f = G.fase, enem = f ? enemigosVivos() : [];
     for (const c of G.carros) {
+      if (c.jeep) { // jeep de escolta: sigue al del jugador y su ametralladora bate a los que tiran
+        const sj = Math.sin(G.carro.yaw), cj = Math.cos(G.carro.yaw), tx = P.pos.x + sj * 11 + cj * 3.5, tz = P.pos.z + cj * 11 - sj * 3.5, dx = tx - c.pos.x, dz = tz - c.pos.z, d = Math.hypot(dx, dz);
+        let v = 0; if (d > 3) { let dy = Math.atan2(-dx, -dz) - c.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283; c.yaw += clamp(dy, -dt * 1.8, dt * 1.8); v = Math.abs(dy) < 0.9 ? Math.min(17, 2 + d * 0.9) : 3; }
+        c.vel += (v - c.vel) * Math.min(1, dt * 2); c.pos.x -= Math.sin(c.yaw) * c.vel * dt; c.pos.z -= Math.cos(c.yaw) * c.vel * dt; World.colisiona(c.pos, 1.3);
+        const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hA = H(c.pos.x - sy * 1.3, c.pos.z - cy * 1.3), hB = H(c.pos.x + sy * 1.3, c.pos.z + cy * 1.3);
+        c.pos.y = (hA + hB) / 2; c.g.position.copy(c.pos); c.g.rotation.set(Math.atan2(hA - hB, 2.6), c.yaw, 0, 'YXZ');
+        if (c.vel > 2) { c.polvoT -= dt; if (c.polvoT <= 0) { c.polvoT = 0.12; particula(new V3(c.pos.x + sy * 1.8, c.pos.y + 0.3, c.pos.z + cy * 1.8), 0xc9a982, 1, rnd(0.8, 1.5), 2.2, 0.5); } }
+        if (!c.obj || c.obj.muerto) { c.obj = null; let md = 110; for (const e of enem) if (e.alerta) { const de = dist2D(e.pos, c.pos); if (de < md) { md = de; c.obj = e; } } }
+        c.t -= dt;
+        if (c.obj) {
+          let dy = Math.atan2(-(c.obj.pos.x - c.pos.x), -(c.obj.pos.z - c.pos.z)) - c.yaw - c.torre.rotation.y; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
+          c.torre.rotation.y += clamp(dy, -dt * 4, dt * 4);
+          if (c.t <= 0 && Math.abs(dy) < 0.2) {
+            if (c.raf <= 0) c.raf = 7; c.raf--; c.t = c.raf > 0 ? 0.1 : rnd(1.2, 2.2);
+            c.g.updateMatrixWorld(true); const b = c.boca.clone().applyMatrix4(c.cuna.matrixWorld), fin = new V3(c.obj.pos.x + rnd(-0.8, 0.8), c.obj.pos.y + rnd(0.6, 1.5), c.obj.pos.z + rnd(-0.8, 0.8));
+            particula(b, 0xffffff, 0.6, 0.06, 0.5, 0, true); if (c.raf % 2) trazadora(b, fin); if (c.raf % 3 === 0) Snd.disparo('mg', dist2D(c.pos, P.pos) + 6, panDe(c.pos));
+            if (Math.random() < 0.09) { sangre(fin, null, false); herir(c.obj, 60, c.pos, false); }
+          }
+        }
+        continue;
+      }
       let dest = null;
       if (f) {
         const dx = G.m.inicio[0] - f.x, dz = G.m.inicio[1] - f.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, dist = enem.length ? 62 : 26;
@@ -1367,12 +1391,12 @@
     const C = G.carro; C.mgT -= dt;
     cam.updateMatrixWorld(); cam.getWorldPosition(_o); _f.set(0, 0, -1).applyQuaternion(cam.quaternion);
     const r0 = trazar(_o, _f, 260, 'L'); G.apuntado = !!r0.s; $('mira').classList.toggle('blanco', G.apuntado);
-    if (G.pedido > 0) { G.pedido = 0; canonazo(); }
+    if (G.pedido > 0) { G.pedido = 0; if (!C.jeep) canonazo(); }
     const auto = AJ.auto && tactil && G.apuntado && !app.classList.contains('raton');
-    if ((G.mgCarro || teclas.Space || auto) && C.mgT <= 0 && !P.muerto) {
+    if ((G.mgCarro || teclas.Space || auto || (C.jeep && disparando)) && C.mgT <= 0 && !P.muerto) {
       C.mgT = 0.09; C.n++; G.tiros++;
       dirCamara(_d, 0.012); const r = trazar(_o, _d, 280, 'L'); _hit.copy(_o).addScaledVector(_d, r.t);
-      C.g.updateMatrixWorld(true); const b = new V3(0.24, 0.02, -0.7).applyMatrix4(C.cuna.matrixWorld);
+      C.g.updateMatrixWorld(true); const b = (C.jeep ? C.boca.clone() : new V3(0.24, 0.02, -0.7)).applyMatrix4(C.cuna.matrixWorld);
       Snd.disparo('mg', 0, 0); particula(b, 0xffffff, 0.6, 0.06, 0.5, 0, true);
       if (C.n % 2 === 0) trazadora(b, _hit.clone());
       if (r.s) { G.aciertos++; sangre(_hit, _d, r.cabeza); herir(r.s, 60 * (r.cabeza ? 2 : 1), P.pos, true, r.cabeza); } else if (r.t < 279) polvo(_hit, 1, 0.45);
@@ -1663,9 +1687,9 @@
     const bob = Math.sin(P.bob) * 0.035 * P.mov;
     if (G.carro) {
       C_visor: if (P.mira) { const C = G.carro; C.g.visible = false; C.g.updateMatrixWorld(true); cam.position.set(0, 0.42, -0.9).applyMatrix4(C.cuna.matrixWorld); } else G.carro.g.visible = true;
-      const pt = clamp(P.pitch, -0.45, 0.4), cp = Math.cos(pt), d = 7.5;
+      const pt = clamp(P.pitch, -0.45, 0.4), cp = Math.cos(pt), d = G.carro.jeep ? 8.5 : 7.5;
       if (!P.mira) {
-      cam.position.set(P.pos.x + Math.sin(P.yaw) * cp * d, P.pos.y + 4.3 - Math.sin(pt) * d * 0.6, P.pos.z + Math.cos(P.yaw) * cp * d);
+      cam.position.set(P.pos.x + Math.sin(P.yaw) * cp * d, P.pos.y + (G.carro.jeep ? 3.1 : 4.3) - Math.sin(pt) * d * 0.6, P.pos.z + Math.cos(P.yaw) * cp * d);
       cam.position.y = Math.max(cam.position.y, H(cam.position.x, cam.position.z) + 1); }
     } else
     cam.position.set(P.pos.x, P.pos.y + G.alt + bob, P.pos.z);
@@ -1729,6 +1753,7 @@
     $('tEsc').textContent = G.sold.filter(s => s.team === 'L' && !s.muerto).length;
     if (G.caza) { const C = G.caza; $('tMun').textContent = C.mun; $('tRes').textContent = C.cohetes + ' cohetes'; $('tArma').textContent = 'Buchón · ' + Math.round(C.v * 3.6) + ' km/h · ' + Math.max(0, Math.round(C.pos.y - sueloCaza(C.pos.x, C.pos.z))) + ' m'; $('tArma').style.color = ''; }
     else if (G.vuelo) { $('tMun').textContent = G.vuelo.bombas; $('tRes').textContent = 'bombas'; $('tArma').textContent = 'Heinkel CASA 2.111'; $('tArma').style.color = ''; }
+    else if (G.carro && G.carro.jeep) { $('tMun').textContent = Math.round(Math.abs(G.carro.vel) * 3.6); $('tRes').textContent = 'km/h'; $('tArma').textContent = 'Jeep Willys · ametralladora'; $('tArma').style.color = ''; }
     else if (G.carro) { const C = G.carro; $('tMun').textContent = C.rec > 0 ? '··' : 'LISTO'; $('tRes').textContent = C.obuses + ' proyectiles'; $('tArma').textContent = 'M-24 Chaffee · cañón de 75 mm'; $('tArma').style.color = ''; }
     else if (G.nido) { const N = G.nido; $('tMun').textContent = N.rec > 0 ? '··' : N.mun; $('tRes').textContent = N.cintas + ' cintas'; $('tArma').textContent = 'ALFA mod. 44 · calor ' + Math.round(N.calor) + ' %'; $('tArma').style.color = N.bloqueo ? '#ff5a4a' : N.calor > 70 ? '#ffb347' : ''; }
     else { $('tMun').textContent = G.recT > 0 ? '··' : a.mun; $('tRes').textContent = a.res; $('tArma').textContent = a.nom; $('tArma').style.color = ''; }

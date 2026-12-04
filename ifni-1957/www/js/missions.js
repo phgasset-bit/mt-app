@@ -123,6 +123,21 @@ const MISIONES = [
     ]
   },
   {
+    id: 'jeeps', epilogo: true, tit: 'Patrulla en jeep', dato: 'Pistas de la Saguia el Hamra · febrero de 1958',
+    parte: ['Antes de que entren los carros hay que reconocer la pista y abrirla. Dos jeeps con ametralladora, cuatro legionarios y mucha arena por delante.',
+      'Conduces tú: joystick para acelerar y girar, y AMETR. dispara la ametralladora adonde mires. Un jeep parado es un blanco fácil; a toda velocidad cuesta mucho acertarte. Cruza las emboscadas, limpia el puesto que cierra la pista y llega al punto de reunión.'],
+    historia: 'En el Sáhara las distancias obligaron a motorizar todo lo posible: jeeps, camiones y carros ligeros abrían y vigilaban las pistas entre El Aaiún, Edchera y Villa Bens. Esta etapa es una recreación libre de aquellas patrullas motorizadas de la operación Teide.',
+    desierto: true, amp: 3, seed: 21.7, inicio: [0, 240], aliados: 0, carro: true, jeep: true,
+    bumps: [[-70, 150, 45, 6], [75, 60, 50, 7], [-70, -40, 50, 6], [70, -140, 45, 7], [0, -215, 40, 3]],
+    fases: [
+      { tipo: 'ambush', x: 0, z: 150, n: 8, nom: 'Cruza la primera emboscada' },
+      { tipo: 'ambush', x: 0, z: 50, n: 9, nom: 'Pisa a fondo por la vaguada' },
+      { tipo: 'take', x: 0, z: -50, n: 10, nom: 'Limpia el puesto que cierra la pista' },
+      { tipo: 'ambush', x: 0, z: -140, n: 10, nom: 'Última emboscada antes del llano' },
+      { tipo: 'reach', x: 0, z: -220, nom: 'Llega al punto de reunión' }
+    ]
+  },
+  {
     id: 'tafudart', epilogo: true, tit: 'Los carros de Tafudart', dato: 'Sáhara español, Saguia el Hamra · febrero de 1958',
     parte: ['Operación Teide: españoles y franceses barren el Sáhara. Con la Legión avanzan los carros ligeros M-24 del Regimiento de Caballería Pavía, desembarcados en Villa Bens.',
       'Mandas una sección de tres M-24 que apoya a la II Bandera. Primero los puestos avanzados; después, cruzando el cauce seco, el poblado fortificado de Tafudart: tapias de adobe, torres y una alcazaba. Bate los muros con el cañón, usa la ametralladora contra los que salgan a campo abierto y no dejes atrás a los legionarios.'],
@@ -187,11 +202,11 @@ const CAMPANAS = [
   },
   {
     id: 'sahara', tit: 'Sáhara: Edchera y los carros de combate', dato: 'Saguia el Hamra · enero - febrero de 1958', sargento: 'Sargento Ortega',
-    etapas: ['edchera', 'tafudart'],
+    etapas: ['edchera', 'jeeps', 'tafudart'],
     informe: ['Otro frente. Aquí no hay montaña: hay arena, dunas y el cauce seco de la Saguia el Hamra. El 13 de enero una bandera de la Legión cayó en una emboscada en Edchera y pagó muy cara la salida.',
-      'Dos tiempos. Primero salimos de esa emboscada, resistimos en las dunas y limpiamos el cauce. Después, ya en febrero, volvemos con los carros M-24 del Pavía: batimos los puestos avanzados y asaltamos el poblado de Tafudart.',
+      'Tres tiempos. Primero salimos de esa emboscada, resistimos en las dunas y limpiamos el cauce. Después, ya en febrero, una patrulla en jeep abre la pista a toda velocidad. Y por último volvemos con los carros M-24 del Pavía: batimos los puestos avanzados y asaltamos el poblado de Tafudart.',
       'En el poblado hay que registrar las casas. Con el cañón se abre brecha, pero no tiréis abajo una casa sin saber quién hay dentro.'],
-    ordenes: ['Salir de la emboscada, rechazar la carga, resistir y limpiar el cauce', 'Con la sección de carros: batir los puestos avanzados y asaltar Tafudart']
+    ordenes: ['Salir de la emboscada, rechazar la carga, resistir y limpiar el cauce', 'Patrulla en jeep: cruzar las emboscadas y abrir la pista', 'Con la sección de carros: batir los puestos avanzados y asaltar Tafudart']
   },
   {
     id: 'aire', tit: 'Alas sobre el Sáhara', dato: 'El Aaiún · febrero de 1958', sargento: 'Capitán jefe de patrulla',

@@ -1262,7 +1262,7 @@
   const MODS = [{ id: 'sinCuras', t: 'sin vendas' }, { id: 'pocos', t: 'con media escuadra' }, { id: 'duro', t: 'contra tiradores escogidos' }, { id: 'sinGranadas', t: 'sin granadas' }];
   let G_diaria = null;
   function fechaDia(off) { const d = new Date(Date.now() + (off || 0) * 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-  function campanaAbierta(ci) { const PP = Progreso.P, c = CAMPANAS[ci]; return ci === 0 || !!(PP.campanas || {})[CAMPANAS[ci - 1].id] || c.etapas.some(id => PP.hechas[id]); }
+  function campanaAbierta(ci) { const PP = Progreso.P, c = CAMPANAS[ci]; return ci === 0 || !!(PP.campanas || {})[CAMPANAS[ci - 1].id] || CAMPANAS[ci - 1].etapas.every(id => PP.hechas[id]) || c.etapas.some(id => PP.hechas[id]); }
   function misionAbierta(id) { const ci = CAMPANAS.findIndex(c => c.etapas.includes(id)); return ci < 0 ? campanaAbierta(1) : campanaAbierta(ci); }
   function diaria() {
     const dia = fechaDia(0); let h = 0; for (const c of dia) h = (h * 31 + c.charCodeAt(0)) >>> 0;

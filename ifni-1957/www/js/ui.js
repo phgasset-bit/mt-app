@@ -125,17 +125,26 @@ const UI = (() => {
 
   function campana() {
     const l = $('tab-campana'); l.innerHTML = '';
-    const P = Progreso.P;
-    if (window.IfniDiaria) { // orden del día
-      const D = IfniDiaria.info(), b = document.createElement('button'); b.className = 'mis diaria'; b.type = 'button'; b.disabled = !!D.hecha;
-      b.innerHTML = '<span class="mis-n">Orden del día' + (D.hecha ? ' · cumplida' : '') + '</span>' + esc(D.texto) + '<small>' + (D.hecha ? 'Vuelve mañana a por otra' : 'Premio: ' + D.premio) + '</small>';
+    const P = Progreso.P, E = P.estrellas || {};
+    { // estrellas acumuladas y siguiente premio
+      const tot = Progreso.estrellasTotal(), max = MISIONES.filter(m => !m.extra).length * 3, sig = Progreso.PREMIOS_ESTRELLAS.find(p => p.n > (P.estrellasPremio || 0)), d = document.createElement('p');
+      d.className = 'nota'; d.style.gridColumn = '1 / -1'; d.innerHTML = '<b>★ ' + tot + ' de ' + max + ' estrellas</b>' + (sig ? ' · al llegar a ' + sig.n + ': ₧ ' + fmt(sig.pts) + ' y ◆ ' + sig.oro : ' · todos los premios conseguidos') + '. Cada misión tiene tres méritos propios.'; l.appendChild(d);
+    }
+    if (window.IfniDiaria) { // orden del día, con racha de siete días
+      const D = IfniDiaria.info(), b = document.createElement('button'), pos = (D.diaR - 1) % 7 + 1; b.className = 'mis diaria'; b.type = 'button'; b.disabled = !!D.hecha;
+      b.innerHTML = '<span class="mis-n">Orden del día' + (D.hecha ? ' · cumplida' : '') + ' · racha: día ' + pos + ' de 7</span>' + esc(D.texto) + '<small>' + (D.hecha ? 'Vuelve mañana para seguir la racha' : 'Premio de hoy: ' + D.premio) + '</small><span class="racha">' + [1, 2, 3, 4, 5, 6, 7].map(k => '<i class="' + (k < pos || (k === pos && D.hecha) ? 'on' : '') + '"></i>').join('') + '</span>';
       b.onclick = () => IfniDiaria.jugar(); l.appendChild(b);
     }
-    if (window.IfniCampana && typeof CAMPANAS !== 'undefined') CAMPANAS.forEach((c, ci) => { // campañas largas, por etapas
-      const hechas = c.etapas.filter(id => P.hechas[id]).length, b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
-      b.innerHTML = '<span class="mis-n">Campaña ' + ['I', 'II', 'III', 'IV'][ci] + ((P.campanas || {})[c.id] ? ' · cumplida' : '') + '</span>' + esc(c.tit) + '<small>' + esc(c.dato) + '</small><small class="mejor">' + c.etapas.length + ' etapas seguidas · ' + ((P.campProg || {})[c.id] ? 'vas por la etapa ' + ((P.campProg || {})[c.id] + 1) : hechas + ' de ' + c.etapas.length + ' superadas') + '</small>';
-      b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === c.etapas[0])); IfniCampana.abrir(ci, Math.min(c.etapas.length - 1, (P.campProg || {})[c.id] || 0)); }; l.appendChild(b);
+    if (window.IfniCampana && typeof CAMPANAS !== 'undefined') CAMPANAS.forEach((c, ci) => { // campañas largas, por etapas: se abren en orden
+      const abierta = IfniCampana.abierta(ci), hechas = c.etapas.filter(id => P.hechas[id]).length, est = c.etapas.reduce((a, id) => a + (E[id] || 0), 0), b = document.createElement('button'); b.className = 'mis camp' + (abierta ? '' : ' cerrada'); b.type = 'button';
+      b.innerHTML = '<span class="mis-n">Campaña ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][ci] + ((P.campanas || {})[c.id] ? ' · cumplida' : '') + (abierta ? '' : ' · cerrada') + '</span>' + esc(c.tit) + '<small>' + esc(c.dato) + '</small><small class="mejor">' + (abierta ? c.etapas.length + ' etapas · ' + ((P.campProg || {})[c.id] ? 'vas por la etapa ' + ((P.campProg || {})[c.id] + 1) : hechas + ' de ' + c.etapas.length + ' superadas') + ' · ★ ' + est + '/' + c.etapas.length * 3 : 'Se abre al cumplir «' + esc(CAMPANAS[ci - 1].tit) + '»') + '</small>';
+      b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === c.etapas[0])); if (!abierta) return toast('Primero cumple «' + CAMPANAS[ci - 1].tit + '»'); IfniCampana.abrir(ci, Math.min(c.etapas.length - 1, (P.campProg || {})[c.id] || 0)); }; l.appendChild(b);
     });
+    if (window.IfniUltima) { // modo sin fin
+      const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';
+      b.innerHTML = '<span class="mis-n">Modo extra' + (ab ? '' : ' · cerrado') + '</span>Última posición<small>Oleadas sin fin tras los sacos. ¿Cuántas aguantas?</small><small class="mejor">' + (ab ? 'Tu récord: ' + (P.ultima || 0) + ' oleadas' : 'Se abre al cumplir «' + esc(CAMPANAS[0].tit) + '»') + '</small>';
+      b.onclick = () => { if (alistando) return; if (!ab) return toast('Primero cumple «' + CAMPANAS[0].tit + '»'); IfniUltima.jugar(); }; l.appendChild(b);
+    }
   }
 
   // ---------- alistamiento: primera vez, crear el legionario y comprar arma ----------
@@ -143,12 +152,14 @@ const UI = (() => {
   function alistamiento() { alistando = true; tab('avatar'); }
   function bandaAlistamiento(nombre) {
     const pasos = {
-      avatar: ['Alistamiento · paso 1 de 2', 'Crea tu legionario: apellido, físico, barba y cara. Lo que ganes en combate (medallas, tatuajes, heridas) se verá en él.', 'Siguiente: armería', () => tab('armeria')],
+      avatar: ['Alistamiento · paso 1 de 2', 'Crea tu legionario: apellido, físico, barba y cara. Lo que ganes en combate (medallas, tatuajes, heridas) se verá en él. Y dinos cuánto juegas a juegos de tiros (se cambia cuando quieras en Ajustes):', 'Siguiente: armería', () => tab('armeria')],
       armeria: ['Alistamiento · paso 2 de 2', 'Tienes ₧ ' + fmt(Progreso.P.pts) + ' de enganche. Compra tu arma (el subfusil Z-45 ya está a tu alcance) o guárdalas para más adelante.', '¡A filas!', () => { alistando = false; Progreso.P.alistado = true; Progreso.guardar(); tab('campana'); toast('¡Bienvenido a la Legión!'); Snd.voz('coro_legion', 1); }]
     };
     const p = pasos[nombre]; if (!p) return;
-    $('tab-' + nombre).insertAdjacentHTML('afterbegin', '<div class="alistamiento"><span><b>' + p[0] + '</b><small>' + p[1] + '</small></span><button type="button" class="boton" id="bAlist">' + p[2] + '</button></div>');
+    const difs = nombre === 'avatar' && window.IfniDif ? '<span class="dif-al">' + [[0.6, 'Es mi primer juego de tiros'], [1, 'Juego de vez en cuando'], [1.5, 'Quiero que cueste']].map(x => '<button type="button" class="mini' + (IfniDif.get() === x[0] ? ' on' : '') + '" data-difal="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';
+    $('tab-' + nombre).insertAdjacentHTML('afterbegin', '<div class="alistamiento"><span><b>' + p[0] + '</b><small>' + p[1] + '</small>' + difs + '</span><button type="button" class="boton" id="bAlist">' + p[2] + '</button></div>');
     $('bAlist').onclick = e => { e.stopPropagation(); p[3](); };
+    document.querySelectorAll('[data-difal]').forEach(b => b.onclick = e => { e.stopPropagation(); IfniDif.set(+b.dataset.difal); document.querySelectorAll('[data-difal]').forEach(x => x.classList.toggle('on', x === b)); toast({ 0.6: 'Dificultad: Recluta', 1: 'Dificultad: Legionario', 1.5: 'Dificultad: Veterano' }[b.dataset.difal]); });
   }
 
   // ---------- Mi legionario ----------
@@ -202,13 +213,15 @@ const UI = (() => {
   }
   function armeria() {
     const P = Progreso.P, A = Progreso.ARMAS, T = Progreso.TATUAJES, R = Progreso.RANGOS, r = Progreso.rango();
-    let h = '<h3>Armas</h3><p class="nota">Llevas dos armas: principal y secundaria (botón ARMA para cambiar). Se desbloquean al subir de empleo; con oro puedes adelantarte.</p><div class="cartas">';
+    let h = '<h3>Armas</h3><p class="nota">Llevas dos armas: principal y secundaria (botón ARMA para cambiar). Se desbloquean al subir de empleo; con oro puedes adelantarte. La puesta a punto (tres niveles) mejora daño, precisión, cargador y recarga del arma que ya tienes.</p><div class="cartas">';
     for (const id in A) {
       const a = A[id], tiene = P.armas[id], eq = P.equipo.p === id ? 'Principal' : P.equipo.s === id ? 'Secundaria' : '';
       const sello = { z45: 'Recomendado', cetme: 'Prototipo 1958', fao: 'Potencia de fuego' }[id];
-      h += '<div class="carta' + (eq ? ' eq' : '') + '"><div class="vitrina">' + Laminas.lamina(id, { mauser: '7,92 × 57 mm', z45: '9 mm Largo', naranjero: '9 mm Largo', fao: '7,92 × 57 mm', cetme: '7,92 × 40 mm', astra: '9 mm Largo', star: '9 mm Largo' }[id]) + (sello && !tiene ? '<span class="sello">' + sello + '</span>' : '') + '</div><b>' + esc(a.nom) + '</b><small>' + esc(a.desc) + '</small>' + barras(a) + '<div class="acc">';
+      h += '<div class="carta' + (eq ? ' eq' : '') + '"><div class="vitrina">' + Laminas.lamina(id, { mauser: '7,92 × 57 mm', z45: '9 mm Largo', naranjero: '9 mm Largo', fao: '7,92 × 57 mm', cetme: '7,92 × 40 mm', astra: '9 mm Largo', star: '9 mm Largo' }[id]) + (sello && !tiene ? '<span class="sello">' + sello + '</span>' : '') + '</div><b>' + esc(a.nom) + '</b><small>' + esc(a.desc) + '</small>' + barras(tiene ? Progreso.armaStats(id) : a) + '<div class="acc">';
       if (tiene) {
+        const L = Progreso.nivelArma(id);
         h += eq ? '<span class="chip">' + eq + '</span>' : '';
+        h += '<span class="chip">Puesta a punto ' + L + '/3</span>' + (L < 3 ? '<button type="button" class="mini" data-mej="' + id + '">Mejorar · ' + precio(Progreso.MEJORA_PTS[L], 0) + '</button>' : '');
         if (P.equipo.p !== id) h += '<button type="button" class="mini" data-eq="p" data-id="' + id + '">Principal</button>';
         if (P.equipo.s !== id && P.equipo.p !== id) h += '<button type="button" class="mini" data-eq="s" data-id="' + id + '">Secundaria</button>';
       } else {
@@ -246,6 +259,7 @@ const UI = (() => {
       else if (d.buy) { if (await conseguir(+d.pts, 0, A[d.buy].nom) && Progreso.gastar(+d.pts, 0)) { P.armas[d.buy] = 1; if (!P.equipo.s) P.equipo.s = d.buy; Progreso.guardar(); toast('Comprado: ' + A[d.buy].nom); armeria(); } else toast('Te faltan pesetas'); }
       else if (d.buyoro) { const tenia = P.oro >= +d.oro; if (!(await conseguir(0, +d.oro, A[d.buyoro].nom))) return; if (!tenia || await confirmar('Comprar con oro', A[d.buyoro].nom + ' por ' + d.oro + ' de oro (' + eur(Progreso.euros(0, +d.oro)) + ').', 'Comprar')) { Progreso.gastar(0, +d.oro); P.armas[d.buyoro] = 1; if (!P.equipo.s) P.equipo.s = d.buyoro; Progreso.guardar(); toast('Comprado: ' + A[d.buyoro].nom); armeria(); } }
       else if (d.extra) { const x = Progreso.EXTRAS[d.extra], pts = +d.pts || 0, oro = +d.oro || 0; if (!(await conseguir(pts, oro, x.nom))) return; if (Progreso.gastar(pts, oro)) { (P.extras || (P.extras = { bayoneta: 1 }))[d.extra] = 1; Progreso.guardar(); toast('Comprado: ' + x.nom); armeria(); } else toast(oro ? 'Te falta oro' : 'Te faltan pesetas'); }
+      else if (d.mej) { const L = Progreso.nivelArma(d.mej), pts = Progreso.MEJORA_PTS[L]; if (L < 3 && await conseguir(pts, 0, 'Puesta a punto de ' + A[d.mej].nom) && Progreso.gastar(pts, 0)) { (P.mejoras = P.mejoras || {})[d.mej] = L + 1; Progreso.guardar(); toast(A[d.mej].nom + ': puesta a punto ' + (L + 1) + '/3'); armeria(); } else if (L < 3) toast('Te faltan pesetas'); }
       else if (d.tateq) { P.equipo.tat = d.tateq; Progreso.guardar(); armeria(); }
       else if (d.tatbuy) { const t = T[d.tatbuy]; if (!(await conseguir(t.pts, t.oro, t.nom))) return; if (Progreso.gastar(t.pts, t.oro)) { P.tatuajes[d.tatbuy] = 1; P.equipo.tat = d.tatbuy; Progreso.guardar(); toast('Tatuaje: ' + t.nom); armeria(); } else toast('Te faltan pesetas'); }
       cabecera();
@@ -261,6 +275,9 @@ const UI = (() => {
     h += '</div><h3>Hoja de servicios</h3><dl class="datos">' +
       '<dt>Misiones cumplidas</dt><dd>' + s.misiones + '</dd><dt>Bajas propias</dt><dd>' + s.bajas + '</dd><dt>A la cabeza</dt><dd>' + s.cabezas + '</dd>' +
       '<dt>Puntería</dt><dd>' + (s.tiros ? Math.round(s.aciertos / s.tiros * 100) : 0) + ' %</dd><dt>Veces caído</dt><dd>' + s.caidas + '</dd></dl></div></div>';
+    const EQ = Progreso.escuadra(), EM = Progreso.EMPLEOS_ESC;
+    h += '<h3>Tu escuadra</h3><table class="tabla"><thead><tr><th>Legionario</th><th>Empleo</th><th>Misiones</th><th>Bajas</th></tr></thead><tbody>' + EQ.map(m => '<tr><td>' + esc(m.n) + '</td><td>' + EM[m.r].nom + '</td><td>' + m.mis + '</td><td>' + m.bajas + '</td></tr>').join('') + '</tbody></table>' +
+      '<p class="nota">Los que sobreviven a una misión cumplida ganan veteranía: ascienden a las 3, 8 y 15 misiones y combaten mejor. Si uno cae, ocupa su puesto un recluta.' + (P.caidosEsc && P.caidosEsc.length ? ' <b>Caídos:</b> ' + P.caidosEsc.map(esc).join(', ') + '.' : '') + '</p>';
     $('tab-hoja').innerHTML = h;
   }
 
@@ -269,10 +286,11 @@ const UI = (() => {
     let h = '<h3>Ranking global</h3>';
     h += glob ? '<button type="button" class="boton" id="bGlobal">Ver ranking de Google Play Juegos</button>'
       : '<p class="parte">El ranking mundial de legionarios (puntos de servicio y medallas) funciona en la app de Android con Google Play Juegos. En el navegador solo se guardan tus marcas.</p>';
-    h += '<h3>Tus marcas</h3><table class="tabla"><thead><tr><th>Misión</th><th>Mejor marca</th></tr></thead><tbody>';
-    MISIONES.forEach(m => { h += '<tr><td>' + esc(m.tit) + '</td><td>' + (P.mejor[m.id] ? fmt(P.mejor[m.id]) : '—') + '</td></tr>'; });
+    h += '<h3>Tus marcas</h3><table class="tabla"><thead><tr><th>Misión</th><th>Estrellas</th><th>Mejor marca</th><th>En Veterano</th></tr></thead><tbody>';
+    const MV = P.mejorVet || {}, ES = P.estrellas || {};
+    MISIONES.forEach(m => { h += m.infinito ? '<tr><td>' + esc(m.tit) + '</td><td></td><td>' + (P.ultima || 0) + ' oleadas</td><td></td></tr>' : '<tr><td>' + esc(m.tit) + '</td><td>' + '★'.repeat(ES[m.id] || 0) + '☆'.repeat(3 - (ES[m.id] || 0)) + '</td><td>' + (P.mejor[m.id] ? fmt(P.mejor[m.id]) : '—') + '</td><td>' + (MV[m.id] ? fmt(MV[m.id]) : '—') + '</td></tr>'; });
     const med = Object.values(P.medallas).reduce((a, b) => a + b, 0);
-    h += '<tr class="total"><td>Puntos de servicio · ' + med + ' medallas</td><td>' + fmt(P.xp) + '</td></tr></tbody></table>';
+    h += '<tr class="total"><td>Puntos de servicio · ' + med + ' medallas</td><td></td><td>' + fmt(P.xp) + '</td><td></td></tr></tbody></table>';
     if (P.historial.length) { h += '<h3>Últimas misiones</h3><table class="tabla"><tbody>'; P.historial.slice(0, 8).forEach(x => { const m = MISIONES.find(y => y.id === x.m); h += '<tr><td>' + x.d + ' · ' + esc(m ? m.tit : x.m) + '</td><td>' + fmt(x.p) + '</td></tr>'; }); h += '</tbody></table>'; }
     $('tab-ranking').innerHTML = h;
     if (glob) $('bGlobal').onclick = () => Progreso.Ranking.abrirGlobal();
@@ -281,7 +299,7 @@ const UI = (() => {
   function tienda() {
     const P = Progreso.P, PR = Progreso.PRODUCTOS, quedan = Progreso.Anuncios.quedanHoy();
     let h = '<div class="cartas">';
-    h += '<div class="carta destacada"><b>Vídeo de la Bandera</b><small>Mira un anuncio y gana 2 de oro. Quedan ' + quedan + ' hoy.</small><div class="acc"><button type="button" class="mini oro" id="bVideo"' + (quedan > 0 ? '' : ' disabled') + '>Ver vídeo · +5 ◆</button></div></div>';
+    h += '<div class="carta destacada"><b>Vídeo de la Bandera</b><small>Mira un anuncio y gana 2 de oro. Quedan ' + quedan + ' hoy.</small><div class="acc"><button type="button" class="mini oro" id="bVideo"' + (quedan > 0 ? '' : ' disabled') + '>Ver vídeo · +2 ◆</button></div></div>';
     for (const id in PR) {
       const p = PR[id]; if (id === 'veterano' && P.veterano) continue; if (id === 'sin_anuncios' && P.sinAnuncios) continue;
       h += '<div class="carta' + (id === 'veterano' ? ' destacada' : '') + '"><b>' + p.nom + (p.etiqueta ? ' <span class="chip">' + p.etiqueta + '</span>' : '') + '</b><small>' + (p.desc || (p.pts ? 'Pesetas para armas, uniformes y tatuajes.' : 'Oro para objetos exclusivos y acceso anticipado a las armas.')) + '</small><div class="acc"><button type="button" class="mini" data-prod="' + id + '">' + p.precio + '</button></div></div>';

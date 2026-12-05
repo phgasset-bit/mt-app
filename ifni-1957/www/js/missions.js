@@ -2,7 +2,7 @@
 // Coordenadas en metros. El jugador avanza hacia -z. Tipos de fase: take (tomar posición), hold (resistir), ambush (emboscada), reach (llegar), nido (defender el fuerte con la ametralladora), tiradores (enemigos lejanos que hay que abatir con la mira), carga (enemigos que se echan encima).
 const MISIONES = [
   {
-    id: 'perimetro', tit: 'Sidi Ifni: el perímetro', dato: 'Sidi Ifni · noche del 23 de noviembre de 1957',
+    id: 'perimetro', estrellas: ['nadie', 'cabezas:4', 'tiempo'], tit: 'Sidi Ifni: el perímetro', dato: 'Sidi Ifni · noche del 23 de noviembre de 1957',
     parte: ['Las bandas del Ejército de Liberación han cortado las líneas telefónicas y atacan de noche la capital y los puestos del interior.',
       'Tu sección de la VI Bandera cubre un tramo del perímetro. Aguanta el parapeto y después desaloja la loma desde la que os baten.'],
     historia: 'El ataque general empezó la noche del 23 de noviembre de 1957. La capital resistió, pero casi todos los puestos del interior quedaron cercados. La VI Bandera de la Legión había embarcado en Ceuta el 6 de noviembre.',
@@ -14,7 +14,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'salto', tit: 'Salto sobre Tiliuin', dato: 'Tiliuin · 29 de noviembre de 1957',
+    id: 'salto', estrellas: ['aterrizaje:40', 'nadie', 'tiempo'], tit: 'Salto sobre Tiliuin', dato: 'Tiliuin · 29 de noviembre de 1957',
     parte: ['Tiliuin lleva días cercado y por tierra no se llega a tiempo. Saltas con la 7.ª Compañía de la Agrupación de Banderas Paracaidistas desde un Junkers a muy poca altura.',
       'Luz verde sobre la zona de salto: pulsa FUEGO para saltar. La campana se abre sola; guíala con el joystick y dispara desde el aire. En tierra, limpia la zona y entra en el fuerte.'],
     historia: 'El 29 de noviembre de 1957 unos 75 paracaidistas saltaron sobre Tiliuin en la operación Pañuelo, el primer salto de guerra del Ejército español, y reforzaron la guarnición cercada hasta que llegó la columna de socorro.',
@@ -27,18 +27,18 @@ const MISIONES = [
     ]
   },
   {
-    id: 'asedio', tit: 'Tiliuin: el asedio', dato: 'Tiliuin · 30 de noviembre - 2 de diciembre de 1957',
+    id: 'asedio', estrellas: ['muro', 'sinCurar', 'cabezas:25'], tit: 'Tiliuin: el asedio', dato: 'Tiliuin · 30 de noviembre - 2 de diciembre de 1957',
     parte: ['El fuerte aguanta con los tiradores de la guarnición y los paracaidistas recién llegados. Las bandas atacan a oleadas desde las lomas.',
       'Te toca la ametralladora ALFA de la muralla norte. Tira en ráfagas cortas para que no se caliente el cañón y que nadie llegue al pie del muro hasta que asome la columna.'],
     historia: 'La guarnición de Tiliuin resistió el cerco desde el 23 de noviembre. El 3 de diciembre llegó por tierra la VI Bandera de la Legión, que rompió el cerco y evacuó el puesto.',
-    amp: 6, seed: 7.7, inicio: [0, -74.2], aliados: 4, fuerte: [0, -60], nido: true,
+    amp: 6, seed: 7.7, inicio: [0, -74.2], aliados: 4, fuerte: [0, -60], nido: true, valorBaja: 0.45,
     bumps: [[0, -60, 45, 3], [-80, -200, 60, 10], [70, -230, 60, 9]],
     fases: [
       { tipo: 'nido', x: 0, z: -74.2, t: 150, cada: 9, n: 4, nom: 'Defiende la muralla' }
     ]
   },
   {
-    id: 'marcha', tit: 'La marcha hacia Tiliuin', dato: 'Territorio de Ifni · 1-3 de diciembre de 1957',
+    id: 'marcha', estrellas: ['nadie', 'cabezas:4', 'tiempo'], tit: 'La marcha hacia Tiliuin', dato: 'Territorio de Ifni · 1-3 de diciembre de 1957',
     parte: ['El puesto de Tiliuin sigue cercado, ahora con los paracaidistas dentro. Hay que llegar por tierra y romper el cerco.',
       'La columna avanza por pistas de montaña. Vigila las crestas: cada barranco es una emboscada posible.'],
     historia: 'El 29 de noviembre los paracaidistas saltaron sobre Tiliuin (operación Pañuelo), el primer salto de guerra del Ejército español. La columna de socorro de la VI Bandera tuvo que abrirse paso por tierra.',
@@ -52,7 +52,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'tiliuin', tit: 'Tiliuin: romper el cerco', dato: 'Tiliuin · 3 de diciembre de 1957',
+    id: 'tiliuin', estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tiliuin: romper el cerco', dato: 'Tiliuin · 3 de diciembre de 1957',
     parte: ['El fuerte está a la vista. Las bandas dominan dos cotas que cierran el paso.',
       'Tómalas una tras otra y enlaza con la guarnición. Tienes una pasada de la aviación: úsala sobre la posición más dura.'],
     historia: 'El 3 de diciembre de 1957 la VI Bandera rompió el cerco de Tiliuin. El fuerte se destruyó y se abandonó; la columna regresó con los sitiados a Sidi Ifni.',
@@ -65,7 +65,48 @@ const MISIONES = [
     ]
   },
   {
-    id: 'repliegue', tit: 'El repliegue', dato: 'De Tiliuin a Sidi Ifni · 5 de diciembre de 1957',
+    id: 'telata', estrellas: ['nadie', 'cabezas:4', 'sinCurar'], tit: 'Telata: el puesto cercado', dato: 'Telata · madrugada del 23 de noviembre de 1957',
+    parte: ['De madrugada las bandas atacan el puesto de Telata con fusilería, ametralladoras y morteros. Estás con la guarnición.',
+      'Aguanta tras los sacos el primer ataque, calla a los tiradores de las lomas y rechaza el asalto final al puesto.'],
+    historia: 'El puesto de Telata fue atacado en la madrugada del 23 de noviembre de 1957 y resistió once días con poca agua, comida y munición, hasta que llegaron fuerzas de socorro. Esta misión es una recreación libre de aquel cerco.',
+    noche: true, amp: 6, seed: 18.3, inicio: [0, 200], aliados: 5,
+    bumps: [[-60, 60, 50, 9], [70, 40, 55, 10], [0, -40, 60, 12]],
+    fases: [
+      { tipo: 'hold', x: 0, z: 165, t: 100, cada: 12, n: 3, nom: 'Aguanta el ataque de madrugada' },
+      { tipo: 'tiradores', x: 0, z: 60, n: 4, nom: 'Calla a los tiradores de las lomas' },
+      { tipo: 'carga', x: 0, z: 150, n: 9, nom: 'Rechaza el asalto al puesto' }
+    ]
+  },
+  {
+    id: 'tiugsa', estrellas: ['nadie', 'cabezas:4', 'tiempo'], tit: 'Operación Gento: Tiugsa', dato: 'Camino de Tiugsa · diciembre de 1957',
+    parte: ['Después de Tiliuin y Telata quedan otros puestos cercados. La Bandera Paracaidista marcha a liberar Tiugsa.',
+      'A pocos kilómetros del puesto la pista entra en un barranco. Sal de la emboscada, desaloja a los que dominan las alturas y entra en Tiugsa.'],
+    historia: 'En la operación Gento, a primeros de diciembre de 1957, la I Bandera Paracaidista con un tabor de Tiradores de Ifni marchó a liberar Tiugsa, y la II Bandera Paracaidista el puesto de Tenín de Amel-lu. Los detalles de esta misión son una recreación libre.',
+    amp: 8, seed: 23.9, inicio: [0, 235], aliados: 6, avion: 1, fuerte: [0, -170],
+    bumps: [[-70, 130, 45, 11], [80, 120, 50, 10], [-30, 20, 40, 13], [0, -170, 55, 5]],
+    fases: [
+      { tipo: 'ambush', x: 0, z: 125, n: 10, nom: 'Sal de la emboscada del barranco' },
+      { tipo: 'take', x: -30, z: 20, n: 10, pos: 'rocas', contra: 4, nom: 'Desaloja las alturas' },
+      { tipo: 'reach', x: 0, z: -156, nom: 'Entra en Tiugsa' }
+    ]
+  },
+  {
+    id: 'tenin', estrellas: ['convoy:70', 'nadie', 'rescates'], tit: 'La evacuación de Tenín', dato: 'De Tenín de Amel-lu a Sidi Ifni · diciembre de 1957',
+    parte: ['Tenín se abandona. En los camiones van los soldados de la guarnición, los heridos y las familias: mujeres y niños.',
+      'Vas en la escolta. Los camiones solo avanzan sin fuego: abre cada emboscada, rechaza a los que se echan encima y que nadie se quede en la pista.'],
+    historia: 'Liberado el puesto de Tenín de Amel-lu, su guarnición y los civiles se evacuaron por tierra protegidos por los paracaidistas, con heridos, mujeres y niños en la columna. Esta misión es una recreación libre de aquella marcha.',
+    amp: 9, seed: 27.1, inicio: [0, 225], aliados: 6, convoy: true, avion: 1, clima: 'atardecer',
+    bumps: [[-70, 140, 45, 10], [75, 50, 50, 12], [-75, -40, 50, 11], [70, -120, 45, 12], [0, -205, 40, 5]],
+    fases: [
+      { tipo: 'ambush', x: 0, z: 140, n: 8, nom: 'Abre paso a la columna' },
+      { tipo: 'carga', x: 0, z: 90, n: 8, nom: 'Rechaza a los que cargan contra los camiones' },
+      { tipo: 'tiradores', x: 0, z: 10, n: 4, nom: 'Abate a los tiradores de la cresta' },
+      { tipo: 'ambush', x: 0, z: -80, n: 10, nom: 'Cruza el último barranco' },
+      { tipo: 'reach', x: 0, z: -205, nom: 'Lleva la columna al llano' }
+    ]
+  },
+  {
+    id: 'repliegue', estrellas: ['nadie', 'cabezas:4', 'sinCurar'], tit: 'El repliegue', dato: 'De Tiliuin a Sidi Ifni · 5 de diciembre de 1957',
     parte: ['La columna vuelve a la capital con la guarnición y los civiles rescatados. Tu sección va en retaguardia.',
       'Abre paso, y cuando la columna cruce el collado, aguanta allí hasta que haya pasado el último hombre.'],
     historia: 'La columna con los sitiados de Tiliuin y la VI Bandera llegó a Sidi Ifni el 5 de diciembre (alguna fuente da el 6). En toda la campaña la bandera tuvo 6 muertos y 49 heridos.',
@@ -79,7 +120,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'convoy', tit: 'El convoy', dato: 'Pistas del interior de Ifni · diciembre de 1957',
+    id: 'convoy', estrellas: ['convoy:70', 'nadie', 'tiempo'], tit: 'El convoy', dato: 'Pistas del interior de Ifni · diciembre de 1957',
     parte: ['Los puestos del interior se evacúan uno a uno. Tres camiones con heridos, munición y agua vuelven a la capital por una pista de montaña.',
       'Tu sección va a pie por delante. Los camiones solo avanzan cuando no hay fuego: limpia cada emboscada deprisa, porque mientras dure el tiroteo el convoy sufre.'],
     historia: 'En diciembre de 1957 las columnas españolas socorrieron y evacuaron los puestos cercados del interior (Tiliuin, Telata, Tiugsa, Tenin...) y regresaron a Sidi Ifni por pistas batidas desde las alturas. Esta misión es una recreación libre de aquellas marchas.',
@@ -94,7 +135,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'cotas', tit: 'Ampliar el perímetro', dato: 'Alrededores de Sidi Ifni · enero-febrero de 1958',
+    id: 'cotas', estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Ampliar el perímetro', dato: 'Alrededores de Sidi Ifni · enero-febrero de 1958',
     parte: ['Con los puestos del interior evacuados, toca alejar al enemigo de la capital.',
       'Tres cotas fortificadas, muchas armas automáticas. Avanza de parapeto en parapeto y no malgastes munición.'],
     historia: 'A comienzos de 1958 varias operaciones consolidaron un perímetro defensivo alrededor de Sidi Ifni. España conservó solo la capital y su entorno hasta la retrocesión del territorio a Marruecos en 1969.',
@@ -109,7 +150,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'edchera', epilogo: true, tit: 'La emboscada de Edchera', dato: 'Sáhara español, Saguia el Hamra · 13 de enero de 1958',
+    id: 'edchera', estrellas: ['nadie', 'cabezas:6', 'sinCurar'], epilogo: true, tit: 'La emboscada de Edchera', dato: 'Sáhara español, Saguia el Hamra · 13 de enero de 1958',
     parte: ['Otro frente, otra bandera. Un reconocimiento de la Legión sale de El Aaiún hacia Edchera y cae en una emboscada en el cauce seco de la Saguia.',
       'Sal de la emboscada, resiste donde te pille y limpia el cauce.'],
     historia: 'El combate de Edchera, el 13 de enero de 1958, fue el más duro de la Legión en esta guerra, con decenas de muertos y heridos (XIII Bandera según la mayoría de las fuentes). El brigada Fadrique Castromonte y el legionario Maderal Oleaga recibieron a título póstumo las últimas Laureadas de San Fernando concedidas.',
@@ -118,39 +159,40 @@ const MISIONES = [
     fases: [
       { tipo: 'ambush', x: 0, z: 120, n: 11, nom: 'Sal de la emboscada' },
       { tipo: 'carga', x: 0, z: 80, n: 8, nom: 'Rechaza la carga' },
-      { tipo: 'hold', x: -10, z: 30, t: 110, cada: 10, n: 4, nom: 'Resiste en las dunas' },
+      { tipo: 'hold', x: -10, z: 30, t: 110, cada: 10, n: 3, nom: 'Resiste en las dunas' },
       { tipo: 'take', x: 0, z: -110, n: 13, pos: 'rocas', nom: 'Limpia el cauce' }
     ]
   },
   {
-    id: 'jeeps', epilogo: true, tit: 'Patrulla en jeep', dato: 'Pistas de la Saguia el Hamra · febrero de 1958',
+    id: 'jeeps', estrellas: ['caravana', 'tiempo', 'salud:50'], epilogo: true, tit: 'Patrulla en jeep', dato: 'Pistas de la Saguia el Hamra · febrero de 1958',
     parte: ['Antes de que entren los carros hay que reconocer la pista y abrirla. Dos jeeps con ametralladora, cuatro legionarios y mucha arena por delante.',
-      'Conduces tú: joystick para acelerar y girar, y AMETR. dispara la ametralladora adonde mires. Un jeep parado es un blanco fácil; a toda velocidad cuesta mucho acertarte. Cruza las emboscadas, limpia el puesto que cierra la pista y llega al punto de reunión.'],
+      'Conduces tú: joystick para acelerar y girar, y AMETR. dispara la ametralladora adonde mires. Un jeep parado es un blanco fácil; a toda velocidad cuesta mucho acertarte. En cada emboscada hay un camión con ametralladora: destrúyelo para abrir paso. Limpia el puesto que cierra la pista, caza a los camiones que huyen y llega al punto de reunión.'],
     historia: 'En el Sáhara las distancias obligaron a motorizar todo lo posible: jeeps, camiones y carros ligeros abrían y vigilaban las pistas entre El Aaiún, Edchera y Villa Bens. Esta etapa es una recreación libre de aquellas patrullas motorizadas de la operación Teide.',
-    desierto: true, amp: 3, seed: 21.7, inicio: [0, 240], aliados: 0, carro: true, jeep: true,
+    desierto: true, amp: 3, seed: 21.7, inicio: [0, 240], aliados: 0, carro: true, jeep: true, par: 210,
     bumps: [[-70, 150, 45, 6], [75, 60, 50, 7], [-70, -40, 50, 6], [70, -140, 45, 7], [0, -215, 40, 3]],
     fases: [
       { tipo: 'ambush', x: 0, z: 150, n: 8, nom: 'Cruza la primera emboscada' },
       { tipo: 'ambush', x: 0, z: 50, n: 9, nom: 'Pisa a fondo por la vaguada' },
       { tipo: 'take', x: 0, z: -50, n: 10, nom: 'Limpia el puesto que cierra la pista' },
       { tipo: 'ambush', x: 0, z: -140, n: 10, nom: 'Última emboscada antes del llano' },
+      { tipo: 'caravana', x: 75, z: -150, de: [75, -150], a: [-130, -250], n: 4, vel: 5, nom: 'Huyen en camiones: dales caza antes de que se escapen' },
       { tipo: 'reach', x: 0, z: -220, nom: 'Llega al punto de reunión' }
     ]
   },
   {
-    id: 'tafudart', epilogo: true, tit: 'Los carros de Tafudart', dato: 'Sáhara español, Saguia el Hamra · febrero de 1958',
+    id: 'tafudart', estrellas: ['civiles', 'nadie', 'tiempo'], epilogo: true, tit: 'Los carros de Tafudart', dato: 'Sáhara español, Saguia el Hamra · febrero de 1958',
     parte: ['Operación Teide: españoles y franceses barren el Sáhara. Con la Legión avanzan los carros ligeros M-24 del Regimiento de Caballería Pavía, desembarcados en Villa Bens.',
-      'Mandas una sección de tres M-24 que apoya a la II Bandera. Primero los puestos avanzados; después, cruzando el cauce seco, el poblado fortificado de Tafudart: tapias de adobe, torres y una alcazaba. Bate los muros con el cañón, usa la ametralladora contra los que salgan a campo abierto y no dejes atrás a los legionarios.'],
+      'Mandas una sección de tres M-24 que apoya a la II Bandera. Primero los puestos avanzados; después, cruzando el cauce seco, el poblado fortificado de Tafudart: tapias de adobe, torres y una alcazaba. Bate los muros con el cañón, usa la ametralladora contra los que salgan a campo abierto y no dejes atrás a los legionarios. Ojo con los equipos contracarro marcados: no te quedes parado delante de ellos.'],
     historia: 'En la operación Teide-Écouvillon (10-25 de febrero de 1958) las tropas españolas y francesas expulsaron del Sáhara al Ejército de Liberación. Los carros M-24 del Regimiento Pavía, únicos carros de combate españoles de toda la campaña, apoyaron con su fuego a la Legión en el ataque a Tafudart. En el territorio de Ifni no llegó a combatir ningún carro.',
     desierto: true, amp: 3, seed: 9.6, inicio: [0, 235], aliados: 8, carro: true,
     bumps: [[-45, 120, 36, 5], [0, 20, 200, -3], [0, -150, 70, 5], [-120, -40, 60, 7], [120, 30, 60, 6], [60, 150, 40, 4]],
     fases: [
-      { tipo: 'take', x: -45, z: 120, n: 10, nom: 'Bate los puestos avanzados' },
+      { tipo: 'take', x: -45, z: 120, n: 14, nom: 'Bate los puestos avanzados' },
       { tipo: 'take', x: 0, z: -150, n: 26, poblado: true, nom: 'Asalta el poblado de Tafudart' }
     ]
   },
   {
-    id: 'buchon1', epilogo: true, tit: 'Buchones sobre la Saguia', dato: 'Aeródromo de El Aaiún · febrero de 1958',
+    id: 'buchon1', estrellas: ['caravana', 'avion', 'tiempo'], epilogo: true, tit: 'Buchones sobre la Saguia', dato: 'Aeródromo de El Aaiún · febrero de 1958',
     parte: ['El 71 Escuadrón ha llegado a África con sus Hispano HA-1112 «Buchón». No hay aviación enemiga: vuestro trabajo es el ataque a tierra.',
       'Pulsa GAS y el avión despega solo. En el aire, el joystick hacia arriba sube y hacia los lados gira. Bate las dos posiciones que frenan a la columna y vuelve a tomar tierra: cañones de 20 mm con CAÑÓN y cohetes de 80 mm con COHETE. Entre una y otra saldrá un convoy de camiones: cázalo antes de que escape. No bajes demasiado sobre el enemigo: sus ametralladoras tiran a todo lo que vuela.'],
     historia: 'El 71 Escuadrón, con cazas Hispano Aviación HA-1112-M1L «Buchón», salió hacia África el 30 de enero de 1958 y operó desde Gando y El Aaiún. Sin aviación enemiga, los Buchones se emplearon en ataque a tierra con sus cañones de 20 mm y cohetes de 80 mm.',
@@ -164,7 +206,7 @@ const MISIONES = [
     ]
   },
   {
-    id: 'buchon2', epilogo: true, tit: 'Apoyo a la columna', dato: 'Sáhara español · febrero de 1958',
+    id: 'buchon2', estrellas: ['civiles', 'caravana', 'avion'], epilogo: true, tit: 'Apoyo a la columna', dato: 'Sáhara español · febrero de 1958',
     parte: ['La columna de la Legión está detenida ante un poblado fortificado. Piden fuego desde el aire.',
       'Tres objetivos: los puestos avanzados, la trinchera y el poblado. En el poblado hay casas con civiles: bate los parapetos y las torres, no las casas. Te quedan ocho cohetes; adminístralos.'],
     historia: 'En la operación Teide (febrero de 1958) la aviación española apoyó el avance de las columnas en el Sáhara. Las aeronaves, veteranas de otra época, volvían a menudo con impactos de fusilería recibidos en los vuelos rasantes.',
@@ -177,6 +219,15 @@ const MISIONES = [
       { tipo: 'caravana', x: 60, z: -200, de: [60, -200], a: [135, 160], n: 6, nom: 'Huyen del poblado en camiones: córtales la retirada' },
       { tipo: 'aterriza', x: -120, z: 240, nom: 'Vuelve al aeródromo y toma tierra' }
     ]
+  },
+  {
+    id: 'ultima', extra: true, infinito: true, estrellas: [], tit: 'Última posición', dato: 'Un parapeto cualquiera del territorio de Ifni',
+    parte: ['No hay columna que esperar. Oleada tras oleada, las bandas vienen a por tu parapeto.',
+      'Aguanta tras los sacos todo lo que puedas. Cada tres oleadas llegan munición, una venda y una granada. ¿Hasta dónde llegas?'],
+    historia: 'Modo de supervivencia, sin base histórica concreta.',
+    amp: 5, seed: 13.1, inicio: [0, 200], aliados: 4, clima: 'atardecer',
+    bumps: [[-50, 60, 50, 8], [60, 40, 55, 9], [0, -30, 60, 11]],
+    fases: [{ tipo: 'hold', infinito: true, x: 0, z: 165, t: 99999, cada: 12, n: 3, nom: 'Aguanta la posición' }]
   }
 ];
 
@@ -191,6 +242,14 @@ const CAMPANAS = [
       'La operación tiene cinco tiempos. Primero aguantamos el perímetro esta noche. Después saltamos en paracaídas sobre Tiliuin y defendemos su muralla con la ametralladora. Y por último marchamos por la montaña, rompemos el cerco y sacamos de allí a la guarnición.',
       'De lejos os tirarán desde las crestas: cuerpo a tierra y mira. De cerca, casa por casa y con cuidado, que habrá civiles. Nadie se queda atrás.'],
     ordenes: ['Aguantar el parapeto y desalojar la trinchera de la loma', 'Saltar sobre Tiliuin, limpiar la zona de salto y entrar en el fuerte', 'Defender la muralla con la ametralladora hasta que llegue la columna', 'Abrirse paso por la montaña: emboscadas, tiradores y el collado', 'Tomar el morabito y el aduar, y enlazar con el fuerte']
+  },
+  {
+    id: 'puestos', tit: 'Los puestos del interior', dato: 'Territorio de Ifni · 23 de noviembre - diciembre de 1957', sargento: 'Teniente de la Bandera Paracaidista',
+    etapas: ['telata', 'tiugsa', 'tenin'],
+    informe: ['Atentos. Tiliuin no era el único puesto cercado. Telata, Tiugsa, Tenín y otros llevan días aguantando con poca agua y menos munición.',
+      'Tres tiempos. Primero, la madrugada en que atacaron Telata, con la guarnición. Después marchamos con la Bandera Paracaidista a liberar Tiugsa. Y por último sacamos de Tenín a la guarnición, a los heridos y a las familias.',
+      'En la columna van mujeres y niños. Los camiones solo avanzan sin fuego: cuanto antes limpiéis cada emboscada, antes salimos de allí.'],
+    ordenes: ['Aguantar el ataque, callar a los tiradores y rechazar el asalto', 'Salir de la emboscada, desalojar las alturas y entrar en Tiugsa', 'Escoltar la columna de evacuados hasta el llano']
   },
   {
     id: 'repliegue', tit: 'El camino de vuelta', dato: 'De Tiliuin a Sidi Ifni · diciembre de 1957 - febrero de 1958', sargento: 'Sargento Mendizábal',

@@ -38,7 +38,7 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #vida{width:120px;height:7px;background:#3a2c1c;margin-top:3px}#vida i{display:block;height:100%;background:var(--sangre);width:100%}
 #municion{position:absolute;top:8px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px);background:var(--sombra);padding:4px 14px;text-align:center;font-size:14px;color:var(--arena);pointer-events:auto}
 #municion b{font-family:var(--display);font-weight:400;font-size:26px;color:var(--hueso);font-variant-numeric:tabular-nums}
-#grito{position:absolute;left:0;right:0;top:24%;text-align:center;font-family:var(--display);font-size:clamp(34px,8vw,84px);color:var(--gualda);
+#grito{position:absolute;left:0;right:0;top:9%;text-align:center;font-family:var(--display);font-size:clamp(22px,4.4vw,44px);color:var(--gualda);
   text-shadow:0 3px 0 var(--sangre),0 0 18px #000;opacity:0;letter-spacing:.04em}
 #grito.ver{animation:grito 2.6s ease-out}
 @keyframes grito{0%{opacity:0;transform:scale(.7)}12%{opacity:1;transform:scale(1.06)}70%{opacity:1}100%{opacity:0;transform:scale(1)}}
@@ -88,6 +88,10 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 .bt.agotado{opacity:.45}
 .mken.botin i{border-top-color:#ffd23f}.mken.botin small{color:#ffe89a;width:130px;left:-65px}.mken.botin.borde i{border-top-color:transparent;border-left-color:#ffd23f}
 #municion.seca b,#municion.seca #tRes{color:#ff5a4a}
+@media (max-width:760px){#municion{font-size:12px;padding:3px 10px;max-width:30vw}#municion b{font-size:22px}#objetivo{max-width:42vw}}
+.consejo{border-left:3px solid var(--gualda);padding-left:10px}
+.racha{display:flex;gap:4px;margin-top:6px}.racha i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.racha i.on{background:var(--gualda)}
+.mis.cerrada{opacity:.55}.dif-al{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.dif-al .mini.on{background:var(--gualda);color:#1d1710;border-color:var(--gualda)}
 .mken.civil i{border-top-color:#e9f1ff}.mken.civil small{color:#e9f1ff;width:90px;left:-45px}.mken.civil.borde i{border-top-color:transparent;border-left-color:#e9f1ff}
 #fuego2{left:max(20px,env(safe-area-inset-left,0px));top:118px;width:64px;height:64px;border-color:var(--sangre);font-size:12px}
 .zurdo #bFuego,.zurdo #bAgach{right:auto;left:max(24px,env(safe-area-inset-left,0px))}
@@ -249,9 +253,9 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <g fill="#0b0b0b" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="5" text-anchor="start"><text x="10" y="15.5">4</text><text x="12" y="33.5">8</text><text x="14" y="55.5">12</text></g>
     </svg></div>
     <div id="mira"><i></i><i></i><i></i><i></i></div>
-    <div id="estado"><b id="tVida">100</b> salud · curas <span id="tCuras">2</span><div id="vida"><i></i></div>Escuadra: <span id="tEsc">5</span> · Bajas enemigas: <span id="tBajas">0</span></div>
+    <div id="estado"><b id="tVida">100</b> salud · curas <span id="tCuras">2</span><div id="vida"><i></i></div><span id="sEsc">Escuadra: <span id="tEsc">5</span> · </span>Bajas enemigas: <span id="tBajas">0</span></div>
     <div id="objetivo"><span id="flecha">▲</span><span id="tObj"></span><small id="tObj2"></small></div>
-    <div id="municion"><b id="tMun">5</b> / <span id="tRes">50</span><br><span id="tArma">Mauser 7,92</span> · granadas <span id="tGran">3</span></div>
+    <div id="municion"><b id="tMun">5</b> / <span id="tRes">50</span><br><span id="tArma">Mauser 7,92</span><span id="sGran"> · granadas <span id="tGran">3</span></span></div>
     <div id="grito"></div><div id="aviso"></div>
   </div>
 
@@ -333,7 +337,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h2 id="fTit"></h2>
       <div class="parte" id="fTxt"></div>
       <div id="fRes"></div>
-      <div class="fila"><button class="boton oro" id="bDoblar" type="button" hidden>Doblar pesetas</button></div>
+      <div class="fila"><button class="boton" id="bAyuda" type="button" hidden>Bajar a Recluta en esta etapa</button><button class="boton oro" id="bDoblar" type="button" hidden>Doblar pesetas</button></div>
       <div class="fila"><button class="boton" id="bSig" type="button">Siguiente misión</button><button class="boton sec" id="bRep" type="button">Repetir</button><button class="boton sec" id="bMenu" type="button">Menú</button></div>
     </div>
   </div>

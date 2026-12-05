@@ -34,29 +34,70 @@ const Progreso = (() => {
   // ---------- armería ----------
   const ARMAS = {
     mauser: { nom: 'Mauser M43 7,92', desc: 'Fusil de cerrojo reglamentario. Cinco cartuchos, mata de un disparo.', rango: 0, pts: 0, oro: 0, tipo: 'mauser', carg: 5, res: 45, cad: 1.2, dmg: 120, disp: 0.03, dispM: 0.002, rec: 2.6, auto: false, retro: 0.06 },
-    z45: { nom: 'Subfusil Star Z-45', desc: 'Subfusil de 9 mm. Cadencia alta, alcance corto.', rango: 0, pts: 600, oro: 20, tipo: 'z45', carg: 30, res: 120, cad: 0.13, dmg: 34, disp: 0.045, dispM: 0.018, rec: 2.3, auto: true, retro: 0.018 },
-    naranjero: { nom: 'Subfusil naranjero', desc: 'Copia valenciana del MP-28 con cargador lateral de 32.', rango: 3, pts: 900, oro: 30, tipo: 'z45', carg: 32, res: 128, cad: 0.1, dmg: 32, disp: 0.05, dispM: 0.02, rec: 2.6, auto: true, retro: 0.02 },
-    fao: { nom: 'Fusil ametrallador FAO', desc: 'Arma de pelotón de 7,92. Pega fuerte y se recarga despacio.', rango: 4, pts: 1200, oro: 40, tipo: 'mauser', carg: 20, res: 100, cad: 0.11, dmg: 80, disp: 0.055, dispM: 0.012, rec: 3.6, auto: true, retro: 0.035 },
-    cetme: { nom: 'CETME modelo A', desc: 'Fusil de asalto español de 1958, los primeros en pruebas. Preciso y automático.', rango: 6, pts: 1600, oro: 55, tipo: 'mauser', carg: 20, res: 100, cad: 0.11, dmg: 72, disp: 0.035, dispM: 0.006, rec: 2.4, auto: true, retro: 0.028 },
-    astra: { nom: 'Pistola Astra 400', desc: 'El «puro»: pistola reglamentaria de 9 mm Largo. Ocho cartuchos, se saca y se recarga en un momento.', rango: 0, pts: 300, oro: 10, tipo: 'z45', carg: 8, res: 48, cad: 0.26, dmg: 46, disp: 0.04, dispM: 0.014, rec: 1.4, auto: false, retro: 0.03, pistola: true },
-    star: { nom: 'Pistola Star Super', desc: 'Pistola Star de 9 mm Largo, de las últimas en llegar. Nueve cartuchos y más precisa.', rango: 2, pts: 700, oro: 22, tipo: 'z45', carg: 9, res: 54, cad: 0.22, dmg: 50, disp: 0.032, dispM: 0.01, rec: 1.3, auto: false, retro: 0.028, pistola: true }
+    z45: { nom: 'Subfusil Star Z-45', desc: 'Subfusil de 9 mm. Cadencia alta, alcance corto.', rango: 0, pts: 1800, oro: 20, tipo: 'z45', carg: 30, res: 120, cad: 0.13, dmg: 34, disp: 0.045, dispM: 0.018, rec: 2.3, auto: true, retro: 0.018 },
+    naranjero: { nom: 'Subfusil naranjero', desc: 'Copia valenciana del MP-28 con cargador lateral de 32.', rango: 3, pts: 2700, oro: 30, tipo: 'z45', carg: 32, res: 128, cad: 0.1, dmg: 32, disp: 0.05, dispM: 0.02, rec: 2.6, auto: true, retro: 0.02 },
+    fao: { nom: 'Fusil ametrallador FAO', desc: 'Arma de pelotón de 7,92. Pega fuerte y se recarga despacio.', rango: 4, pts: 3600, oro: 40, tipo: 'mauser', carg: 20, res: 100, cad: 0.11, dmg: 80, disp: 0.055, dispM: 0.012, rec: 3.6, auto: true, retro: 0.035 },
+    cetme: { nom: 'CETME modelo A', desc: 'Fusil de asalto español de 1958, los primeros en pruebas. Preciso y automático.', rango: 6, pts: 4800, oro: 55, tipo: 'mauser', carg: 20, res: 100, cad: 0.11, dmg: 72, disp: 0.035, dispM: 0.006, rec: 2.4, auto: true, retro: 0.028 },
+    astra: { nom: 'Pistola Astra 400', desc: 'El «puro»: pistola reglamentaria de 9 mm Largo. Ocho cartuchos, se saca y se recarga en un momento.', rango: 0, pts: 900, oro: 10, tipo: 'z45', carg: 8, res: 48, cad: 0.26, dmg: 46, disp: 0.04, dispM: 0.014, rec: 1.4, auto: false, retro: 0.03, pistola: true },
+    star: { nom: 'Pistola Star Super', desc: 'Pistola Star de 9 mm Largo, de las últimas en llegar. Nueve cartuchos y más precisa.', rango: 2, pts: 2100, oro: 22, tipo: 'z45', carg: 9, res: 54, cad: 0.22, dmg: 50, disp: 0.032, dispM: 0.01, rec: 1.3, auto: false, retro: 0.028, pistola: true }
   };
+
+  // ---------- puesta a punto: cada nivel mejora daño, precisión, cargador y recarga ----------
+  const MEJORA_PTS = [1500, 3500, 7000];
+  function nivelArma(id) { return Math.min(3, (P.mejoras || {})[id] || 0); }
+  function armaStats(id) {
+    const a = Object.assign({}, ARMAS[id]), L = nivelArma(id);
+    if (L) { a.dmg = Math.round(a.dmg * (1 + 0.08 * L)); a.disp *= 1 - 0.12 * L; a.dispM *= 1 - 0.12 * L; a.rec *= 1 - 0.1 * L; if (a.auto || a.pistola) a.carg = Math.round(a.carg * (1 + 0.15 * L)); a.res = Math.round(a.res * (1 + 0.15 * L)); a.nivel = L; }
+    return a;
+  }
+
+  // ---------- la escuadra: legionarios con nombre que ganan veteranía si sobreviven ----------
+  const APELLIDOS = ['Rivas', 'Castro', 'Ortega', 'Mendizábal', 'Ferrer', 'Quesada', 'Barrios', 'Lozano', 'Aranda', 'Navarro', 'Salcedo', 'Villalba', 'Cuesta', 'Robledo', 'Iglesias', 'Pastor', 'Medina', 'Carrasco', 'Soler', 'Montero', 'Gallardo', 'Peñalver', 'Escobar', 'Toledano'];
+  const EMPLEOS_ESC = [{ nom: 'Legionario', mis: 0 }, { nom: 'Legionario de 1ª', mis: 3 }, { nom: 'Cabo', mis: 8 }, { nom: 'Cabo 1º', mis: 15 }];
+  function escuadra() {
+    const E = P.escuadra || (P.escuadra = []);
+    while (E.length < 9) { const usados = E.map(x => x.n); E.push({ n: APELLIDOS.find(x => !usados.includes(x)) || 'Legionario ' + (E.length + 1), mis: 0, bajas: 0, r: 0 }); }
+    return E;
+  }
+  // al cumplir una misión: los que siguen en pie suman misión y bajas y pueden ascender; los caídos dejan su puesto a un recluta
+  function cierraEscuadra(lista) {
+    const E = escuadra(), avisos = [];
+    for (const x of lista) {
+      const m = E[x.i]; if (!m) continue;
+      if (x.muerto) { (P.caidosEsc = P.caidosEsc || []).unshift(m.n); P.caidosEsc = P.caidosEsc.slice(0, 20); avisos.push('Ha caído el ' + EMPLEOS_ESC[m.r].nom.toLowerCase() + ' ' + m.n); const usados = E.map(y => y.n).concat(P.caidosEsc); E[x.i] = { n: APELLIDOS.find(y => !usados.includes(y)) || 'Recluta ' + (x.i + 1), mis: 0, bajas: 0, r: 0 }; continue; }
+      m.mis++; m.bajas += x.bajas || 0;
+      const r = EMPLEOS_ESC.reduce((a, e, k) => m.mis >= e.mis ? k : a, 0);
+      if (r > m.r) { m.r = r; avisos.push(m.n + ' asciende a ' + EMPLEOS_ESC[r].nom); }
+    }
+    guardar(); return avisos;
+  }
+
+  // ---------- premios por estrellas acumuladas ----------
+  const PREMIOS_ESTRELLAS = [{ n: 10, pts: 3000, oro: 5 }, { n: 20, pts: 6000, oro: 10 }, { n: 30, pts: 9000, oro: 15 }, { n: 45, pts: 15000, oro: 30 }];
+  function estrellasTotal() { return Object.values(P.estrellas || {}).reduce((a, b) => a + b, 0); }
+  function cobraEstrellas() {
+    const total = estrellasTotal(), dados = [];
+    for (const p of PREMIOS_ESTRELLAS) if (total >= p.n && (P.estrellasPremio || 0) < p.n) { P.pts += p.pts; P.oro += p.oro; P.estrellasPremio = p.n; dados.push(p); }
+    if (dados.length) guardar(); return dados;
+  }
+  // ---------- racha de órdenes del día: siete días con premio creciente ----------
+  const PREMIOS_RACHA = [{ pts: 1200, oro: 1 }, { pts: 1500, oro: 1 }, { pts: 1800, oro: 2 }, { pts: 2400, oro: 2 }, { pts: 3000, oro: 3 }, { pts: 3600, oro: 3 }, { pts: 6000, oro: 8 }];
 
   // ---------- granadas y arma blanca ----------
   const EXTRAS = {
     bayoneta: { nom: 'Machete-bayoneta Bolo', desc: 'El machete reglamentario. Botón CUCHILLO cuando tengas a un enemigo a un paso.', pts: 0, oro: 0, grupo: 'blanca' },
-    cuchillo: { nom: 'Cuchillo de monte', desc: 'Más ligero: golpe más rápido y con algo más de alcance.', pts: 500, oro: 16, grupo: 'blanca' },
-    bolsa: { nom: 'Bolsa de granadas', desc: 'Dos granadas de mano más en cada misión.', pts: 500, oro: 16, grupo: 'granadas' },
-    defensiva: { nom: 'Granadas defensivas', desc: 'Con camisa de metralla: más radio de acción. Lánzalas a cubierto.', pts: 900, oro: 30, grupo: 'granadas' }
+    cuchillo: { nom: 'Cuchillo de monte', desc: 'Más ligero: golpe más rápido y con algo más de alcance.', pts: 1500, oro: 16, grupo: 'blanca' },
+    bolsa: { nom: 'Bolsa de granadas', desc: 'Dos granadas de mano más en cada misión.', pts: 1500, oro: 16, grupo: 'granadas' },
+    defensiva: { nom: 'Granadas defensivas', desc: 'Con camisa de metralla: más radio de acción. Lánzalas a cubierto.', pts: 2700, oro: 30, grupo: 'granadas' }
   };
 
   // ---------- tatuajes (en el antebrazo, visibles en primera persona) ----------
   const TATUAJES = {
     ninguno: { nom: 'Sin tatuaje', pts: 0, oro: 0 },
-    ancla: { nom: 'Ancla', pts: 150, oro: 0 },
-    madre: { nom: 'Corazón «Madre»', pts: 300, oro: 0 },
+    ancla: { nom: 'Ancla', pts: 450, oro: 0 },
+    madre: { nom: 'Corazón «Madre»', pts: 900, oro: 0 },
     calavera: { nom: 'Calavera y tibias', pts: 0, oro: 12 },
-    legion: { nom: 'Puñal «Legión»', pts: 600, oro: 0, rango: 2 },
+    legion: { nom: 'Puñal «Legión»', pts: 1800, oro: 0, rango: 2 },
     novio: { nom: 'Novio de la Muerte', pts: 0, oro: 25 },
     cristo: { nom: 'Cristo de la Buena Muerte', pts: 0, oro: 30 },
     armas: { nom: 'Fusiles cruzados', pts: 0, oro: 40, rango: 4 }
@@ -95,9 +136,9 @@ const Progreso = (() => {
   }
 
   // ---------- perfil ----------
-  const BASE = { nombre: 'Legionario', xp: 0, pts: 700, oro: 0, armas: { mauser: 1 }, tatuajes: { ninguno: 1 }, equipo: { p: 'mauser', s: null, tat: 'ninguno' }, medallas: {}, hechas: {}, mejor: {}, stats: { misiones: 0, bajas: 0, cabezas: 0, tiros: 0, aciertos: 0, caidas: 0 }, sinAnuncios: false, veterano: false, avatar: { nombre: '', piel: 1, pelo: 0, fisico: 'cachas', barba: 'corta', tocado: 'gorrillo', camisa: 'caqui', panuelo: 'no' }, alistado: false, cosmeticos: { 'tocado:gorrillo': 1, 'tocado:sin': 1, 'camisa:caqui': 1, 'barba:ninguna': 1, 'panuelo:no': 1 }, heridas: { ojo: false, cicatriz: false, cabeza: false }, mostrarHeridas: true, anunciosHoy: { dia: '', n: 0 }, misionesDesdeAnuncio: 0, historial: [], extras: { bayoneta: 1 }, companero: null, amigos: [], bandera: null };
+  const BASE = { econ: 2, nombre: 'Legionario', xp: 0, pts: 2100, oro: 0, mejoras: {}, escuadra: [], estrellasPremio: 0, mejorVet: {}, campVet: {}, racha: { n: 0, dia: '' }, ultima: 0, armas: { mauser: 1 }, tatuajes: { ninguno: 1 }, equipo: { p: 'mauser', s: null, tat: 'ninguno' }, medallas: {}, hechas: {}, mejor: {}, stats: { misiones: 0, bajas: 0, cabezas: 0, tiros: 0, aciertos: 0, caidas: 0 }, sinAnuncios: false, veterano: false, avatar: { nombre: '', piel: 1, pelo: 0, fisico: 'cachas', barba: 'corta', tocado: 'gorrillo', camisa: 'caqui', panuelo: 'no' }, alistado: false, cosmeticos: { 'tocado:gorrillo': 1, 'tocado:sin': 1, 'camisa:caqui': 1, 'barba:ninguna': 1, 'panuelo:no': 1 }, heridas: { ojo: false, cicatriz: false, cabeza: false }, mostrarHeridas: true, anunciosHoy: { dia: '', n: 0 }, misionesDesdeAnuncio: 0, historial: [], extras: { bayoneta: 1 }, companero: null, amigos: [], bandera: null };
   let P = JSON.parse(JSON.stringify(BASE));
-  try { const s = JSON.parse(localStorage.getItem('ifni_perfil') || 'null'); if (s) P = Object.assign(P, s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem('ifni_perfil') || 'null'); if (s) { const viejo = !s.econ; P = Object.assign(P, s); if (viejo) { if (s.pts != null) P.pts = Math.round(s.pts * 3); P.econ = 2; } } } catch (e) {}
   const guardar = () => { try { localStorage.setItem('ifni_perfil', JSON.stringify(P)); } catch (e) {} };
   function rango(xp) { let r = 0; RANGOS.forEach((x, i) => { if ((xp == null ? P.xp : xp) >= x.xp) r = i; }); return r; }
   function ventajas() {
@@ -112,19 +153,20 @@ const Progreso = (() => {
   function terminar(r) {
     const mult = MULT[r.dif] || 1, prec = r.tiros ? r.aciertos / r.tiros : 0;
     const lineas = [
-      ['Bajas propias', r.bajasJ, r.bajasJ * 100],
+      ['Bajas propias', r.bajasJ, Math.round(r.bajasJ * 100 * (r.valorBaja || 1))],
       ['A la cabeza', r.cabezas, r.cabezas * 60],
       ['Bajas de la escuadra', r.bajas - r.bajasJ, (r.bajas - r.bajasJ) * 25],
-      ['Legionarios en pie', r.vivos + '/' + r.aliadosIni, r.vivos * 150],
+      ['Legionarios en pie', r.vivos + '/' + r.aliadosIni, Math.min(r.vivos, r.aliadosIni) * 150],
       ['Puntería', Math.round(prec * 100) + ' %', Math.round(prec * 300)],
       ['Misión cumplida', r.ok ? 'sí' : 'no', r.ok ? 500 : 0]
     ];
-    let puntos = lineas.reduce((s, l) => s + l[2], 0) * mult * (r.ok ? 1 : 0.3);
+    let puntos = lineas.reduce((s, l) => s + l[2], 0) * mult * (r.ok ? (r.aMedias ? 0.5 : 1) : 0.3);
+    if (r.aMedias) lineas.push(['Rescatado: misión a medias', '× 0,5', 0]);
     puntos = Math.round(puntos);
     const rangoAntes = rango();
     let pts = Math.round(puntos / 18), oro = 0;
     const ganadas = []; let herida = null;
-    if (r.ok) {
+    if (r.ok && !r.aMedias) {
       const dar = id => { const m = MEDALLAS[id]; if (m.unica && P.medallas[id]) return; P.medallas[id] = (P.medallas[id] || 0) + 1; ganadas.push(id); pts += m.pts; oro += m.oro; };
       if (r.minVida < 30) dar('sufrimientos');
       if (r.bajasJ >= 8) dar('merito');
@@ -139,7 +181,8 @@ const Progreso = (() => {
         if (!H.ojo && d < 0.3) herida = 'ojo'; else if (!H.cicatriz && d < 0.65) herida = 'cicatriz'; else if (!H.cabeza && d < 0.85) herida = 'cabeza';
         if (herida) H[herida] = true;
       }
-      if (MISIONES.every(m => P.hechas[m.id])) dar('campana');
+      if (MISIONES.filter(m => !m.extra).every(m => P.hechas[m.id])) dar('campana');
+      if (r.dif >= 1.5) { P.mejorVet = P.mejorVet || {}; P.mejorVet[r.mision] = Math.max(P.mejorVet[r.mision] || 0, Math.round(puntos)); }
     }
     P.xp += puntos; P.pts += pts; P.oro += oro;
     if (r.ok && typeof Nube !== 'undefined' && Nube.activa) { Nube.sumar(P, puntos).catch(() => {}); Nube.guardarProgreso(P).catch(() => {}); }
@@ -195,9 +238,9 @@ const Progreso = (() => {
     oro_550: { nom: '550 de oro', precio: '4,99 €', oro: 550, eur: 4.99, etiqueta: '+10 %' },
     oro_1200: { nom: '1.200 de oro', precio: '9,99 €', oro: 1200, eur: 9.99, etiqueta: '+20 %' },
     oro_2500: { nom: '2.500 de oro', precio: '19,99 €', oro: 2500, eur: 19.99, etiqueta: '+25 %' },
-    pts_3000: { nom: '3.000 pesetas', precio: '0,99 €', pts: 3000, eur: 0.99 },
-    pts_16000: { nom: '16.000 pesetas', precio: '4,99 €', pts: 16000, eur: 4.99, etiqueta: '+7 %' },
-    pts_35000: { nom: '35.000 pesetas', precio: '9,99 €', pts: 35000, eur: 9.99, etiqueta: '+17 %' },
+    pts_3000: { nom: '9.000 pesetas', precio: '0,99 €', pts: 9000, eur: 0.99 },
+    pts_16000: { nom: '48.000 pesetas', precio: '4,99 €', pts: 48000, eur: 4.99, etiqueta: '+7 %' },
+    pts_35000: { nom: '105.000 pesetas', precio: '9,99 €', pts: 105000, eur: 9.99, etiqueta: '+17 %' },
     sin_anuncios: { nom: 'Sin anuncios', precio: '3,99 €', desc: 'Quita los anuncios entre misiones. Las recompensas por vídeo siguen disponibles si las quieres.' },
     veterano: { nom: 'Pack Veterano', precio: '2,99 €', desc: '500 de oro, subfusil Z-45, tatuaje «Novio de la Muerte» y barba de gastador. Solo una vez.', unico: true }
   };
@@ -212,7 +255,7 @@ const Progreso = (() => {
     guardar();
   }
   // equivalencia en euros (tarifa de la bolsa de 4,99 €) y bolsa más barata que cubre lo que falta
-  function euros(pts, oro) { return (pts || 0) * 4.99 / 16000 + (oro || 0) * 4.99 / 550; }
+  function euros(pts, oro) { return (pts || 0) * 4.99 / 48000 + (oro || 0) * 4.99 / 550; }
   function bolsaPara(pts, oro) {
     const lista = Object.keys(PRODUCTOS).filter(k => oro > 0 ? PRODUCTOS[k].oro >= oro : PRODUCTOS[k].pts >= pts).filter(k => k.startsWith(oro > 0 ? 'oro_' : 'pts_'));
     return lista.sort((a, b) => PRODUCTOS[a].eur - PRODUCTOS[b].eur)[0] || (oro > 0 ? 'oro_2500' : 'pts_35000');
@@ -230,5 +273,5 @@ const Progreso = (() => {
   function restaurar(o) { if (!o || typeof o !== 'object' || typeof o.xp !== 'number' || !o.avatar) return false; P = Object.assign(JSON.parse(JSON.stringify(BASE)), o); guardar(); return true; }
 
   Nativo.iniciarPagos(PRODUCTOS, entregar);
-  return { euros, bolsaPara, RANGOS, ARMAS, EXTRAS, TATUAJES, MEDALLAS, PRODUCTOS, insignia, medallaSVG, dibujaTatuaje, rango, ventajas, puedeComprarArma, terminar, Ranking, Anuncios, comprar, gastar, guardar, reiniciar, restaurar, get P() { return P; } };
+  return { armaStats, nivelArma, MEJORA_PTS, escuadra, cierraEscuadra, EMPLEOS_ESC, estrellasTotal, cobraEstrellas, PREMIOS_ESTRELLAS, PREMIOS_RACHA, euros, bolsaPara, RANGOS, ARMAS, EXTRAS, TATUAJES, MEDALLAS, PRODUCTOS, insignia, medallaSVG, dibujaTatuaje, rango, ventajas, puedeComprarArma, terminar, Ranking, Anuncios, comprar, gastar, guardar, reiniciar, restaurar, get P() { return P; } };
 })();

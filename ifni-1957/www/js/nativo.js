@@ -91,7 +91,8 @@ const Nativo = (() => {
       oferta.order().then(err => { if (err && pendientes[id]) { delete pendientes[id]; res(false); } });
     });
   }
+  function disponible(id) { try { const p = tienda && tienda.get(id, CdvPurchase.Platform.GOOGLE_PLAY); return !!(p && p.getOffer()); } catch (e) { return false; } }
   function restaurar() { return tienda ? tienda.restorePurchases() : Promise.resolve(); }
 
-  return { CONFIG, recompensado, intersticial, iniciarPagos, comprar, restaurar, get pagos() { return !!tienda; }, get anuncios() { return !!admob(); }, get ultimoError() { return ultimoError; } };
+  return { CONFIG, recompensado, intersticial, iniciarPagos, comprar, disponible, restaurar, get pagos() { return !!tienda; }, get anuncios() { return !!admob(); }, get ultimoError() { return ultimoError; } };
 })();

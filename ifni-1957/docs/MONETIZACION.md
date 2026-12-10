@@ -36,15 +36,15 @@ Reglas:
 
 | Producto | Precio | Contenido |
 |---|---|---|
-| 100 de oro | 0,99 € | — |
-| 550 de oro | 4,99 € | +10 % |
-| 1.200 de oro | 9,99 € | +20 % |
-| 2.500 de oro | 19,99 € | +25 % |
-| 3.000 pesetas | 0,99 € | — |
-| 16.000 pesetas | 4,99 € | +7 % |
-| 35.000 pesetas | 9,99 € | +17 % |
-| Sin anuncios | 3,99 € | Quita los intersticiales; el vídeo recompensado sigue disponible para quien lo quiera |
-| Pack Veterano | 2,99 € (una vez) | 500 de oro, Z-45, tatuaje «Novio de la Muerte» y barba de gastador |
+| 100 de oro | 0,49 € | — |
+| 550 de oro | 1,99 € | +35 % |
+| 1.200 de oro | 3,99 € | +45 % |
+| 2.500 de oro | 6,99 € | +75 % |
+| 9.000 pesetas | 0,49 € | — |
+| 48.000 pesetas | 1,99 € | +30 % |
+| 105.000 pesetas | 3,99 € | +40 % |
+| Sin anuncios | 1,99 € | Quita los intersticiales; el vídeo recompensado sigue disponible para quien lo quiera |
+| Pack Veterano | 0,99 € (una vez) | 500 de oro, Z-45, tatuaje «Novio de la Muerte» y barba de gastador |
 
 El Pack Veterano es la oferta de entrada: aparece desde la primera partida y su valor percibido (≈ 6 € en oro y objetos) es el doble de su precio. Busca convertir al primer pagador, que es lo que más cuesta.
 

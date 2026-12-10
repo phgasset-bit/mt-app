@@ -234,15 +234,15 @@ const Progreso = (() => {
 
   // ---------- compras ----------
   const PRODUCTOS = {
-    oro_100: { nom: '100 de oro', precio: '0,99 €', oro: 100, eur: 0.99 },
-    oro_550: { nom: '550 de oro', precio: '4,99 €', oro: 550, eur: 4.99, etiqueta: '+10 %' },
-    oro_1200: { nom: '1.200 de oro', precio: '9,99 €', oro: 1200, eur: 9.99, etiqueta: '+20 %' },
-    oro_2500: { nom: '2.500 de oro', precio: '19,99 €', oro: 2500, eur: 19.99, etiqueta: '+25 %' },
-    pts_3000: { nom: '9.000 pesetas', precio: '0,99 €', pts: 9000, eur: 0.99 },
-    pts_16000: { nom: '48.000 pesetas', precio: '4,99 €', pts: 48000, eur: 4.99, etiqueta: '+7 %' },
-    pts_35000: { nom: '105.000 pesetas', precio: '9,99 €', pts: 105000, eur: 9.99, etiqueta: '+17 %' },
-    sin_anuncios: { nom: 'Sin anuncios', precio: '3,99 €', desc: 'Quita los anuncios entre misiones. Las recompensas por vídeo siguen disponibles si las quieres.' },
-    veterano: { nom: 'Pack Veterano', precio: '2,99 €', desc: '500 de oro, subfusil Z-45, tatuaje «Novio de la Muerte» y barba de gastador. Solo una vez.', unico: true }
+    oro_100: { nom: '100 de oro', precio: '0,49 €', oro: 100, eur: 0.49 },
+    oro_550: { nom: '550 de oro', precio: '1,99 €', oro: 550, eur: 1.99, etiqueta: '+35 %' },
+    oro_1200: { nom: '1.200 de oro', precio: '3,99 €', oro: 1200, eur: 3.99, etiqueta: '+45 %' },
+    oro_2500: { nom: '2.500 de oro', precio: '6,99 €', oro: 2500, eur: 6.99, etiqueta: '+75 %' },
+    pts_3000: { nom: '9.000 pesetas', precio: '0,49 €', pts: 9000, eur: 0.49 },
+    pts_16000: { nom: '48.000 pesetas', precio: '1,99 €', pts: 48000, eur: 1.99, etiqueta: '+30 %' },
+    pts_35000: { nom: '105.000 pesetas', precio: '3,99 €', pts: 105000, eur: 3.99, etiqueta: '+40 %' },
+    sin_anuncios: { nom: 'Sin anuncios', precio: '1,99 €', desc: 'Quita los anuncios entre misiones. Las recompensas por vídeo siguen disponibles si las quieres.' },
+    veterano: { nom: 'Pack Veterano', precio: '0,99 €', desc: '500 de oro, subfusil Z-45, tatuaje «Novio de la Muerte» y barba de gastador. Solo una vez.', unico: true }
   };
   function entregar(id, transaccion) {
     const p = PRODUCTOS[id]; if (!p) return;
@@ -254,15 +254,15 @@ const Progreso = (() => {
     if (id === 'veterano') { if (P.veterano) { guardar(); return; } P.veterano = true; P.oro += 500; P.armas.z45 = 1; P.tatuajes.novio = 1; P.cosmeticos['barba:gastador'] = 1; }
     guardar();
   }
-  // equivalencia en euros (tarifa de la bolsa de 4,99 €) y bolsa más barata que cubre lo que falta
-  function euros(pts, oro) { return (pts || 0) * 4.99 / 48000 + (oro || 0) * 4.99 / 550; }
+  // equivalencia en euros (tarifa de la bolsa de 1,99 €) y bolsa más barata que cubre lo que falta
+  function euros(pts, oro) { return (pts || 0) * 1.99 / 48000 + (oro || 0) * 1.99 / 550; }
   function bolsaPara(pts, oro) {
     const lista = Object.keys(PRODUCTOS).filter(k => oro > 0 ? PRODUCTOS[k].oro >= oro : PRODUCTOS[k].pts >= pts).filter(k => k.startsWith(oro > 0 ? 'oro_' : 'pts_'));
     return lista.sort((a, b) => PRODUCTOS[a].eur - PRODUCTOS[b].eur)[0] || (oro > 0 ? 'oro_2500' : 'pts_35000');
   }
   async function comprar(id, yaConfirmado) {
     const real = await Nativo.comprar(id);   // pago real con Google Play: se entrega al confirmarse la transacción
-    if (real !== null) return real;
+    if (real !== null) { if (!real && !Nativo.disponible(id)) UI.toast('Las compras todavía no están activas en Google Play para esta versión. No se te ha cobrado nada.'); return real; }
     const ok = yaConfirmado || await UI.confirmar('Compra de prueba', PRODUCTOS[id].nom + ' por ' + PRODUCTOS[id].precio + '. En el navegador es una simulación: no se cobra nada.', 'Simular compra');
     if (ok) entregar(id);
     return ok;

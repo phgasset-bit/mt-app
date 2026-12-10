@@ -25,8 +25,8 @@
 
 - Nombre, idioma (español), juego, gratuito con compras.
 - **Productos de compra integrada** (Monetizar → Productos), con estos identificadores exactos:
-  - Consumibles: `oro_100` (0,99 €), `oro_550` (4,99 €), `oro_1200` (9,99 €), `oro_2500` (19,99 €), `pts_3000` (0,99 €), `pts_16000` (4,99 €), `pts_35000` (9,99 €)
-  - No consumibles: `sin_anuncios` (3,99 €), `veterano` (2,99 €)
+  - Consumibles: `oro_100` (0,49 €), `oro_550` (1,99 €), `oro_1200` (3,99 €), `oro_2500` (6,99 €), `pts_3000` (0,49 €), `pts_16000` (1,99 €), `pts_35000` (3,99 €)
+  - No consumibles: `sin_anuncios` (1,99 €), `veterano` (0,99 €)
 - Cuestionario de clasificación (IARC): violencia realista → previsiblemente PEGI 16.
 - Formulario de seguridad de los datos: anuncios (ID de publicidad), compras; sin datos personales propios.
 - Política de privacidad: https://mnm-solar.com/ifni-privacidad · Sitio web del desarrollador: https://mnm-solar.com (ahí va también `app-ads.txt`).

@@ -400,8 +400,8 @@ CAJA_CABEZA = ((-0.13, 1.43, -0.18), (0.13, 1.84, 0.16))
 TRONCO = ['cadera', 'columna', 'pecho', 'cuello']
 for nombre, m in (('atletico', 0.0), ('cachas', 1.0), ('muycachas', 2.0)):
     f = cuerpo_legionario(m)
-    for nivel, paso, obj in (('alta', 0.0065, 26000), ('baja', 0.011, 3600)):
-        if nivel == 'baja' and nombre == 'atletico': continue
+    for nivel, paso, obj in (('alta', 0.0065, 26000), ('media', 0.008, 9500), ('baja', 0.011, 3600)):
+        if nivel != 'alta' and nombre == 'atletico': continue
         print('cuerpo', nombre, nivel); v, n, mat, mez, c = extraer(f, *CAJA_CUERPO, paso, obj)
         jnt, wgt = pesos(v); guarda(f'cuerpo_{nombre}_{nivel}', v, n, mat, mez, c, jnt, wgt)
         if nombre == 'cachas' and nivel == 'alta':
@@ -414,7 +414,7 @@ for var in ('chilaba', 'faja'):
     print('cuerpo moro', var); v, n, mat, mez, c = extraer(cuerpo_moro(var), *CAJA_CUERPO, 0.0085, 6500); jnt, wgt = pesos(v); guarda(f'moro_{var}', v, n, mat, mez, c, jnt, wgt)
 for barba in ('ninguna', 'bigote', 'corta', 'gastador'):
     f = cabeza(barba)
-    for nivel, paso, obj in (('alta', 0.0021, 30000), ('baja', 0.0045, 1500)):
+    for nivel, paso, obj in (('alta', 0.0021, 30000), ('media', 0.003, 5000), ('baja', 0.0045, 1500)):
         print('cabeza', barba, nivel); v, n, mat, mez, c = extraer(f, *CAJA_CABEZA, paso, obj)
         jnt, wgt = pesos(v, permitidos=['pecho', 'cuello', 'cabeza']); guarda(f'cabeza_{barba}_{nivel}', v, n, mat, mez, c, jnt, wgt)
 for tocado in ('turbante', 'gorro', 'capucha'):
@@ -422,7 +422,7 @@ for tocado in ('turbante', 'gorro', 'capucha'):
         print('cabeza moro', tocado, barba); v, n, mat, mez, c = extraer(cabeza(barba, tocado=tocado, m=0.6, escala_nariz=nar), (-0.15, 1.43, -0.19), (0.15, 1.87, 0.2), 0.0032, 4200)
         jnt, wgt = pesos(v, permitidos=['pecho', 'cuello', 'cabeza']); guarda(f'moro_{tocado}_{barba}', v, n, mat, mez, c, jnt, wgt)
 for nombre, f in (('gorrillo', gorrillo), ('casco', casco)):
-    for nivel, paso, obj in (('alta', 0.0024, 5000), ('baja', 0.005, 500)):
+    for nivel, paso, obj in (('alta', 0.0024, 5000), ('media', 0.0032, 1800), ('baja', 0.005, 500)):
         print(nombre, nivel); v, n, mat, mez, c = extraer(f, (-0.13, 1.69 if nombre == 'gorrillo' else 1.66, -0.16), (0.13, 1.86, 0.16), paso, obj)
         jnt, wgt = pesos(v, fijo='cabeza'); guarda(f'{nombre}_{nivel}', v, n, mat, mez, c, jnt, wgt)
 manifiesto['cabezaCentro'] = list(H); manifiesto['ojos'] = [list(H + V(s * 0.032, 0.006, -0.082)) for s in (-1, 1)]; manifiesto['ojoI'] = list(H + V(-0.032, 0.006, -0.082)); manifiesto['juntas'] = {k: [round(x, 4) for x in v] for k, v in J.items()}

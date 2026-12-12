@@ -116,12 +116,132 @@ const World = (() => {
         g.beginPath(); g.moveTo(x, 64); g.quadraticCurveTo(x + inc * 0.3, 64 - hgt * 0.6, x + inc, 64 - hgt); g.stroke();
       }
     });
-    TEX.hierba.generateMipmaps = false; TEX.hierba.minFilter = C.LinearFilter;
-    TEX.madera = canvasTex(32, 256, (g, w, h) => {
+    TEX.hierba.anisotropy = 4;
+    TEX.madera = canvasTex(64, 256, (g, w, h) => {
       g.fillStyle = '#6b4526'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 40; i++) { g.strokeStyle = 'rgba(' + (40 + Math.random() * 40 | 0) + ',22,8,' + (0.2 + Math.random() * 0.3) + ')'; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, h * 0.3, x - 4, h * 0.7, x + 2, h); g.stroke(); }
+      for (let i = 0; i < 26; i++) { g.strokeStyle = 'rgba(' + (150 + Math.random() * 50 | 0) + ',' + (96 + Math.random() * 30 | 0) + ',52,' + (0.1 + Math.random() * 0.16) + ')'; g.lineWidth = 1 + Math.random() * 2.5; const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 6, h * 0.3, x - 6, h * 0.7, x + 3, h); g.stroke(); }
+      for (let i = 0; i < 3; i++) { const x = 8 + Math.random() * (w - 16), y = Math.random() * h; for (let r = 9; r > 1; r -= 2) { g.strokeStyle = 'rgba(36,20,8,' + (0.5 - r * 0.04) + ')'; g.lineWidth = 1; g.beginPath(); g.ellipse(x, y, r * 0.6, r * 1.6, 0, 0, 6.3); g.stroke(); } }
+      for (let i = 0; i < 70; i++) { g.strokeStyle = 'rgba(' + (40 + Math.random() * 40 | 0) + ',22,8,' + (0.2 + Math.random() * 0.3) + ')'; g.lineWidth = 0.5 + Math.random() * 1.5; const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 4, h * 0.3, x - 4, h * 0.7, x + 2, h); g.stroke(); }
     });
+    // ruido de grano fino sobre un lienzo (multiplicador de luminancia)
+    const grano = (g, w, h, amp) => { const id = g.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0); };
+    const rw = (t, rx, ry) => { t.wrapS = t.wrapT = C.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t; };
+    // roca: vetas, grietas y líquenes
+    TEX.roca = rw(canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = 'rgb(205,203,198)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 90; i++) { const x = Math.random() * w, y = Math.random() * h, r = 10 + Math.random() * 40, o = Math.random() < 0.55; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, o ? 'rgba(105,98,90,.3)' : 'rgba(255,252,244,.28)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
+      g.lineWidth = 1;
+      for (let i = 0; i < 46; i++) { let x = Math.random() * w, y = Math.random() * h, a = Math.random() * 6.28; g.strokeStyle = 'rgba(60,52,46,' + (0.25 + Math.random() * 0.4) + ')'; g.lineWidth = 0.6 + Math.random() * 1.4; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += (Math.random() - 0.5) * 1.1; x += Math.cos(a) * (5 + Math.random() * 12); y += Math.sin(a) * (5 + Math.random() * 12); g.lineTo(x, y); } g.stroke(); }
+      for (let i = 0; i < 700; i++) { const c = Math.random() < 0.5 ? 90 : 235; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c - 10) + ',' + (0.15 + Math.random() * 0.3) + ')'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2.5, 1 + Math.random() * 2); }
+      grano(g, w, h, 26);
+    }, false), 2, 2);
+    // muro de adobe o encalado: zócalo húmedo, chorreones desde la cornisa, desconchones y paja
+    TEX.adobe = canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = 'rgb(236,234,228)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h, r = 14 + Math.random() * 46, o = Math.random() < 0.6; for (const ox of [-w, 0, w]) { const gr = g.createRadialGradient(x + ox, y, 0, x + ox, y, r); gr.addColorStop(0, o ? 'rgba(150,135,112,.2)' : 'rgba(255,255,250,.3)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y - r, r * 2, r * 2); } }
+      for (let i = 0; i < 9; i++) { const x = Math.random() * w, y = 30 + Math.random() * (h - 70), n = 7 + (Math.random() * 5 | 0); for (const ox of [-w, 0, w]) { g.fillStyle = 'rgba(150,128,100,.32)'; g.strokeStyle = 'rgba(90,74,56,.3)'; g.lineWidth = 1; g.beginPath(); for (let k = 0; k < n; k++) { const a = k / n * 6.28, r = (5 + Math.random() * 9) * (1 + 0.4 * Math.sin(a * 2 + i)); const px = x + ox + Math.cos(a) * r * 1.5, py = y + Math.sin(a) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.fill(); g.stroke(); } }
+      for (let i = 0; i < 70; i++) { const x = Math.random() * w, l = 20 + Math.random() * 110, gr = g.createLinearGradient(0, 0, 0, l); gr.addColorStop(0, 'rgba(92,78,62,' + (0.12 + Math.random() * 0.22) + ')'); gr.addColorStop(1, 'rgba(92,78,62,0)'); g.fillStyle = gr; g.fillRect(x, 0, 2 + Math.random() * 7, l); }
+      const z = g.createLinearGradient(0, h - 70, 0, h); z.addColorStop(0, 'rgba(110,88,62,0)'); z.addColorStop(0.6, 'rgba(110,88,62,.3)'); z.addColorStop(1, 'rgba(84,66,46,.62)'); g.fillStyle = z; g.fillRect(0, h - 70, w, 70);
+      const c = g.createLinearGradient(0, 0, 0, 16); c.addColorStop(0, 'rgba(70,58,46,.4)'); c.addColorStop(1, 'rgba(70,58,46,0)'); g.fillStyle = c; g.fillRect(0, 0, w, 16);
+      for (let i = 0; i < 900; i++) { g.strokeStyle = 'rgba(' + (Math.random() < 0.5 ? '90,74,52' : '250,246,232') + ',' + (0.2 + Math.random() * 0.3) + ')'; g.lineWidth = 0.7; const x = Math.random() * w, y = Math.random() * h, a = Math.random() * 3.14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 4, y + Math.sin(a) * 4); g.stroke(); }
+      grano(g, w, h, 18);
+    }, false);
+    TEX.adobe.wrapS = C.RepeatWrapping; TEX.adobe.anisotropy = 4;
+    // saco terrero: trama de arpillera y costura
+    TEX.saco = rw(canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = 'rgb(222,220,212)'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 3) { g.fillStyle = 'rgba(96,84,62,.3)'; g.fillRect(0, y, w, 1); } for (let x = 0; x < w; x += 3) { g.fillStyle = 'rgba(96,84,62,.24)'; g.fillRect(x, 0, 1, h); }
+      for (let i = 0; i < 14; i++) { const x = Math.random() * w, y = Math.random() * h, r = 10 + Math.random() * 26, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(96,80,56,.35)'); gr.addColorStop(1, 'rgba(96,80,56,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+      g.strokeStyle = 'rgba(60,48,34,.7)'; g.lineWidth = 2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.setLineDash([]);
+      grano(g, w, h, 30);
+    }, false), 2, 1);
+    // follaje: hojas pequeñas claras y oscuras
+    TEX.follaje = rw(canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = 'rgb(150,150,140)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 1300; i++) { const c = 80 + Math.random() * 175 | 0, x = Math.random() * w, y = Math.random() * h, a = Math.random() * 3.14; g.fillStyle = 'rgba(' + c + ',' + c + ',' + (c * 0.8 | 0) + ',.8)'; g.beginPath(); g.ellipse(x, y, 1.2 + Math.random() * 3, 0.8 + Math.random() * 1.4, a, 0, 6.3); g.fill(); }
+    }, false), 3, 3);
+    // palma: raquis con foliolos, recortada por alfa
+    TEX.palma = canvasTex(64, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      for (let y = 6; y < h - 4; y += 4) { const t = y / h, l = (0.25 + 0.75 * Math.sin(Math.min(1, t * 1.25) * Math.PI) ** 0.6) * 30; const c = 110 + Math.random() * 90 | 0; g.strokeStyle = 'rgb(' + (c * 0.72 | 0) + ',' + c + ',' + (c * 0.42 | 0) + ')'; g.lineWidth = 2.2; for (const sg of [-1, 1]) { g.beginPath(); g.moveTo(32, y); g.lineTo(32 + sg * l, y - 9 - Math.random() * 4); g.stroke(); } }
+      g.strokeStyle = 'rgb(120,116,60)'; g.lineWidth = 3; g.beginPath(); g.moveTo(32, 0); g.lineTo(32, h); g.stroke();
+    });
+    // mata seca del desierto: ramas desde el pie y hoja menuda, recortada por alfa
+    TEX.mata = canvasTex(128, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h); g.lineCap = 'round';
+      const rama = (x, y, a, l, gr) => { if (l < 5) { for (let k = 0; k < 4; k++) { const c = 120 + Math.random() * 90 | 0; g.fillStyle = 'rgb(' + (c * 0.8 | 0) + ',' + c + ',' + (c * 0.5 | 0) + ')'; g.beginPath(); g.ellipse(x + (Math.random() - 0.5) * 9, y + (Math.random() - 0.5) * 9, 2.6, 1.4, Math.random() * 3, 0, 6.3); g.fill(); } return; }
+        const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.strokeStyle = 'rgb(' + (96 + Math.random() * 40 | 0) + ',' + (80 + Math.random() * 30 | 0) + ',52)'; g.lineWidth = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+        rama(x2, y2, a - 0.25 - Math.random() * 0.5, l * 0.72, gr * 0.7); rama(x2, y2, a + 0.25 + Math.random() * 0.5, l * 0.72, gr * 0.7); };
+      for (let i = 0; i < 7; i++) rama(64 + (i - 3) * 4, 128, -Math.PI / 2 + (i - 3) * 0.3 + (Math.random() - 0.5) * 0.2, 26 + Math.random() * 12, 3);
+    });
+    TEX.mata.anisotropy = 4;
+    // tronco de palmera: cicatrices de las hojas viejas
+    TEX.tronco = rw(canvasTex(64, 64, (g, w, h) => {
+      g.fillStyle = 'rgb(200,196,186)'; g.fillRect(0, 0, w, h);
+      for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) { const x = k * 16 + (f % 2) * 8, y = f * 16; for (const ox of [-64, 0]) { g.fillStyle = 'rgba(70,52,34,.55)'; g.beginPath(); g.moveTo(x + ox, y + 16); g.lineTo(x + ox + 8, y + 3); g.lineTo(x + ox + 16, y + 16); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,246,220,.35)'; g.fillRect(x + ox + 3, y + 13, 10, 2); } }
+      grano(g, w, h, 30);
+    }, false), 2, 1);
+    // puerta de tablas con clavos y ventana con reja (se tiñen con el color del material)
+    TEX.puerta = canvasTex(64, 128, (g, w, h) => {
+      g.fillStyle = 'rgb(214,210,204)'; g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 11) { g.fillStyle = 'rgba(30,22,14,.55)'; g.fillRect(x, 0, 1.5, h); g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '70,56,40' : '255,250,235') + ',.16)'; g.fillRect(x + 2, 0, 9, h); }
+      for (const y of [22, 104]) { g.fillStyle = 'rgba(40,30,20,.5)'; g.fillRect(0, y, w, 9); for (let x = 5; x < w; x += 11) { g.fillStyle = 'rgba(20,18,16,.9)'; g.beginPath(); g.arc(x, y + 4.5, 2, 0, 6.3); g.fill(); } }
+      g.strokeStyle = 'rgba(28,20,14,.9)'; g.lineWidth = 4; g.strokeRect(1, 1, w - 2, h - 2); g.fillStyle = 'rgba(20,18,16,.9)'; g.beginPath(); g.arc(w - 12, h * 0.52, 3, 0, 6.3); g.fill();
+      grano(g, w, h, 22);
+    }, false);
+    TEX.ventana = canvasTex(64, 64, (g, w, h) => {
+      g.fillStyle = 'rgb(226,222,214)'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgb(16,15,16)'; g.fillRect(7, 7, w - 14, h - 14);
+      g.strokeStyle = 'rgb(60,56,52)'; g.lineWidth = 2.5; for (let x = 17; x < w - 8; x += 10) { g.beginPath(); g.moveTo(x, 7); g.lineTo(x, h - 7); g.stroke(); } for (const y of [22, 42]) { g.beginPath(); g.moveTo(7, y); g.lineTo(w - 7, y); g.stroke(); }
+      g.fillStyle = 'rgba(60,48,36,.35)'; g.fillRect(4, h - 6, w - 8, 6);
+    }, false);
+    // pintura de vehículo: polvo, desconchones, churretes y remaches
+    TEX.pintura = rw(canvasTex(256, 256, (g, w, h) => {
+      g.fillStyle = 'rgb(206,206,200)'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 50; i++) { const x = Math.random() * w, y = Math.random() * h, r = 12 + Math.random() * 44, o = Math.random() < 0.5; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r); gr.addColorStop(0, o ? 'rgba(92,88,70,.11)' : 'rgba(255,244,214,.13)'); gr.addColorStop(1, 'rgba(128,128,128,0)'); g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2); } }
+      for (let i = 0; i < 36; i++) { const x = Math.random() * w, y = Math.random() * h, l = 14 + Math.random() * 60, gr = g.createLinearGradient(0, y, 0, y + l); gr.addColorStop(0, 'rgba(70,52,34,' + (0.18 + Math.random() * 0.2) + ')'); gr.addColorStop(1, 'rgba(70,52,34,0)'); g.fillStyle = gr; g.fillRect(x, y, 1.5 + Math.random() * 3, l); }
+      for (let i = 0; i < 110; i++) { const x = Math.random() * w, y = Math.random() * h, r = 0.5 + Math.random() * 1.6; g.fillStyle = Math.random() < 0.6 ? 'rgba(60,54,48,.5)' : 'rgba(150,96,60,.45)'; g.beginPath(); g.ellipse(x, y, r * 1.6, r, Math.random() * 3, 0, 6.3); g.fill(); }
+      grano(g, w, h, 16);
+    }, false), 1, 1);
+    // eslabones de la cadena y dibujo del neumático
+    TEX.oruga = rw(canvasTex(64, 64, (g, w, h) => {
+      g.fillStyle = 'rgb(150,146,138)'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgb(58,54,50)'; g.fillRect(0, y, w, 4); g.fillStyle = 'rgb(214,206,190)'; g.fillRect(0, y + 5, w, 3); g.fillStyle = 'rgb(96,90,82)'; g.fillRect(6, y + 8, 10, 8); g.fillRect(48, y + 8, 10, 8); g.fillStyle = 'rgb(40,38,36)'; g.fillRect(27, y + 6, 10, 9); }
+      grano(g, w, h, 30);
+    }, false), 1, 1);
+    TEX.lona = rw(canvasTex(128, 128, (g, w, h) => {
+      g.fillStyle = 'rgb(214,212,202)'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) { g.fillStyle = 'rgba(80,76,58,.16)'; g.fillRect(0, y, w, 1); }
+      for (let i = 0; i < 16; i++) { const x = Math.random() * w, gr = g.createLinearGradient(x - 8, 0, x + 8, 0); gr.addColorStop(0, 'rgba(60,56,40,0)'); gr.addColorStop(0.5, 'rgba(60,56,40,.28)'); gr.addColorStop(1, 'rgba(255,250,230,.14)'); g.fillStyle = gr; g.fillRect(x - 8, 0, 16, h); }
+      grano(g, w, h, 22);
+    }, false), 2, 2);
     return TEX;
+  }
+  // material de muro (adobe o cal) con la textura ajustada a cada cara por caja()
+  const muros = {};
+  function muro(c) { if (muros[c]) return muros[c]; const m = new C.MeshLambertMaterial({ color: lin(c), map: tex().adobe }); m.userData.muro = true; return muros[c] = m; }
+  // material con textura de detalle que se tiñe con el color
+  function matT(c, t, extra) {
+    const k = 'T' + c + '|' + t + '|' + (extra ? JSON.stringify(extra) : ''); if (mats[k]) return mats[k];
+    return mats[k] = new C.MeshLambertMaterial(Object.assign({ color: lin(c), map: tex()[t] }, extra || {}));
+  }
+  let gMata = null;
+  function geoMata() {
+    if (gMata) return gMata; const P = [], U = [], N = [], I = [];
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, cx = Math.cos(a) * 0.5, cz = Math.sin(a) * 0.5, b = k * 4; P.push(-cx, 0, -cz, cx, 0, cz, cx, 1, cz, -cx, 1, -cz); U.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) N.push(0, 1, 0); I.push(b, b + 1, b + 2, b, b + 2, b + 3, b + 2, b + 1, b, b + 3, b + 2, b); }
+    gMata = new C.BufferGeometry(); gMata.setAttribute('position', new C.Float32BufferAttribute(P, 3)); gMata.setAttribute('uv', new C.Float32BufferAttribute(U, 2)); gMata.setAttribute('normal', new C.Float32BufferAttribute(N, 3)); gMata.setIndex(I); return gMata;
+  }
+  // une varias geometrías (cada una con su matriz) en una sola malla: menos llamadas de dibujo
+  function fusion(lista) {
+    const P = [], N = [], U = [], v = new C.Vector3(), nm = new C.Matrix3();
+    for (const [g0, m] of lista) {
+      const g = g0.index ? g0.toNonIndexed() : g0, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; if (m) nm.getNormalMatrix(m);
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i); if (m) v.applyMatrix4(m); P.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, i); if (m) v.applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z);
+        U.push(u ? u.getX(i) : 0, u ? u.getY(i) : 0);
+      }
+    }
+    const o = new C.BufferGeometry(); o.setAttribute('position', new C.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new C.Float32BufferAttribute(N, 3)); o.setAttribute('uv', new C.Float32BufferAttribute(U, 2)); return o;
   }
 
   // ---------- utilidades de construcción ----------
@@ -140,16 +260,39 @@ const World = (() => {
     const g = new C.IcosahedronGeometry(1, det || 1), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const n = 0.72 + 0.5 * Math.abs(Math.sin(x * 4.1 + semilla) * Math.cos(y * 3.7 - semilla) + Math.sin(z * 5.3 + semilla * 2) * 0.5);
+      let n = 0.72 + 0.5 * Math.abs(Math.sin(x * 4.1 + semilla) * Math.cos(y * 3.7 - semilla) + Math.sin(z * 5.3 + semilla * 2) * 0.5);
+      n += 0.09 * Math.sin(x * 9.3 + semilla * 3) * Math.sin(z * 8.1 - semilla) + 0.06 * Math.sin(y * 13.7 + x * 7.9 + semilla);
       p.setXYZ(i, x * n, y * n * 0.75, z * n);
     }
-    g.computeVertexNormals(); return g;
+    // normales suavizadas: se promedian las de los vértices que comparten posición
+    g.computeVertexNormals(); const nn = g.attributes.normal, acc = {};
+    for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 500) + '|' + Math.round(p.getY(i) * 500) + '|' + Math.round(p.getZ(i) * 500), a = acc[k] || (acc[k] = [0, 0, 0]); a[0] += nn.getX(i); a[1] += nn.getY(i); a[2] += nn.getZ(i); }
+    for (let i = 0; i < p.count; i++) { const k = Math.round(p.getX(i) * 500) + '|' + Math.round(p.getY(i) * 500) + '|' + Math.round(p.getZ(i) * 500), a = acc[k], l = Math.hypot(a[0], a[1], a[2]) || 1; nn.setXYZ(i, a[0] / l, a[1] / l, a[2] / l); }
+    return g;
   }
   function caja(w, h, d, material, x, y, z, ry, scn, bloquea) {
-    const m = new C.Mesh(new C.BoxGeometry(w, h, d), material);
+    const bg = new C.BoxGeometry(w, h, d);
+    if (material.userData && material.userData.muro) { // la textura se repite cada 5 m a lo ancho y cubre el alto una vez; tejado y suelo, de la zona limpia
+      const uv = bg.attributes.uv, u0 = ((x * 0.37 + z * 0.23) % 1 + 1) % 1;
+      for (let i = 0; i < uv.count; i++) { const cara = i >> 2; if (cara === 2 || cara === 3) uv.setXY(i, u0 + uv.getX(i) * w / 5, 0.45 + uv.getY(i) * 0.12); else uv.setX(i, u0 + uv.getX(i) * (cara < 2 ? d : w) / 5); }
+    }
+    const m = new C.Mesh(bg, material);
     m.position.set(x, y, z); m.rotation.y = ry || 0; m.castShadow = true; m.receiveShadow = true;
     scn.add(m); if (bloquea) blockers.push(m); if (grupoEd) grupoEd.push(m);
     return m;
+  }
+  // carpintería y remates de las casas: puerta de tablas con su marco, ventanas con reja y cabezas de viga bajo la cornisa
+  function puerta(scn, x, y, z, face, w, h, color) {
+    const sn = Math.sin(face), cs = Math.cos(face);
+    caja(w + 0.3, h + 0.18, 0.1, mat(0x3a2c1e), x - sn * 0.03, y + (h + 0.18) / 2 - 0.02, z - cs * 0.03, face, scn, false);
+    caja(w, h, 0.1, matT(color || 0x7a5a3c, 'puerta'), x + sn * 0.03, y + h / 2, z + cs * 0.03, face, scn, false);
+    caja(w + 0.5, 0.14, 0.5, mat(0x8a7a66), x + sn * 0.2, y + 0.02, z + cs * 0.2, face, scn, false);
+  }
+  function ventana(scn, x, y, z, face, w, h, color) { caja(w, h, 0.12, matT(color || 0xb8a890, 'ventana'), x, y, z, face, scn, false); }
+  function vigas(scn, x, y, z, face, ancho, fondo) {
+    const l = [], n = Math.max(3, Math.round(ancho / 0.9)), m4 = new C.Matrix4(), gv = new C.CylinderGeometry(0.075, 0.075, 0.5, 6); gv.rotateX(Math.PI / 2);
+    for (const sd of [-1, 1]) for (let i = 0; i < n; i++) l.push([gv, m4.clone().makeTranslation((i + 0.5) / n * ancho - ancho / 2, 0, sd * (fondo / 2 + 0.16))]);
+    const v = new C.Mesh(fusion(l), matT(0x6a5038, 'madera')); v.position.set(x, y, z); v.rotation.y = face; v.castShadow = true; scn.add(v); if (grupoEd) grupoEd.push(v);
   }
   // edificios que el cañón y las bombas pueden echar abajo: la primera pieza es el cuerpo, las demás (tejado, puerta...) caen con él
   let grupoEd = null; const edificios = [];
@@ -233,9 +376,9 @@ const World = (() => {
     sierra(scn, 900, des ? 40 : 120, noche ? 0x161d2c : des ? 0xd4c4a4 : 0xb3ad9f, hor, 4.7);
 
     // luces
-    const hemi = new C.HemisphereLight(lin(noche ? 0x6a7fae : 0xfff1dc), lin(noche ? 0x1a1820 : 0x7a5838), noche ? 0.75 : 1.05);
+    const hemi = new C.HemisphereLight(lin(noche ? 0x6a7fae : tarde ? 0xe8c8b8 : 0xdfe8f6), lin(noche ? 0x1a1820 : 0x8a6440), noche ? 0.75 : 0.92);
     scn.add(hemi);
-    const sun = new C.DirectionalLight(lin(noche ? 0xb0c4ee : tarde ? 0xffa868 : siroco ? 0xffd9a8 : 0xffeccc), noche ? 0.55 : siroco ? 1.5 : tarde ? 2.0 : 2.4);
+    const sun = new C.DirectionalLight(lin(noche ? 0xb0c4ee : tarde ? 0xffa868 : siroco ? 0xffd9a8 : 0xffeccc), noche ? 0.55 : siroco ? 1.5 : tarde ? 2.1 : 2.5);
     sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
     const sh = sun.shadow.camera; sh.left = -50; sh.right = 50; sh.top = 50; sh.bottom = -50; sh.near = 1; sh.far = 300; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scn.add(sun); scn.add(sun.target);
@@ -248,7 +391,7 @@ const World = (() => {
     const roca = new C.Color(0x8a6450), roca2 = new C.Color(0x7d7368), matorral = new C.Color(0x7d7a4a), pista = new C.Color(0xd2b48a), arenaM = new C.Color(0xa69276), sombraC = new C.Color(0x8d6a45);
     const pinta = (x, z, y, col, i) => {
       const s = pendiente(x, z), n = fbm(x * 0.09, z * 0.09), n2 = fbm(x * 0.02 + 7, z * 0.02 - 3);
-      cc.copy(base).lerp(sombraC, n2 * 0.5).multiplyScalar(0.88 + 0.24 * n);
+      cc.copy(base).lerp(sombraC, n2 * 0.62).multiplyScalar(0.8 + 0.36 * n + 0.1 * (vnoise(x * 0.9, z * 0.9) - 0.5));
       if (!des) {
         if (s > 0.3) cc.lerp(n > 0.5 ? roca : roca2, Math.min(1, (s - 0.3) * 2.4));
         if (fbm(x * 0.035 + 9, z * 0.035) > 0.58) cc.lerp(matorral, 0.4);
@@ -284,10 +427,10 @@ const World = (() => {
         const a = Rf() * 6.283, r = 330 + Rf() * 620, x = Math.cos(a) * r * (Rf() < 0.5 ? 1 : 0.8), z = Math.sin(a) * r; if (Math.abs(x) < 322 && Math.abs(z) < 322) continue;
         const y = height(x, z); if (m.mar && y < 0) continue; const s = 0.8 + Rf() * 2.6;
         if (Rf() < 0.55) rocasF.push(mtx(x, y + s * 0.2, z, Rf() * 0.4, Rf() * 6, Rf() * 0.4, s * 1.3, s * 0.8, s * 1.2));
-        else matasF.push(mtx(x, y + s * 0.35, z, Rf(), Rf() * 6, Rf(), s * 1.2, s * 0.7, s * 1.2));
+        else matasF.push(mtx(x, y - 0.1, z, 0, Rf() * 6, 0, s * 2.6, s * 1.5, s * 2.6));
       }
-      instancias(scn, geoRoca(5.1), mat(des ? 0xa8875e : 0x8a7260, null, { flatShading: true }), rocasF, false, false);
-      instancias(scn, geoRoca(2.2, 1), mat(des ? 0x8a8552 : 0x5d6638, null, { flatShading: true }), matasF, false, false);
+      instancias(scn, geoRoca(5.1), matT(des ? 0xc4a073 : 0xa58a74, 'roca'), rocasF, false, false);
+      instancias(scn, geoMata(), new C.MeshLambertMaterial({ map: T.mata, alphaTest: 0.4, color: lin(des ? 0xf2ecc8 : 0xd8e8b0) }), matasF, false, false);
     }
     if (m.mar) { const w = new C.Mesh(new C.PlaneGeometry(2600, 1000), new C.MeshPhongMaterial({ color: lin(noche ? 0x16303e : 0x2c6378), shininess: 80, specular: lin(0x99aabb), transparent: true, opacity: 0.94 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -1.1, 730); scn.add(w); }
 
@@ -298,29 +441,30 @@ const World = (() => {
     const punto = (r) => { for (let t = 0; t < 20; t++) { const x = (R() - 0.5) * 300, z = 268 - R() * 540; if (libre(x, z, r)) return [x, z]; } return null; };
 
     // rocas (3 formas, 2 tonos)
-    const rocasGeo = [geoRoca(1.3), geoRoca(4.1), geoRoca(7.7)];
-    const rocaMat = [mat(des ? 0xa8875e : 0x8e6e58, null, { flatShading: true }), mat(des ? 0x9a7f5d : 0x84796c, null, { flatShading: true })];
-    const listas = [[], [], [], [], [], []];
+    const rocasGeo = [geoRoca(1.3, 2), geoRoca(4.1, 2), geoRoca(7.7, 2)], rocasGeoP = [geoRoca(1.3), geoRoca(4.1), geoRoca(7.7)];
+    const rocaMat = [matT(des ? 0xc4a073 : 0xa98468, 'roca'), matT(des ? 0xb3956e : 0x9c8f80, 'roca')];
+    const listas = [[], [], [], [], [], []], listasG = [[], [], [], [], [], []];
     for (let i = 0; i < (des ? 130 : 420); i++) {
       const p = punto(); if (!p) continue; const [x, z] = p;
       const s = R() < 0.14 ? 1.3 + R() * 1.6 : 0.2 + R() * 0.75;
-      listas[(i % 3) + 3 * (R() < 0.5 ? 0 : 1)].push(mtx(x, height(x, z) + s * 0.15, z, R() * 0.4, R() * 6, R() * 0.4, s * (0.9 + R() * 0.5), s * (0.7 + R() * 0.5), s * (0.9 + R() * 0.5)));
+      (s > 0.9 ? listasG : listas)[(i % 3) + 3 * (R() < 0.5 ? 0 : 1)].push(mtx(x, height(x, z) + s * 0.15, z, R() * 0.4, R() * 6, R() * 0.4, s * (0.9 + R() * 0.5), s * (0.7 + R() * 0.5), s * (0.9 + R() * 0.5)));
       if (s > 0.9) addCircle(x, z, s * 0.95);
     }
-    listas.forEach((l, i) => instancias(scn, rocasGeo[i % 3], rocaMat[i < 3 ? 0 : 1], l, true, true));
+    listas.forEach((l, i) => instancias(scn, rocasGeoP[i % 3], rocaMat[i < 3 ? 0 : 1], l, true, true));
+    listasG.forEach((l, i) => instancias(scn, rocasGeo[i % 3], rocaMat[i < 3 ? 0 : 1], l, true, true));
 
     // hierba seca (esparto)
     const gH = new C.BufferGeometry();
     gH.setAttribute('position', new C.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0, 0, 0, -0.5, 0, 0, 0.5, 0, 1, 0.5, 0, 1, -0.5], 3));
     gH.setAttribute('uv', new C.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], 2));
     gH.setAttribute('normal', new C.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    gH.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
+    gH.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 2, 1, 0, 3, 2, 0, 6, 5, 4, 7, 6, 4]);
     const hierba = [];
     for (let i = 0; i < (des ? 900 : 4200); i++) {
       const x = (R() - 0.5) * 300, z = 268 - R() * 540; if (pendiente(x, z) > 0.55) continue;
       const s = 0.4 + R() * 0.6; hierba.push(mtx(x, height(x, z) - 0.03, z, 0, R() * 6, 0, s * 1.2, s, s * 1.2));
     }
-    const ih = instancias(scn, gH, new C.MeshLambertMaterial({ map: T.hierba, alphaTest: 0.5, side: C.DoubleSide, color: lin(des ? 0xe8d29a : 0xf0dca8) }), hierba, false, false); if (ih) ih.receiveShadow = false;
+    const ih = instancias(scn, gH, new C.MeshLambertMaterial({ map: T.hierba, alphaTest: 0.4, color: lin(des ? 0xf0dca4 : 0xf6e4b0) }), hierba, false, false); if (ih) ih.receiveShadow = false;
 
     if (!des) {
       // chumberas con higos
@@ -334,7 +478,7 @@ const World = (() => {
         }
         addCircle(x, z, 0.75);
       }
-      instancias(scn, new C.SphereGeometry(1, 9, 6), mat(0x6f8149), pads, true, false);
+      instancias(scn, new C.SphereGeometry(1, 10, 7), matT(0x8a9c5c, 'follaje'), pads, true, false);
       instancias(scn, new C.SphereGeometry(1, 5, 4), mat(0xb4503a), higos, false, false);
       // euforbias en cojín (típicas del Anti-Atlas)
       const cols = [];
@@ -353,12 +497,12 @@ const World = (() => {
         for (let q = 0; q < 4; q++) cr.push(mtx(x + (R() - 0.5) * 2.2 * s, y0 + (1.9 + R() * 0.8) * s, z + (R() - 0.5) * 2.2 * s, R(), R() * 6, R(), (1.1 + R() * 0.8) * s, (0.6 + R() * 0.4) * s, (1.1 + R() * 0.8) * s));
         addCircle(x, z, 0.35);
       }
-      instancias(scn, new C.CylinderGeometry(0.12, 0.2, 1.7, 6), mat(0x584330), tr, true, true);
-      instancias(scn, geoRoca(2.2, 1), mat(0x515c35, null, { flatShading: true }), cr, true, false);
+      instancias(scn, new C.CylinderGeometry(0.12, 0.2, 1.7, 7), matT(0x7a6048, 'tronco'), tr, true, true);
+      instancias(scn, geoRoca(2.2, 2), matT(0x6a7844, 'follaje'), cr, true, false);
     } else {
       const mt = [];
-      for (let i = 0; i < 80; i++) { const p = punto(); if (!p) continue; const [x, z] = p, s = 0.5 + R() * 0.9; mt.push(mtx(x, height(x, z) + s * 0.3, z, R(), R() * 6, R(), s * 1.4, s * 0.7, s * 1.4)); }
-      instancias(scn, geoRoca(3.3, 1), mat(0x7f7d4c, null, { flatShading: true }), mt, true, false);
+      for (let i = 0; i < 150; i++) { const p = punto(); if (!p) continue; const [x, z] = p, s = 0.5 + R() * 0.9; mt.push(mtx(x, height(x, z) - 0.05, z, 0, R() * 6, 0, s * 2.1, s * 1.25, s * 2.1)); }
+      const im = instancias(scn, geoMata(), new C.MeshLambertMaterial({ map: T.mata, alphaTest: 0.4, color: lin(0xf2ecc8) }), mt, true, false); if (im) im.receiveShadow = false;
     }
 
     // palmeras datileras: palmeral junto al fuerte y sueltas por las vaguadas
@@ -372,24 +516,28 @@ const World = (() => {
         const y0 = height(x, z), alto = 4.5 + R() * 3.5, inc = (R() - 0.5) * 0.25, ay = R() * 6.28;
         for (let q = 0; q < 5; q++) { const t = (q + 0.5) / 5; troncos.push(mtx(x + Math.sin(ay) * inc * alto * t * t, y0 + alto * t, z + Math.cos(ay) * inc * alto * t * t, 0, R() * 6, 0, 1 - t * 0.35, alto / 5 + 0.05, 1 - t * 0.35)); }
         const cx = x + Math.sin(ay) * inc * alto, cz = z + Math.cos(ay) * inc * alto;
-        for (let q = 0; q < 11; q++) { const a = q / 11 * 6.28 + R() * 0.3, cae = 0.35 + R() * 0.55; hojas.push(mtxY(cx + Math.sin(a) * 1.25 * Math.cos(cae), y0 + alto + 0.25 - Math.sin(cae) * 1.1, cz + Math.cos(a) * 1.25 * Math.cos(cae), cae, a, 0, 0.42, 0.05, 2.7)); }
+        for (let q = 0; q < 11; q++) { const a = q / 11 * 6.28 + R() * 0.3, cae = 0.35 + R() * 0.55; hojas.push(mtxY(cx + Math.sin(a) * 1.25 * Math.cos(cae), y0 + alto + 0.25 - Math.sin(cae) * 1.1, cz + Math.cos(a) * 1.25 * Math.cos(cae), cae, a, 0, 1.15, 1, 2.9)); }
+        for (let q = 0; q < 7; q++) { const a = q / 7 * 6.28 + R() * 0.5, cae = -0.5 + R() * 0.4; hojas.push(mtxY(cx + Math.sin(a) * 0.9 * Math.cos(cae), y0 + alto + 0.3 - Math.sin(cae) * 0.9, cz + Math.cos(a) * 0.9 * Math.cos(cae), cae, a, 0, 0.95, 1, 2.2)); }
         addCircle(x, z, 0.4);
       }
-      instancias(scn, new C.CylinderGeometry(0.2, 0.24, 1, 7), mat(0x6e5a41), troncos, true, true);
-      const gHoja = new C.SphereGeometry(0.5, 5, 6);
-      instancias(scn, gHoja, mat(noche ? 0x39472b : 0x5d7036), hojas, true, false);
+      instancias(scn, new C.CylinderGeometry(0.2, 0.24, 1, 8), matT(0x8a7252, 'tronco'), troncos, true, true);
+      // palma: tira curvada con los foliolos en V, vista por las dos caras
+      const gHoja = new C.PlaneGeometry(1, 1, 2, 6); gHoja.rotateX(-Math.PI / 2);
+      { const hp = gHoja.attributes.position; for (let i = 0; i < hp.count; i++) { const t = hp.getZ(i) + 0.5; hp.setY(i, Math.abs(hp.getX(i)) * 0.32 - t * t * 0.16 + 0.04); } gHoja.computeVertexNormals(); const hn = gHoja.attributes.normal; for (let i = 0; i < hn.count; i++) hn.setXYZ(i, hn.getX(i) * 0.3, 1, hn.getZ(i) * 0.3); const ix = Array.from(gHoja.index.array), n0 = ix.length; for (let i = 0; i < n0; i += 3) ix.push(ix[i + 2], ix[i + 1], ix[i]); gHoja.setIndex(ix); }
+      const ih2 = instancias(scn, gHoja, new C.MeshLambertMaterial({ map: T.palma, alphaTest: 0.35, color: lin(noche ? 0x7a8a60 : 0xb4c48c) }), hojas, true, false); if (ih2) ih2.receiveShadow = false;
     }
 
     // casas encaladas de Sidi Ifni (estilo colonial, carpintería azul)
     if (m.mar) {
-      const encalado = new C.MeshLambertMaterial({ color: lin(0xf1ece0), map: T.revoco }), azul = mat(0x2d5a80);
+      const encalado = muro(0xf1ece0), azul = mat(0x2d5a80);
       for (let i = 0; i < 16; i++) {
         const x = -70 + i * 9 + (R() - 0.5) * 3; if (Math.abs(x) < 7) continue;
         const z = 222 + R() * 14, w = 5 + R() * 4, h = 3 + R() * 3, dd = 5 + R() * 3, y = height(x, z);
         caja(w, h + 2, dd, encalado, x, y + h / 2 - 1, z, 0, scn, true);
         caja(w + 0.3, 0.4, dd + 0.3, encalado, x, y + h + 0.2, z, 0, scn, false);
-        caja(1, 2, 0.12, azul, x - w * 0.2, y + 1, z - dd / 2 - 0.03, 0, scn, false);
-        caja(0.8, 0.9, 0.12, azul, x + w * 0.25, y + h * 0.6, z - dd / 2 - 0.03, 0, scn, false);
+        puerta(scn, x - w * 0.2, y, z - dd / 2 - 0.03, Math.PI, 1, 2, 0x3f7fb0);
+        ventana(scn, x + w * 0.25, y + h * 0.6, z - dd / 2 - 0.03, 0, 0.9, 1, 0x4f8fc0); if (w > 7) ventana(scn, x + w * 0.02, y + h * 0.6, z - dd / 2 - 0.03, 0, 0.9, 1, 0x4f8fc0);
+        caja(w + 0.34, 0.5, dd + 0.34, mat(0x9db4c4), x, y + 0.2, z, 0, scn, false);
         addCircle(x, z, Math.max(w, dd) * 0.55);
       }
     }
@@ -410,8 +558,8 @@ const World = (() => {
         }
       }
     });
-    instancias(scn, new C.DodecahedronGeometry(1, 0), mat(des ? 0xa68b67 : 0x8f7f6a, null, { flatShading: true }), piedras, true, false);
-    instancias(scn, new C.SphereGeometry(1, 8, 5), mat(0xb39a6c), sacosL, true, false);
+    instancias(scn, geoRoca(6.3, 1), matT(des ? 0xc2a47c : 0xab9880, 'roca'), piedras, true, false);
+    { const gs = new C.SphereGeometry(1, 10, 6), sp = gs.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), k = 1 / Math.pow(Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(y), 4) + Math.pow(Math.abs(z), 4), 0.25); sp.setXYZ(i, x * (0.55 + 0.45 * k), y * (0.7 + 0.3 * k), z * (0.55 + 0.45 * k)); } gs.computeVertexNormals(); instancias(scn, gs, matT(0xcdb483, 'saco'), sacosL, true, false); }
     if (m.fuerte) fuerte(scn, m.fuerte[0], m.fuerte[1]);
 
     let pistaY = 0;
@@ -424,7 +572,7 @@ const World = (() => {
       // manga de viento y barracón
       const palo = new C.Mesh(new C.CylinderGeometry(0.06, 0.06, 6, 6), mat(0x555555)); palo.position.set(P.x + 16, pistaY + 3, P.z0 - 10); scn.add(palo);
       const manga = new C.Mesh(new C.ConeGeometry(0.5, 2.4, 8, 1, true), new C.MeshLambertMaterial({ color: lin(0xd9482b), side: C.DoubleSide })); manga.rotation.z = Math.PI / 2; manga.position.set(P.x + 17.2, pistaY + 5.7, P.z0 - 10); scn.add(manga);
-      caja(14, 4, 8, new C.MeshLambertMaterial({ color: lin(0xcfc6ad), map: T.revoco }), P.x + 26, height(P.x + 26, P.z0 + 6) + 1.5, P.z0 + 6, 0, scn, false);
+      caja(14, 4, 8, muro(0xcfc6ad), P.x + 26, height(P.x + 26, P.z0 + 6) + 1.5, P.z0 + 6, 0, scn, false);
     }
     refs = { sun, hemi, flare, terr, solDir, pistaY };
     return refs;
@@ -471,9 +619,10 @@ const World = (() => {
     // casamata de piedra con techo de vigas
     const y = height(f.x, f.z), cx = f.x - Math.sin(face) * 2, cz = f.z - Math.cos(face) * 2;
     grupoEd = [];
-    caja(4.2, 3, 3.2, new C.MeshLambertMaterial({ color: lin(0x8a7660), map: tex().revoco }), cx, y + 0.9, cz, face, scn, true);
-    caja(4.8, 0.22, 3.8, mat(0x4f3f2c), cx, y + 2.45, cz, face, scn, false);
-    caja(1, 1.6, 0.1, mat(0x1d1710), cx + Math.sin(face) * 1.62, y + 0.8, cz + Math.cos(face) * 1.62, face, scn, false);
+    caja(4.2, 3, 3.2, muro(0x8a7660), cx, y + 0.9, cz, face, scn, true);
+    caja(4.8, 0.22, 3.8, matT(0x7a6248, 'madera'), cx, y + 2.45, cz, face, scn, false);
+    vigas(scn, cx, y + 2.2, cz, face, 4.2, 3.2);
+    puerta(scn, cx + Math.sin(face) * 1.62, y, cz + Math.cos(face) * 1.62, face, 1, 1.6);
     edificio(cx, cz, 2.6, 2);
     addCircle(cx, cz, 2.2);
     for (let i = 0; i < 4; i++) { const a = face + (i - 1.5) * 0.6; spots.push({ x: f.x + Math.sin(a) * 5.5, z: f.z + Math.cos(a) * 5.5, yaw: a + Math.PI, muro: false }); }
@@ -481,7 +630,7 @@ const World = (() => {
   }
   // poblado fortificado de adobe: tapia exterior con brecha, torres, casas y una alcazaba al fondo
   function poblado(scn, f, face, R) {
-    const spots = [], adobe = new C.MeshLambertMaterial({ color: lin(0xb48a5e), map: tex().revoco }), adobe2 = new C.MeshLambertMaterial({ color: lin(0xa67c52), map: tex().revoco }), oscuro = mat(0x1d1710), viga = mat(0x4f3f2c);
+    const spots = [], adobe = muro(0xb48a5e), adobe2 = muro(0xa67c52), oscuro = mat(0x1d1710), viga = mat(0x4f3f2c);
     const Rr = 25, N = 16;
     for (let k = 0; k < N; k++) {
       const a = face + (k + 0.5) / N * Math.PI * 2, brecha = k === 0 || k === N - 1, cx = f.x + Math.sin(a) * Rr, cz = f.z + Math.cos(a) * Rr, y = height(cx, cz);
@@ -508,9 +657,11 @@ const World = (() => {
       const x = f.x + lx * cs + lz * sn, z = f.z - lx * sn + lz * cs, y = height(x, z), h = 2.8 + R() * 1.2;
       grupoEd = [];
       caja(wd, h + 1.5, dp, i % 2 ? adobe : adobe2, x, y + h / 2 - 0.75, z, face, scn, true);
-      caja(wd + 0.4, 0.25, dp + 0.4, viga, x, y + h + 0.05, z, face, scn, false);
-      caja(0.9, 1.7, 0.1, oscuro, x + sn * (dp / 2 + 0.02), y + 0.85, z + cs * (dp / 2 + 0.02), face, scn, false);
-      caja(0.5, 0.5, 0.1, oscuro, x + sn * (dp / 2 + 0.02) + cs * wd * 0.3, y + h * 0.65, z + cs * (dp / 2 + 0.02) - sn * wd * 0.3, face, scn, false);
+      caja(wd + 0.3, 0.4, dp + 0.3, i % 2 ? adobe2 : adobe, x, y + h + 0.12, z, face, scn, false);
+      vigas(scn, x, y + h - 0.3, z, face, wd, dp);
+      puerta(scn, x + sn * (dp / 2 + 0.02), y, z + cs * (dp / 2 + 0.02), face, 0.9, 1.7, [0x7a5a3c, 0x3f6f8a, 0x5a7a4a][i % 3]);
+      ventana(scn, x + sn * (dp / 2 + 0.02) + cs * wd * 0.3, y + h * 0.62, z + cs * (dp / 2 + 0.02) - sn * wd * 0.3, face, 0.6, 0.6);
+      ventana(scn, x - sn * (dp / 2 + 0.02) - cs * wd * 0.2, y + h * 0.62, z - cs * (dp / 2 + 0.02) + sn * wd * 0.2, face, 0.6, 0.6);
       (f._casas = f._casas || []).push({ x, z, px: x + sn * (dp / 2 + 1.7), pz: z + cs * (dp / 2 + 1.7), alto: h });
       edificio(x, z, Math.max(wd, dp) * 0.6, 2);
       addCircle(x, z, Math.max(wd, dp) * 0.6);
@@ -518,7 +669,7 @@ const World = (() => {
     });
     // alcazaba al fondo, con dos torres
     const ax = f.x - sn * 14, az = f.z - cs * 14, ay = height(ax, az);
-    grupoEd = []; caja(13, 6.5, 8, adobe, ax, ay + 2.2, az, face, scn, true); caja(13.6, 0.5, 8.6, adobe2, ax, ay + 5.6, az, face, scn, false); caja(1.6, 2.6, 0.1, oscuro, ax + sn * 4.03, ay + 1.3, az + cs * 4.03, face, scn, false); edificio(ax, az, 6, 4);
+    grupoEd = []; caja(13, 6.5, 8, adobe, ax, ay + 2.2, az, face, scn, true); caja(13.6, 0.5, 8.6, adobe2, ax, ay + 5.6, az, face, scn, false); puerta(scn, ax + sn * 4.03, ay, az + cs * 4.03, face, 1.6, 2.6); for (const q of [-4, -2, 2, 4]) ventana(scn, ax + sn * 4.03 + cs * q, ay + 3.6, az + cs * 4.03 - sn * q, face, 0.5, 0.8); vigas(scn, ax, ay + 5.1, az, face, 13, 8); edificio(ax, az, 6, 4);
     for (const s of [-1, 1]) { const tx = ax + cs * s * 6.5, tz = az - sn * s * 6.5; grupoEd = []; caja(3.6, 10, 3.6, adobe2, tx, ay + 4, tz, face, scn, true); caja(4.1, 0.5, 4.1, adobe, tx, ay + 9.2, tz, face, scn, false); edificio(tx, tz, 2.5, 2); addCircle(tx, tz, 2.5); }
     addCircle(ax, az, 6);
     for (let i = 0; i < 4; i++) { const a = face + (i - 1.5) * 0.5; spots.push({ x: f.x + Math.sin(a) * 7, z: f.z + Math.cos(a) * 7, yaw: a + Math.PI, muro: false }); }
@@ -527,10 +678,10 @@ const World = (() => {
   // --- otras posiciones enemigas, para que cada asalto sea distinto ---
   // cresta de peñascos: los defensores tiran asomándose por los lados de las rocas
   function rocas(scn, f, face, R) {
-    const spots = [], m1 = mat(0x857261, null, { flatShading: true }), m2 = mat(0x7a6f62, null, { flatShading: true });
+    const spots = [], m1 = matT(0xa08874, 'roca'), m2 = matT(0x958779, 'roca');
     for (let k = 0; k < 9; k++) {
       const a = face - 1.25 + k * 0.31 + (R() - 0.5) * 0.1, rr = 9 + (R() - 0.5) * 4, x = f.x + Math.sin(a) * rr, z = f.z + Math.cos(a) * rr, s = 1.5 + R() * 1.1;
-      const r = new C.Mesh(geoRoca(1.3 + k), k % 2 ? m1 : m2); r.position.set(x, height(x, z) + s * 0.35, z); r.rotation.set(R(), R() * 6, R()); r.scale.set(s * 1.3, s * 1.15, s); r.castShadow = r.receiveShadow = true; scn.add(r); r.updateMatrixWorld(); blockers.push(r); addCircle(x, z, s * 1.05);
+      const r = new C.Mesh(geoRoca(1.3 + k, 2), k % 2 ? m1 : m2); r.position.set(x, height(x, z) + s * 0.35, z); r.rotation.set(R(), R() * 6, R()); r.scale.set(s * 1.3, s * 1.15, s); r.castShadow = r.receiveShadow = true; scn.add(r); r.updateMatrixWorld(); blockers.push(r); addCircle(x, z, s * 1.05);
       const lado = k % 2 ? 1 : -1; spots.push({ x: x - Math.sin(a) * 1.2 + Math.cos(a) * lado * (s + 0.7), z: z - Math.cos(a) * 1.2 - Math.sin(a) * lado * (s + 0.7), yaw: a + Math.PI, muro: false });
     }
     for (let i = 0; i < 3; i++) { const a = face + (i - 1) * 0.7; spots.push({ x: f.x + Math.sin(a) * 4, z: f.z + Math.cos(a) * 4, yaw: a + Math.PI, muro: false }); }
@@ -538,11 +689,12 @@ const World = (() => {
   }
   // morabito: santuario encalado con cúpula, rodeado de una cerca de piedra
   function morabito(scn, f, face, R) {
-    const spots = [], cal = new C.MeshLambertMaterial({ color: lin(0xefe9da), map: tex().revoco }), y = height(f.x, f.z);
+    const spots = [], cal = muro(0xefe9da), y = height(f.x, f.z);
     grupoEd = [];
     caja(4.6, 4.2, 4.6, cal, f.x, y + 1.3, f.z, face, scn, true);
-    const cup = new C.Mesh(new C.SphereGeometry(2.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), cal); cup.position.set(f.x, y + 3.4, f.z); cup.castShadow = true; scn.add(cup); grupoEd.push(cup);
-    caja(1, 1.9, 0.1, mat(0x2f4f3a), f.x + Math.sin(face) * 2.33, y + 0.95, f.z + Math.cos(face) * 2.33, face, scn, false);
+    const cup = new C.Mesh(new C.SphereGeometry(2.2, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), cal); cup.position.set(f.x, y + 3.4, f.z); cup.castShadow = true; scn.add(cup); grupoEd.push(cup);
+    puerta(scn, f.x + Math.sin(face) * 2.33, y, f.z + Math.cos(face) * 2.33, face, 1, 1.9, 0x3f7a55);
+    caja(4.8, 0.3, 4.8, cal, f.x, y + 3.3, f.z, face, scn, false);
     for (const [ox, oz] of [[-2.2, -2.2], [2.2, -2.2], [-2.2, 2.2], [2.2, 2.2]]) caja(0.5, 0.7, 0.5, cal, f.x + ox, y + 3.6, f.z + oz, 0, scn, false);
     edificio(f.x, f.z, 3.3, 3);
     addCircle(f.x, f.z, 3.3);
@@ -557,13 +709,14 @@ const World = (() => {
   }
   // aduar: cuatro casas de adobe unidas por tapias bajas
   function aldea(scn, f, face, R) {
-    const spots = [], ad = new C.MeshLambertMaterial({ color: lin(0xb48a5e), map: tex().revoco }), ad2 = new C.MeshLambertMaterial({ color: lin(0xa67c52), map: tex().revoco }), viga = mat(0x4f3f2c), osc = mat(0x1d1710);
+    const spots = [], ad = muro(0xb48a5e), ad2 = muro(0xa67c52), viga = mat(0x4f3f2c), osc = mat(0x1d1710);
     const cs = Math.cos(face), sn = Math.sin(face), P2 = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
     [[-9, 5, 5, 4.5], [8, 6, 5.5, 4], [-6, -6, 4.5, 5], [7, -5, 5, 5]].forEach(([lx, lz, wd, dp], i) => {
       const [x, z] = P2(lx, lz), y = height(x, z), h = 2.7 + R();
       grupoEd = [];
-      caja(wd, h + 1.5, dp, i % 2 ? ad : ad2, x, y + h / 2 - 0.75, z, face, scn, true); caja(wd + 0.4, 0.22, dp + 0.4, viga, x, y + h + 0.05, z, face, scn, false);
-      caja(0.9, 1.7, 0.1, osc, x + sn * (dp / 2 + 0.02), y + 0.85, z + cs * (dp / 2 + 0.02), face, scn, false);
+      caja(wd, h + 1.5, dp, i % 2 ? ad : ad2, x, y + h / 2 - 0.75, z, face, scn, true); caja(wd + 0.3, 0.4, dp + 0.3, i % 2 ? ad2 : ad, x, y + h + 0.12, z, face, scn, false); vigas(scn, x, y + h - 0.3, z, face, wd, dp);
+      puerta(scn, x + sn * (dp / 2 + 0.02), y, z + cs * (dp / 2 + 0.02), face, 0.9, 1.7, [0x7a5a3c, 0x3f6f8a][i % 2]);
+      ventana(scn, x + sn * (dp / 2 + 0.02) + cs * wd * 0.28, y + h * 0.62, z + cs * (dp / 2 + 0.02) - sn * wd * 0.28, face, 0.55, 0.55);
       (f._casas = f._casas || []).push({ x, z, px: x + sn * (dp / 2 + 1.7), pz: z + cs * (dp / 2 + 1.7), alto: h });
       edificio(x, z, Math.max(wd, dp) * 0.6, 2);
       addCircle(x, z, Math.max(wd, dp) * 0.6);
@@ -603,7 +756,7 @@ const World = (() => {
   }
   function fuerte(scn, fx, fz) {
     const L = 30, H = 4.6, h = L / 2;
-    const cal = new C.MeshLambertMaterial({ color: lin(0xece5d3), map: tex().revoco }), zocalo = mat(0xa8957a), almenas = [];
+    const cal = muro(0xece5d3), zocalo = mat(0xa8957a), almenas = [];
     const lado = (x0, z0, x1, z1, hueco) => {
       const n = 7;
       for (let i = 0; i < n; i++) {
@@ -731,67 +884,168 @@ const World = (() => {
     return { g, cadera, torso, cabeza, legL: pl.p, legR: pr.p, rodL: pl.rod, rodR: pr.rod, armL: bl.p, armR: br.p, codoL: bl.codo, codoR: br.codo, arma };
   }
 
-  // carro ligero M-24 Chaffee: barcaza, torre giratoria y cañón de 75 mm
-  function carro() {
-    const g = new C.Group(), verde = mat(0x5b6040), oscuro = mat(0x2a2b26), goma = mat(0x1c1c1a), acero = mat(0x3a3d36, 'phong', { shininess: 30 });
-    const caj = (w, h, d, m, x, y, z, p, rx) => { const o = new C.Mesh(new C.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; o.castShadow = o.receiveShadow = true; p.add(o); return o; };
-    const barcaza = new C.Group(); g.add(barcaza);
-    caj(2.3, 0.75, 5.0, verde, 0, 1.15, 0.1, barcaza);
-    caj(2.3, 0.6, 1.5, verde, 0, 0.98, -2.55, barcaza, -0.55);
-    caj(2.2, 0.5, 1.0, verde, 0, 0.9, 2.75, barcaza, 0.5);
-    caj(2.9, 0.08, 5.3, verde, 0, 1.36, 0.1, barcaza);
-    for (const lado of [-1, 1]) {
-      caj(0.48, 0.7, 5.5, oscuro, lado * 1.22, 0.55, 0.05, barcaza);
-      for (let i = 0; i < 5; i++) { const r = new C.Mesh(new C.CylinderGeometry(0.34, 0.34, 0.5, 12), goma); r.rotation.z = Math.PI / 2; r.position.set(lado * 1.24, 0.36, -1.95 + i * 0.98); r.castShadow = true; barcaza.add(r); const t = new C.Mesh(new C.CylinderGeometry(0.15, 0.15, 0.53, 8), acero); t.rotation.z = Math.PI / 2; t.position.copy(r.position); barcaza.add(t); }
-      for (const z of [-2.75, 2.75]) { const r = new C.Mesh(new C.CylinderGeometry(0.3, 0.3, 0.5, 10), acero); r.rotation.z = Math.PI / 2; r.position.set(lado * 1.24, 0.72, z); barcaza.add(r); }
-      caj(0.14, 0.14, 0.14, mat(0xe9e2c8), lado * 0.8, 1.33, -2.75, barcaza);
+  // ---------- vehículos ----------
+  // piezas: listas [geometría, matriz] por material que se funden en una sola malla
+  const _m4 = new C.Matrix4(), _e = new C.Euler(), _q = new C.Quaternion(), _v1 = new C.Vector3(), _v2 = new C.Vector3();
+  const tm = (x, y, z, rx, ry, rz, sx, sy, sz) => new C.Matrix4().compose(_v1.set(x || 0, y || 0, z || 0), _q.setFromEuler(_e.set(rx || 0, ry || 0, rz || 0)), _v2.set(sx || 1, sy || sx || 1, sz || sx || 1));
+  const bx = (w, h, d, x, y, z, rx, ry, rz) => [new C.BoxGeometry(w, h, d), tm(x, y, z, rx, ry, rz)];
+  // cilindro con el eje en X (ruedas), Y o Z (tubos)
+  const cl = (r1, r2, l, n, eje, x, y, z) => [new C.CylinderGeometry(r1, r2, l, n), tm(x, y, z, eje === 'z' ? Math.PI / 2 : 0, 0, eje === 'x' ? Math.PI / 2 : 0)];
+  function malla(lista, material, padre, sombra) { if (!lista.length) return null; const o = new C.Mesh(fusion(lista), material); o.castShadow = sombra !== false; o.receiveShadow = true; padre.add(o); return o; }
+  function matV(c, t, brillo) { const k = 'V' + c + t + brillo; return mats[k] || (mats[k] = new C.MeshPhongMaterial({ color: lin(c), map: t ? tex()[t] : null, shininess: brillo || 10, specular: lin(0x2a2a24) })); }
+  // neumático con hombros redondeados y llanta de disco; eje en X
+  function rueda(r, ancho, x, y, z, goma, llanta) {
+    const pg = [[r * 0.58, -ancho / 2], [r * 0.9, -ancho / 2], [r, -ancho * 0.3], [r, ancho * 0.3], [r * 0.9, ancho / 2], [r * 0.58, ancho / 2]].map(p => new C.Vector2(p[0], p[1]));
+    goma.push([new C.LatheGeometry(pg, 18), tm(x, y, z, 0, 0, Math.PI / 2)]);
+    const pl = [[0, -ancho * 0.36], [r * 0.2, -ancho * 0.36], [r * 0.3, -ancho * 0.22], [r * 0.6, -ancho * 0.3], [r * 0.6, ancho * 0.3], [r * 0.3, ancho * 0.22], [r * 0.2, ancho * 0.36], [0, ancho * 0.36]].map(p => new C.Vector2(p[0], p[1]));
+    llanta.push([new C.LatheGeometry(pl, 14), tm(x, y, z, 0, 0, Math.PI / 2)]);
+  }
+  // perfil lateral (z hacia delante negativo, y) extruido a lo ancho en X
+  function perfil(pts, ancho, bisel) {
+    const sh = new C.Shape(); pts.forEach((p, i) => i ? sh.lineTo(-p[0], p[1]) : sh.moveTo(-p[0], p[1])); sh.closePath();
+    const g = new C.ExtrudeGeometry(sh, { depth: ancho, bevelEnabled: !!bisel, bevelSize: bisel || 0, bevelThickness: bisel || 0, bevelSegments: 2 }); g.translate(0, 0, -ancho / 2); g.rotateY(Math.PI / 2); return g;
+  }
+  function texMatricula(txt) { return canvasTex(128, 32, (g, w, h) => { g.fillStyle = '#e9e6dc'; g.fillRect(0, 0, w, h); g.fillStyle = '#16140f'; g.font = 'bold 22px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 1); }); }
+  // tripulante sentado o de pie con el modelo esculpido (si está cargado)
+  function tripulante(padre, x, y, z, sentado, k) {
+    if (typeof Humanos === 'undefined' || !Humanos.listo) {
+      const f = new C.Group(), caqui = mat(0x8a8355), alto = sentado ? 0.6 : 1.25;
+      const t = new C.Mesh(new C.BoxGeometry(0.46, alto, 0.28), caqui); t.position.y = alto / 2; f.add(t); const c = new C.Mesh(new C.SphereGeometry(0.13, 8, 6), mat(0xc99a74)); c.position.y = alto + 0.15; f.add(c);
+      f.position.set(x, y + (sentado ? 0.28 : 0), z); padre.add(f); return f;
     }
-    caj(0.5, 0.35, 0.7, oscuro, -0.7, 1.55, 2.2, barcaza); caj(0.5, 0.35, 0.7, oscuro, 0.7, 1.55, 2.2, barcaza);
+    const h = Humanos.legionario(k), B = h.B; h.g.rotation.y = 0;
+    if (sentado) { for (const l of ['I', 'D']) { B['muslo' + l].rotation.x = 1.45; B['pierna' + l].rotation.x = -1.35; B['brazo' + l].rotation.x = 1.0; B['antebrazo' + l].rotation.x = 0.5; } h.g.position.set(x, y - 0.62, z); }
+    else { for (const l of ['I', 'D']) { B['brazo' + l].rotation.x = 1.25; B['antebrazo' + l].rotation.x = 0.35; B['brazo' + l].rotation.z = l === 'I' ? 0.25 : -0.25; } h.g.position.set(x, y, z); }
+    padre.add(h.g); return h.g;
+  }
+
+  // carro ligero M-24 Chaffee: barcaza con glacis inclinado, tren de rodaje completo, torre fundida y cañón de 75 mm
+  function carro() {
+    const g = new C.Group(), verde = matV(0x6c7248, 'pintura', 14), oscuro = matV(0x33342c, 'pintura', 8), goma = mat(0x1e1e1c), acero = matV(0x54564c, null, 40), cadena = new C.MeshPhongMaterial({ color: lin(0x6a665c), map: tex().oruga.clone(), shininess: 24, specular: lin(0x33322e) });
+    cadena.map.needsUpdate = true; cadena.map.repeat.set(7, 2.3);
+    const barcaza = new C.Group(); g.add(barcaza);
+    const V = [], O = [], A = [], Gm = [], Cd = [];
+    // casco: perfil con glacis, techo y trasera en cuña
+    V.push([perfil([[-2.95, 0.78], [-2.72, 1.02], [-1.55, 1.52], [2.25, 1.52], [2.78, 1.2], [2.7, 0.62], [2.2, 0.42], [-2.5, 0.42]], 2.0, 0.03), null]);
+    // guardabarros con faldón delantero y trasero
+    for (const l of [-1, 1]) {
+      V.push(bx(0.62, 0.05, 5.1, l * 1.27, 1.3, 0.05)); V.push(bx(0.62, 0.05, 0.55, l * 1.27, 1.14, -2.72, 0.62)); V.push(bx(0.62, 0.05, 0.4, l * 1.27, 1.17, 2.76, -0.62));
+      V.push(bx(0.04, 0.18, 5.1, l * 1.57, 1.22, 0.05));
+      // cofres y herramientas sobre el guardabarros
+      V.push(bx(0.42, 0.24, 0.9, l * 1.3, 1.45, 1.2)); V.push(bx(0.4, 0.2, 0.6, l * 1.3, 1.43, -0.2));
+      O.push(bx(0.05, 0.05, 1.3, l * 1.45, 1.36, -1.35)); A.push(bx(0.16, 0.03, 0.22, l * 1.45, 1.35, -1.95));
+      // faros con su defensa
+      A.push(cl(0.085, 0.07, 0.12, 10, 'z', l * 0.78, 1.42, -2.2)); O.push(bx(0.26, 0.03, 0.03, l * 0.78, 1.56, -2.2)); O.push(bx(0.03, 0.22, 0.03, l * 0.92, 1.45, -2.2)); O.push(bx(0.03, 0.22, 0.03, l * 0.64, 1.45, -2.2));
+      // tren de rodaje: cinco ruedas de apoyo dobles, tractora delante, tensora detrás y tres rodillos de retorno
+      for (let i = 0; i < 5; i++) { rueda(0.32, 0.36, l * 1.27, 0.43, -1.9 + i * 0.93, Gm, A); A.push(cl(0.06, 0.06, 0.52, 8, 'x', l * 1.2, 0.43, -1.9 + i * 0.93)); O.push(bx(0.08, 0.1, 0.5, l * 1.0, 0.56, -1.9 + i * 0.93 + 0.25, -0.5)); }
+      A.push(cl(0.3, 0.3, 0.14, 14, 'x', l * 1.17, 0.74, -2.62)); A.push(cl(0.3, 0.3, 0.14, 14, 'x', l * 1.39, 0.74, -2.62)); A.push(cl(0.16, 0.16, 0.4, 10, 'x', l * 1.27, 0.74, -2.62));
+      for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; A.push(bx(0.4, 0.07, 0.07, l * 1.27, 0.74 + Math.sin(a) * 0.31, -2.62 + Math.cos(a) * 0.31, a)); }
+      rueda(0.28, 0.4, l * 1.27, 0.66, 2.62, O, A);
+      for (const z of [-1.3, 0.1, 1.5]) A.push(cl(0.1, 0.1, 0.4, 8, 'x', l * 1.27, 1.0, z));
+      // cadena: lazo cerrado alrededor del tren
+      const sh = new C.Shape(), po = [[-2.62, 1.08], [-2.9, 0.9], [-2.95, 0.66], [-2.72, 0.4], [-2.2, 0.03], [2.1, 0.03], [2.72, 0.42], [2.93, 0.66], [2.85, 0.9], [2.6, 0.97], [0.1, 1.12]];
+      po.forEach((p, i) => i ? sh.lineTo(-p[0], p[1]) : sh.moveTo(-p[0], p[1])); sh.closePath();
+      const hu = new C.Path(); po.map(p => { const cz = 0, cy = 0.6, dz = p[0] - cz, dy = p[1] - cy, d = Math.hypot(dz, dy); return [p[0] - dz / d * 0.07, p[1] - dy / d * 0.07]; }).forEach((p, i) => i ? hu.lineTo(-p[0], p[1]) : hu.moveTo(-p[0], p[1])); hu.closePath(); sh.holes.push(hu);
+      const gc = new C.ExtrudeGeometry(sh, { depth: 0.44, bevelEnabled: false }); gc.translate(0, 0, -0.22); gc.rotateY(Math.PI / 2); Cd.push([gc, tm(l * 1.27, 0, 0)]);
+    }
+    // escotillas de conductor y ayudante, periscopios y ametralladora de proa
+    for (const l of [-1, 1]) { V.push(cl(0.3, 0.32, 0.06, 14, 'y', l * 0.52, 1.56, -1.05)); O.push(bx(0.16, 0.07, 0.08, l * 0.52, 1.62, -1.25)); A.push(bx(0.1, 0.02, 0.04, l * 0.52, 1.6, -0.85)); }
+    V.push([new C.SphereGeometry(0.14, 10, 8), tm(0.52, 1.2, -2.25)]); A.push(cl(0.018, 0.018, 0.5, 6, 'z', 0.52, 1.22, -2.55));
+    // rejillas del motor, tubos de escape y ganchos
+    for (let i = 0; i < 6; i++) O.push(bx(1.5, 0.02, 0.09, 0, 1.54, 1.15 + i * 0.17)); V.push(bx(1.7, 0.03, 1.2, 0, 1.525, 1.55));
+    for (const l of [-1, 1]) { A.push(cl(0.06, 0.06, 0.7, 8, 'z', l * 0.7, 1.12, 2.85)); A.push(bx(0.1, 0.16, 0.06, l * 0.6, 0.75, -2.98)); A.push(bx(0.1, 0.16, 0.06, l * 0.6, 0.72, 2.8)); }
+    A.push(cl(0.02, 0.02, 2.4, 5, 'z', -0.95, 1.36, 0.3));  // cable de remolque
+    // eslabones de repuesto en el glacis
+    for (let i = 0; i < 5; i++) O.push(bx(0.2, 0.05, 0.14, -0.5 + i * 0.22, 1.36, -1.98, 0.42));
+    malla(V, verde, barcaza); malla(O, oscuro, barcaza); malla(A, acero, barcaza); malla(Gm, goma, barcaza); malla(Cd, cadena, barcaza);
+    // matrícula y bandera
+    const mt = new C.Mesh(new C.PlaneGeometry(0.62, 0.16), new C.MeshLambertMaterial({ map: texMatricula('ET 40 213') })); mt.position.set(-0.55, 0.92, -2.845); mt.rotation.set(-0.76, Math.PI, 0); mt.rotation.order = 'YXZ'; mt.rotation.set(0.78, Math.PI, 0); barcaza.add(mt);
+    for (const l of [-1, 1]) { const b = new C.Mesh(new C.PlaneGeometry(0.34, 0.22), new C.MeshLambertMaterial({ map: tex().bandera })); b.position.set(l * 1.035, 1.2, -1.5); b.rotation.y = l * Math.PI / 2; barcaza.add(b); }
+    // torre fundida: planta redondeada con el voladizo trasero, biselada
     const torre = new C.Group(); torre.position.set(0, 1.55, -0.35); g.add(torre);
-    const cuerpo = new C.Mesh(new C.CylinderGeometry(0.98, 1.12, 0.72, 10), verde); cuerpo.position.y = 0.36; cuerpo.scale.z = 1.25; cuerpo.castShadow = true; torre.add(cuerpo);
-    caj(1.5, 0.6, 0.9, verde, 0, 0.36, 1.45, torre);
-    const cup = new C.Mesh(new C.CylinderGeometry(0.34, 0.38, 0.22, 10), verde); cup.position.set(0.42, 0.83, 0.3); torre.add(cup);
+    const Tv = [], To = [], Ta = [];
+    { const sh = new C.Shape(), pl = [[-0.62, -1.02], [0.62, -1.02], [0.98, -0.45], [1.0, 0.45], [0.78, 1.0], [0.6, 1.85], [-0.6, 1.85], [-0.78, 1.0], [-1.0, 0.45], [-0.98, -0.45]];
+      pl.forEach((p, i) => i ? sh.lineTo(p[0], p[1]) : sh.moveTo(p[0], p[1])); sh.closePath();
+      const gt = new C.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 3 }); gt.rotateX(Math.PI / 2); gt.translate(0, 0.62, 0); Tv.push([gt, null]); }
+    Tv.push(cl(0.36, 0.4, 0.2, 14, 'y', 0.42, 0.8, 0.25)); Tv.push(cl(0.3, 0.3, 0.05, 14, 'y', 0.42, 0.92, 0.25)); To.push(bx(0.08, 0.06, 0.05, 0.42, 0.9, -0.12)); To.push(bx(0.05, 0.06, 0.08, 0.76, 0.9, 0.25));
+    Tv.push(cl(0.27, 0.27, 0.05, 12, 'y', -0.42, 0.75, 0.2)); Ta.push(bx(0.12, 0.03, 0.04, -0.42, 0.79, 0.42));
+    Tv.push(bx(0.9, 0.3, 0.5, 0, 0.42, 2.02)); To.push(bx(0.94, 0.05, 0.05, 0, 0.3, 2.28)); To.push(bx(0.94, 0.05, 0.05, 0, 0.52, 2.28)); // cesta trasera
+    for (let i = 0; i < 4; i++) To.push(bx(0.05, 0.14, 0.2, 1.06, 0.34, -0.2 + i * 0.24, 0, 0.12)); // eslabones en el costado
+    To.push(bx(0.1, 0.34, 0.22, -1.08, 0.36, 0.35, 0, -0.1)); // bidón
+    // ametralladora de 12,7 en su afuste, antena y ganchos de izado
+    Ta.push(cl(0.03, 0.04, 0.34, 6, 'y', -0.2, 0.92, 0.95)); To.push(bx(0.09, 0.11, 0.5, -0.2, 1.12, 0.8)); To.push(cl(0.02, 0.02, 0.9, 6, 'z', -0.2, 1.14, 0.12)); To.push(bx(0.16, 0.14, 0.2, -0.36, 1.08, 0.85));
+    To.push(cl(0.01, 0.014, 2.4, 4, 'y', -0.62, 1.9, 1.5)); To.push(cl(0.04, 0.05, 0.12, 6, 'y', -0.62, 0.72, 1.5));
+    for (const [x, z] of [[-0.7, -0.6], [0.7, -0.6], [0, 1.6]]) Ta.push(bx(0.12, 0.05, 0.03, x, 0.75, z));
+    malla(Tv, verde, torre); malla(To, oscuro, torre); malla(Ta, acero, torre);
+    // mantelete y cañón con rebaje y boca reforzada
     const cunaG = new C.Group(); cunaG.position.set(0, 0.4, -1.15); torre.add(cunaG);
-    caj(0.75, 0.6, 0.5, verde, 0, 0, 0, cunaG);
-    const tubo = new C.Mesh(new C.CylinderGeometry(0.058, 0.07, 2.7, 10), acero); tubo.rotation.x = Math.PI / 2; tubo.position.z = -1.55; tubo.castShadow = true; cunaG.add(tubo);
-    const coax = new C.Mesh(new C.CylinderGeometry(0.02, 0.02, 0.5, 6), oscuro); coax.rotation.x = Math.PI / 2; coax.position.set(0.24, 0.02, -0.4); cunaG.add(coax);
-    const am = new C.Mesh(new C.CylinderGeometry(0.025, 0.025, 1.2, 6), oscuro); am.rotation.x = Math.PI / 2; am.position.set(-0.3, 1.05, 0.5); torre.add(am);
-    const ant = new C.Mesh(new C.CylinderGeometry(0.008, 0.012, 2.4, 4), oscuro); ant.position.set(-0.6, 1.9, 1.5); torre.add(ant);
+    const Cv = [], Ca = [];
+    Cv.push([new C.CylinderGeometry(0.34, 0.34, 0.86, 14, 1, false, Math.PI * 0.5, Math.PI), tm(0, 0, 0.12, 0, 0, Math.PI / 2)]); Cv.push(bx(0.86, 0.5, 0.2, 0, 0, 0.2));
+    Cv.push(cl(0.12, 0.16, 0.5, 12, 'z', 0, 0, -0.42));
+    Ca.push(cl(0.062, 0.075, 2.5, 12, 'z', 0, 0, -1.7)); Ca.push(cl(0.082, 0.082, 0.16, 12, 'z', 0, 0, -2.88)); Ca.push(cl(0.09, 0.09, 0.3, 12, 'z', 0, 0, -0.85));
+    Ca.push(cl(0.02, 0.02, 0.5, 6, 'z', 0.24, 0.02, -0.4));
+    malla(Cv, verde, cunaG); malla(Ca, acero, cunaG);
     return { g, barcaza, torre, cuna: cunaG, boca: new C.Vector3(0, 0, -2.95) };
   }
 
   // jeep Willys con ametralladora en afuste: conductor al volante y sirviente de pie
   function jeep() {
-    const g = new C.Group(), verde = mat(0x5a5f3f), oscuro = mat(0x2a2b26), goma = mat(0x1c1c1a), lona = mat(0x7d7656), caqui = mat(0x8a8355), piel = mat(0xc99a74), gorro = mat(0x4d5a36), cristal = mat(0x9fb3bb, 'phong', { shininess: 90, transparent: true, opacity: 0.45 });
-    const caj = (w, h, d, m, x, y, z, p, rx) => { const o = new C.Mesh(new C.BoxGeometry(w, h, d), m); o.position.set(x, y, z); if (rx) o.rotation.x = rx; o.castShadow = o.receiveShadow = true; (p || g).add(o); return o; };
-    caj(1.5, 0.22, 3.3, verde, 0, 0.62, 0);                       // bastidor
-    caj(1.4, 0.42, 1.05, verde, 0, 0.94, -1.1);                    // capó
-    caj(1.5, 0.5, 0.08, verde, 0, 0.98, -1.66); caj(0.9, 0.3, 0.04, oscuro, 0, 0.98, -1.71); // calandra
-    for (const l of [-1, 1]) { caj(0.07, 0.5, 1.95, verde, l * 0.74, 0.98, 0.62); caj(0.36, 0.08, 0.8, verde, l * 0.86, 0.82, -1.15); const f = new C.Mesh(new C.SphereGeometry(0.09, 8, 6), mat(0xe9e2c8)); f.position.set(l * 0.5, 1.05, -1.7); g.add(f); }
-    caj(1.5, 0.5, 0.07, verde, 0, 0.98, 1.62);                     // portón
-    caj(1.36, 0.08, 0.45, lona, 0, 0.98, 0.05); caj(1.36, 0.42, 0.08, lona, 0, 1.2, 0.3); // asientos
-    caj(1.42, 0.5, 0.04, cristal, 0, 1.45, -0.55, g, -0.2); caj(1.5, 0.05, 0.05, verde, 0, 1.7, -0.6); for (const l of [-1, 1]) caj(0.05, 0.55, 0.05, verde, l * 0.73, 1.45, -0.56, g, -0.2);
-    for (const l of [-1, 1]) for (const z of [-1.1, 1.05]) { const r = new C.Mesh(new C.CylinderGeometry(0.4, 0.4, 0.26, 12), goma); r.rotation.z = Math.PI / 2; r.position.set(l * 0.78, 0.4, z); r.castShadow = true; g.add(r); const t = new C.Mesh(new C.CylinderGeometry(0.17, 0.17, 0.28, 8), verde); t.rotation.z = Math.PI / 2; t.position.copy(r.position); g.add(t); }
-    { const r = new C.Mesh(new C.CylinderGeometry(0.4, 0.4, 0.24, 12), goma); r.rotation.x = Math.PI / 2; r.position.set(0, 1.0, 1.8); g.add(r); }
-    const vol = new C.Mesh(new C.TorusGeometry(0.17, 0.02, 5, 12), oscuro); vol.position.set(-0.36, 1.32, -0.28); vol.rotation.x = -0.9; g.add(vol);
-    const figura = (p, x, y, z, alto) => { const f = new C.Group(); caj(0.46, alto, 0.28, caqui, 0, alto / 2, 0, f); for (const l of [-1, 1]) caj(0.13, 0.5, 0.42, caqui, l * 0.3, alto - 0.18, -0.2, f, -0.5); const c = new C.Mesh(new C.SphereGeometry(0.13, 8, 6), piel); c.position.y = alto + 0.15; c.castShadow = true; f.add(c); caj(0.24, 0.1, 0.28, gorro, 0, alto + 0.28, 0, f); f.position.set(x, y, z); p.add(f); return f; };
-    figura(g, -0.36, 1.02, 0.1, 0.6);                               // conductor
+    const g = new C.Group(), verde = matV(0x6a7046, 'pintura', 14), oscuro = matV(0x2e2f28, null, 20), goma = mat(0x1e1e1c), lona = matT(0x8f8862, 'lona'), acero = matV(0x55574c, null, 40), cristal = mat(0x9fb3bb, 'phong', { shininess: 90, transparent: true, opacity: 0.4 });
+    const V = [], O = [], A = [], Gm = [], Ln = [];
+    // bañera con el capó redondeado y la calandra de siete ranuras
+    V.push([perfil([[-1.68, 0.62], [-1.68, 1.08], [-1.5, 1.16], [-0.62, 1.2], [-0.6, 0.78], [1.62, 0.78], [1.62, 0.5], [-1.5, 0.5]], 1.42, 0.03), null]);
+    for (const l of [-1, 1]) {
+      V.push(bx(0.06, 0.46, 2.2, l * 0.73, 1.0, 0.52)); V.push([perfil([[-1.62, 0.78], [-1.5, 0.9], [-0.75, 0.9], [-0.62, 0.66], [-0.62, 0.62], [-1.62, 0.62]], 0.3, 0.02), tm(l * 0.88, 0, 0)]); V.push(bx(0.26, 0.04, 0.5, l * 0.86, 0.66, -0.35));
+      A.push([new C.SphereGeometry(0.085, 10, 8), tm(l * 0.47, 1.0, -1.7, 0, 0, 0, 1, 1, 0.5)]);
+      rueda(0.4, 0.24, l * 0.8, 0.4, -1.12, Gm, V); rueda(0.4, 0.24, l * 0.8, 0.4, 1.05, Gm, V);
+      O.push(bx(0.05, 0.5, 0.05, l * 0.72, 1.46, -0.57, -0.2)); V.push(bx(0.04, 0.26, 0.5, l * 0.74, 1.36, 0.3));
+    }
+    for (let i = 0; i < 7; i++) O.push(bx(0.05, 0.3, 0.03, -0.3 + i * 0.1, 0.96, -1.705));
+    V.push(bx(1.46, 0.5, 0.06, 0, 1.0, 1.62)); A.push(bx(1.6, 0.1, 0.08, 0, 0.56, -1.78)); A.push(bx(1.5, 0.08, 0.06, 0, 0.56, 1.72));
+    rueda(0.4, 0.24, 0, 1.02, 1.8, Gm, V); Gm[Gm.length - 1][1] = tm(0, 1.02, 1.8, Math.PI / 2, 0, 0); V[V.length - 1][1] = tm(0, 1.02, 1.8, Math.PI / 2, 0, 0);
+    V.push(bx(0.2, 0.46, 0.34, 0.62, 1.0, 1.82)); O.push(bx(0.08, 0.05, 0.1, 0.62, 1.26, 1.82)); // bidón de reserva
+    V.push(bx(1.5, 0.05, 0.05, 0, 1.71, -0.61)); O.push(bx(1.42, 0.03, 0.03, 0, 1.2, -0.52));
+    Ln.push(bx(0.5, 0.1, 0.46, -0.36, 0.96, 0.05)); Ln.push(bx(0.5, 0.1, 0.46, 0.36, 0.96, 0.05)); Ln.push(bx(0.5, 0.44, 0.08, -0.36, 1.2, 0.3)); Ln.push(bx(0.5, 0.44, 0.08, 0.36, 1.2, 0.3)); Ln.push(bx(1.3, 0.1, 0.4, 0, 0.9, 1.3));
+    O.push(bx(0.4, 0.2, 0.06, 0, 1.12, -0.58)); O.push(cl(0.018, 0.018, 0.5, 6, 'z', -0.36, 1.2, -0.42)); O.push(bx(0.03, 0.4, 0.03, 0.08, 0.98, -0.2));
+    malla(V, verde, g); malla(O, oscuro, g); malla(A, acero, g); malla(Gm, goma, g); malla(Ln, lona, g);
+    const par = new C.Mesh(new C.BoxGeometry(1.4, 0.48, 0.03), cristal); par.position.set(0, 1.46, -0.57); par.rotation.x = -0.2; g.add(par);
+    const vol = new C.Mesh(new C.TorusGeometry(0.17, 0.018, 6, 16), oscuro); vol.position.set(-0.36, 1.32, -0.28); vol.rotation.x = -0.9; g.add(vol);
+    const mt = new C.Mesh(new C.PlaneGeometry(0.5, 0.13), new C.MeshLambertMaterial({ map: texMatricula('ET 71 508') })); mt.position.set(0.3, 0.7, -1.83); mt.rotation.y = Math.PI; g.add(mt);
+    tripulante(g, -0.36, 1.02, 0.1, true, 1);                       // conductor
     const torre = new C.Group(); torre.position.set(0, 0.74, 1.0); g.add(torre);
-    const poste = new C.Mesh(new C.CylinderGeometry(0.035, 0.05, 1.05, 6), oscuro); poste.position.y = 0.52; torre.add(poste);
-    figura(torre, 0, 0, 0.42, 1.25);                                // sirviente de la ametralladora
+    const poste = new C.Mesh(new C.CylinderGeometry(0.035, 0.05, 1.05, 8), oscuro); poste.position.y = 0.52; torre.add(poste);
+    tripulante(torre, 0, 0.04, 0.42, false, 3);                     // sirviente de la ametralladora
     const cunaG = new C.Group(); cunaG.position.set(0, 1.1, 0); torre.add(cunaG);
-    caj(0.1, 0.13, 0.5, oscuro, 0, 0, -0.05, cunaG); caj(0.2, 0.14, 0.24, verde, -0.16, -0.04, -0.05, cunaG);
-    const tubo = new C.Mesh(new C.CylinderGeometry(0.022, 0.026, 0.95, 8), oscuro); tubo.rotation.x = Math.PI / 2; tubo.position.z = -0.72; cunaG.add(tubo);
+    const Co = [], Cv = [];
+    Co.push(bx(0.09, 0.12, 0.5, 0, 0, -0.05)); Co.push(cl(0.022, 0.026, 0.95, 8, 'z', 0, 0, -0.72)); Co.push(cl(0.034, 0.034, 0.3, 8, 'z', 0, 0, -0.42)); Co.push(bx(0.03, 0.1, 0.03, 0.03, -0.02, 0.25)); Co.push(bx(0.03, 0.1, 0.03, -0.03, -0.02, 0.25));
+    Cv.push(bx(0.2, 0.15, 0.24, -0.16, -0.04, -0.05));
+    malla(Co, oscuro, cunaG); malla(Cv, verde, cunaG);
     return { g, torre, cuna: cunaG, boca: new C.Vector3(0, 0, -1.25), jeep: true };
   }
 
   // camión militar de la columna: cabina, capó y caja con toldo
   function camion() {
-    const g = new C.Group(), verde = mat(0x565b3e), lona = mat(0x7d7656), goma = mat(0x1c1c1a), cristal = mat(0x9fb3bb, 'phong', { shininess: 90 });
-    const cj = (w, h, d, m, x, y, z) => { const o = new C.Mesh(new C.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
-    cj(2.1, 0.25, 6.2, verde, 0, 0.95, 0); cj(1.9, 0.75, 1.5, verde, 0, 1.45, -2.4); cj(2.0, 1.3, 1.3, verde, 0, 1.7, -1.05); cj(1.8, 0.5, 0.05, cristal, 0, 2.0, -1.72);
-    cj(2.2, 0.7, 3.5, verde, 0, 1.4, 1.35); const t = new C.Mesh(new C.CylinderGeometry(1.1, 1.1, 3.5, 10, 1, false, 0, Math.PI), lona); t.rotation.set(Math.PI / 2, Math.PI / 2, 0); t.position.set(0, 1.75, 1.35); t.scale.z = 1.25; t.castShadow = true; g.add(t);
-    for (const x of [-1, 1]) for (const z of [-2.3, 0.9, 2.2]) { const r = new C.Mesh(new C.CylinderGeometry(0.48, 0.48, 0.32, 12), goma); r.rotation.z = Math.PI / 2; r.position.set(x * 1.0, 0.48, z); r.castShadow = true; g.add(r); }
+    const g = new C.Group(), verde = matV(0x676c48, 'pintura', 12), oscuro = matV(0x2e2f28, null, 16), goma = mat(0x1e1e1c), lona = matT(0x938c64, 'lona'), acero = matV(0x55574c, null, 40), madera = matT(0x8a7150, 'madera'), cristal = mat(0x8fa6b0, 'phong', { shininess: 90, transparent: true, opacity: 0.55 });
+    const V = [], O = [], A = [], Gm = [], Ln = [], Md = [];
+    V.push(bx(1.0, 0.22, 6.3, 0, 0.92, 0.05));                                            // bastidor
+    V.push([perfil([[-3.2, 1.0], [-3.2, 1.72], [-3.0, 1.84], [-1.85, 1.9], [-1.85, 1.0]], 1.5, 0.04), null]); // capó
+    V.push([perfil([[-1.85, 1.0], [-1.85, 1.9], [-1.7, 2.5], [-0.5, 2.5], [-0.5, 1.0]], 2.0, 0.04), null]);   // cabina
+    for (let i = 0; i < 6; i++) O.push(bx(1.2, 0.04, 0.03, 0, 1.2 + i * 0.1, -3.22));
+    A.push(bx(2.2, 0.16, 0.1, 0, 0.86, -3.3));
+    for (const l of [-1, 1]) {
+      A.push([new C.SphereGeometry(0.11, 10, 8), tm(l * 0.92, 1.5, -3.12, 0, 0, 0, 1, 1, 0.5)]);
+      V.push([perfil([[-3.1, 1.0], [-2.95, 1.28], [-2.05, 1.28], [-1.9, 0.95], [-3.1, 0.95]], 0.36, 0.02), tm(l * 0.93, 0, 0)]);
+      O.push(bx(0.34, 0.05, 0.9, l * 1.02, 0.78, -1.15));
+      rueda(0.5, 0.3, l * 0.98, 0.5, -2.5, Gm, V); for (const z of [0.95, 2.25]) { rueda(0.5, 0.3, l * 0.9, 0.5, z, Gm, V); rueda(0.5, 0.3, l * 1.22, 0.5, z, Gm, V); }
+      Md.push(bx(0.06, 0.62, 3.7, l * 1.13, 1.5, 1.35)); for (let i = 0; i < 4; i++) V.push(bx(0.05, 0.7, 0.07, l * 1.17, 1.5, -0.3 + i * 1.1));
+    }
+    Md.push(bx(2.3, 0.08, 3.7, 0, 1.18, 1.35)); Md.push(bx(2.3, 0.62, 0.06, 0, 1.5, 3.2)); Md.push(bx(2.3, 0.62, 0.06, 0, 1.5, -0.5));
+    A.push(cl(0.3, 0.3, 0.5, 10, 'x', 0.8, 0.85, -0.1)); O.push(bx(0.5, 0.36, 0.3, -0.85, 0.86, -0.1));
+    malla(V, verde, g); malla(O, oscuro, g); malla(A, acero, g); malla(Gm, goma, g); malla(Md, madera, g);
+    const par = new C.Mesh(new C.PlaneGeometry(1.8, 0.5), cristal); par.position.set(0, 2.18, -1.81); par.rotation.set(0, Math.PI, 0); par.rotation.x = 0.24; g.add(par);
+    for (const l of [-1, 1]) { const v = new C.Mesh(new C.PlaneGeometry(0.8, 0.46), cristal); v.position.set(l * 1.05, 2.18, -1.15); v.rotation.y = l * Math.PI / 2; g.add(v); }
+    const t = new C.Mesh(new C.CylinderGeometry(1.15, 1.15, 3.7, 14, 6, false, 0, Math.PI), lona); t.rotation.set(Math.PI / 2, Math.PI / 2, 0); t.position.set(0, 1.8, 1.35); t.scale.z = 1.12; t.castShadow = true; g.add(t);
+    const tr = new C.Mesh(new C.CircleGeometry(1.15, 14, 0, Math.PI), lona); tr.position.set(0, 1.8, -0.5); tr.rotation.y = Math.PI; tr.scale.y = 1.12; g.add(tr);
     return { g };
   }
 

@@ -21,7 +21,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  function aplicaCalidad() { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, AJ.calidad === 'alta' ? (tactil ? 1.5 : 1.75) : 1)); renderer.shadowMap.enabled = AJ.calidad === 'alta'; try { scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } catch (e) {} }
+  function aplicaCalidad() { Humanos.detalle = AJ.calidad === 'alta' ? 'media' : 'baja'; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, AJ.calidad === 'alta' ? (tactil ? 1.5 : 1.75) : 1)); renderer.shadowMap.enabled = AJ.calidad === 'alta'; try { scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } catch (e) {} }
   aplicaCalidad();
   const cam = new THREE.PerspectiveCamera(72, 1, 0.05, 2400); cam.rotation.order = 'YXZ';
   let scene = new THREE.Scene();
@@ -36,9 +36,10 @@
   // ---------- arma en primera persona, brazos remangados y tatuaje ----------
   const vm = new THREE.Group(); cam.add(vm);
   const T = World.tex();
-  const mMadera = new THREE.MeshLambertMaterial({ map: T.madera, color: lin(0xc9b08c), fog: false });
-  const mMetal = new THREE.MeshPhongMaterial({ color: lin(0x2a2b2e), shininess: 70, specular: lin(0x6a6a6a), fog: false });
-  const mMetal2 = new THREE.MeshPhongMaterial({ color: lin(0x45474a), shininess: 50, specular: lin(0x555555), fog: false });
+  // madera encerada con su veta en relieve y acero pavonado con el desgaste del uso
+  const mMadera = new THREE.MeshPhongMaterial({ map: T.madera, bumpMap: T.madera, bumpScale: 0.0012, color: lin(0xd8b892), shininess: 34, specular: lin(0x3a2a1c), fog: false });
+  const mMetal = new THREE.MeshPhongMaterial({ color: lin(0x2c2d31), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0006, shininess: 85, specular: lin(0x8a8a8a), fog: false });
+  const mMetal2 = new THREE.MeshPhongMaterial({ color: lin(0x4a4c50), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0006, shininess: 60, specular: lin(0x6a6a6a), fog: false });
   const mPiel = new THREE.MeshLambertMaterial({ color: lin(0xc8996f), fog: false });
   const mManga = new THREE.MeshLambertMaterial({ color: lin(0x7a7350), fog: false });
   const UP = new V3(0, 1, 0);
@@ -2065,7 +2066,7 @@
   addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; if (jugando && !pausado) pausar(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && jugando && !pausado) pausar(true); });
 
-  window.__ifni = { get G() { return G; }, P, empezar, get ARMAS() { return ARMAS; }, trazar, cam, get jugando() { return jugando; } };
+  window.__ifni = { get G() { return G; }, get escena() { return scene; }, get info() { return renderer.info.render; }, P, empezar, get ARMAS() { return ARMAS; }, trazar, cam, get jugando() { return jugando; } };
 
   UI.init(abrirParte);
   UI.portada();

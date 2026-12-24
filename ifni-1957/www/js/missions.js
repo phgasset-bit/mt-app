@@ -265,7 +265,7 @@ const MISIONES = [
   },
   {
     id: 'ceuta_aire', extra: true, ceuta: true, moderno: true, estrellas: ['avion', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: combate aéreo', dato: 'Ficción · sobre el Estrecho, año 2027',
-    parte: ['Ficción, año 2027. Tres cazas enemigos entran hacia la plaza. Despegas con un caza para cortarles el paso.',
+    parte: ['Ficción, año 2027. Tres F-16 enemigos entran hacia la plaza. Despegas con un caza de ala en delta para cortarles el paso.',
       'Pulsa GAS y el avión despega solo. Los cazas enemigos van marcados en rojo: CAÑÓN de cerca, o MISIL cuando tengas la cruz sobre uno. Si te tiran, vira fuerte. Después bate desde el aire la batería antiaérea, que es un objetivo militar sin población, y vuelve a tomar tierra.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
     desierto: true, amp: 2, seed: 27.9, inicio: [120, 250], aliados: 0, caza: true, pista: { x: 120, z0: 255, z1: 40 },

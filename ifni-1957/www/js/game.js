@@ -658,14 +658,42 @@
     const punta = som(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.2), M2)); punta.position.set(0, 3.72, 4.95);
     return g;
   }
+  function modeloF16(col) { // caza monomotor: ala media recortada con extensiones de raíz, toma ventral, una deriva y estabilizadores
+    const g = new THREE.Group(), M = new THREE.MeshPhongMaterial({ color: lin(col), shininess: 34, specular: lin(0x2c3036) }), M2 = new THREE.MeshPhongMaterial({ color: lin(col).multiplyScalar(0.72), shininess: 22 }), osc = new THREE.MeshPhongMaterial({ color: lin(0x1c1e21), shininess: 50, side: THREE.DoubleSide }), blanco = new THREE.MeshLambertMaterial({ color: lin(0xdadcd8) });
+    const som = o => { o.castShadow = true; g.add(o); return o; };
+    const placa = (pts, grosor, mat) => { const sh = new THREE.Shape(); pts.forEach((q, k) => k ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); return new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: grosor, bevelEnabled: true, bevelThickness: grosor * 0.4, bevelSize: grosor * 0.9, bevelSegments: 1 }), mat); };
+    const perfil = [[0.001, -7.6], [0.09, -7.3], [0.3, -6.2], [0.52, -4.9], [0.7, -3.2], [0.78, -1.0], [0.78, 2.6], [0.7, 4.2], [0.6, 5.2]].map(q => new THREE.Vector2(q[0], q[1]));
+    const fus = som(new THREE.Mesh(new THREE.LatheGeometry(perfil, 18).rotateX(Math.PI / 2), M)); fus.scale.set(1.0, 0.9, 1);
+    const radomo = som(new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.3, 14).rotateX(-Math.PI / 2), M2)); radomo.scale.set(1, 0.9, 1); radomo.position.z = -6.85;
+    // cabina de burbuja de una pieza, muy alta y adelantada
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 10), new THREE.MeshPhongMaterial({ color: lin(0xb89a4a), shininess: 170, specular: lin(0xffffff), transparent: true, opacity: 0.6 })); cab.scale.set(0.78, 0.92, 2.7); cab.position.set(0, 0.55, -3.6); g.add(cab);
+    const lomo = som(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), M)); lomo.scale.set(0.7, 0.55, 5.6); lomo.position.set(0, 0.5, 0.6);
+    // toma de aire ovalada bajo la cabina
+    const toma = som(new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.56, 4.6, 14).rotateX(Math.PI / 2), M)); toma.scale.set(1.25, 0.62, 1); toma.position.set(0, -0.72, -0.6);
+    const boca = new THREE.Mesh(new THREE.CircleGeometry(0.46, 14), osc); boca.scale.set(1.25, 0.62, 1); boca.position.set(0, -0.72, -2.92); boca.rotation.y = Math.PI; g.add(boca);
+    for (const l of [-1, 1]) {
+      const raiz = som(placa([[0.55, -4.3], [1.0, -1.4], [0.55, -0.6]], 0.07, M)); raiz.geometry.rotateX(Math.PI / 2); raiz.scale.x = l; raiz.position.y = 0.06; // extensión de la raíz del ala
+      const ala = som(placa([[0.7, -1.6], [4.7, 1.25], [4.7, 2.5], [0.7, 2.9]], 0.09, M)); ala.geometry.rotateX(Math.PI / 2); ala.scale.x = l; ala.position.y = 0.06;
+      const estab = som(placa([[0.6, 3.5], [2.7, 4.75], [2.7, 5.5], [0.6, 5.35]], 0.06, M)); estab.geometry.rotateX(Math.PI / 2); estab.scale.x = l; estab.position.y = -0.02; estab.rotation.z = l * 0.17;
+      const aleta = som(placa([[3.6, -0.75], [4.9, -1.25], [5.3, -1.25], [5.0, -0.75]], 0.05, M2)); aleta.geometry.rotateY(-Math.PI / 2); aleta.position.x = l * 0.42; aleta.rotation.z = l * 0.26; // aletas ventrales
+      const rail = som(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 2.5, 8).rotateX(Math.PI / 2), blanco)); rail.position.set(l * 4.8, 0.02, 1.7);
+      const dep = som(new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), M2)); dep.scale.set(1, 1, 6.2); dep.position.set(l * 2.2, -0.55, 0.9); // depósito subalar
+    }
+    const der = som(placa([[1.7, 0.6], [4.2, 3.5], [5.1, 3.5], [5.35, 0.6]], 0.08, M)); der.geometry.rotateY(-Math.PI / 2); der.position.x = 0.04;
+    const base = som(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 3.4), M)); base.position.set(0, 0.72, 3.6);
+    const tob = som(new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.44, 1.1, 16, 1, true).rotateX(Math.PI / 2), osc)); tob.position.z = 5.7;
+    const llama = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.7, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); llama.position.z = 6.9; g.add(llama);
+    const nucleo = new THREE.Mesh(new THREE.CircleGeometry(0.4, 12), new THREE.MeshBasicMaterial({ color: 0xfff0c0, fog: false })); nucleo.position.z = 5.9; g.add(nucleo);
+    return g;
+  }
   function crearCazasE(f) {
     G.cazasE = [];
     for (let i = 0; i < f.n; i++) {
-      const m = modeloReactor(0xb7a57c), a = rnd(0, 6.28), pos = new V3(Math.sin(a) * 330, 150 + i * 25, -60 + Math.cos(a) * 330); scene.add(m);
+      const m = modeloF16(0x6f7a82), a = rnd(0, 6.28), pos = new V3(Math.sin(a) * 330, 150 + i * 25, -60 + Math.cos(a) * 330); scene.add(m);
       const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xff4030, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.03, 0.03, 1); mk.renderOrder = 9; mk.position.y = 4; m.add(mk);
       G.cazasE.push({ m, pos, yaw: a + Math.PI, roll: 0, hp: 60, t: 10 + i * 9, modo: 'ronda', fT: 0, humo: 0 });
     }
-    cartel('¡CAZAS ENEMIGOS!'); aviso('Cazas enemigos marcados en rojo. CAÑÓN de cerca, o MISIL cuando la cruz esté sobre uno', 6);
+    cartel('¡CAZAS ENEMIGOS!'); aviso('F-16 enemigos marcados en rojo. CAÑÓN de cerca, o MISIL cuando la cruz esté sobre uno', 6);
   }
   function cazasVivos() { return G.cazasE ? G.cazasE.filter(j => j.hp > 0) : []; }
   function blancoMisil() { // el caza enemigo más cercano a la cruz, dentro del cono del buscador

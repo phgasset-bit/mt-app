@@ -140,6 +140,11 @@ const UI = (() => {
       b.innerHTML = '<span class="mis-n">Campaña ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][ci] + ((P.campanas || {})[c.id] ? ' · cumplida' : '') + (abierta ? '' : ' · cerrada') + '</span>' + esc(c.tit) + '<small>' + esc(c.dato) + '</small><small class="mejor">' + (abierta ? c.etapas.length + ' etapas · ' + ((P.campProg || {})[c.id] ? 'vas por la etapa ' + ((P.campProg || {})[c.id] + 1) : hechas + ' de ' + c.etapas.length + ' superadas') + ' · ★ ' + est + '/' + c.etapas.length * 3 : 'Se abre al cumplir «' + esc(CAMPANAS[ci - 1].tit) + '»') + '</small>';
       b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === c.etapas[0])); if (!abierta) return toast('Primero cumple «' + CAMPANAS[ci - 1].tit + '»'); IfniCampana.abrir(ci, Math.min(c.etapas.length - 1, (P.campProg || {})[c.id] || 0)); }; l.appendChild(b);
     });
+    if (window.Ifni2027) { // modo centinela con el teléfono
+      const b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
+      b.innerHTML = '<span class="mis-n">Modo nuevo · con el teléfono</span>IFNI 2027<small>Centinela en un puesto de hoy: gírate con el teléfono, te atacan por todas partes.</small><small class="mejor">Tu récord: ' + (P.c2027 || 0) + ' oleadas</small>';
+      b.onclick = () => { if (alistando) return; Ifni2027.jugar(); }; l.appendChild(b);
+    }
     if (window.IfniUltima) { // modo sin fin
       const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';
       b.innerHTML = '<span class="mis-n">Modo extra' + (ab ? '' : ' · cerrado') + '</span>Última posición<small>Oleadas sin fin tras los sacos. ¿Cuántas aguantas?</small><small class="mejor">' + (ab ? 'Tu récord: ' + (P.ultima || 0) + ' oleadas' : 'Se abre al cumplir «' + esc(CAMPANAS[0].tit) + '»') + '</small>';
@@ -288,7 +293,7 @@ const UI = (() => {
       : '<p class="parte">El ranking mundial de legionarios (puntos de servicio y medallas) funciona en la app de Android con Google Play Juegos. En el navegador solo se guardan tus marcas.</p>';
     h += '<h3>Tus marcas</h3><table class="tabla"><thead><tr><th>Misión</th><th>Estrellas</th><th>Mejor marca</th><th>En Veterano</th></tr></thead><tbody>';
     const MV = P.mejorVet || {}, ES = P.estrellas || {};
-    MISIONES.forEach(m => { h += m.infinito ? '<tr><td>' + esc(m.tit) + '</td><td></td><td>' + (P.ultima || 0) + ' oleadas</td><td></td></tr>' : '<tr><td>' + esc(m.tit) + '</td><td>' + '★'.repeat(ES[m.id] || 0) + '☆'.repeat(3 - (ES[m.id] || 0)) + '</td><td>' + (P.mejor[m.id] ? fmt(P.mejor[m.id]) : '—') + '</td><td>' + (MV[m.id] ? fmt(MV[m.id]) : '—') + '</td></tr>'; });
+    MISIONES.forEach(m => { h += m.infinito ? '<tr><td>' + esc(m.tit) + '</td><td></td><td>' + (P[m.rec || 'ultima'] || 0) + ' oleadas</td><td></td></tr>' : '<tr><td>' + esc(m.tit) + '</td><td>' + '★'.repeat(ES[m.id] || 0) + '☆'.repeat(3 - (ES[m.id] || 0)) + '</td><td>' + (P.mejor[m.id] ? fmt(P.mejor[m.id]) : '—') + '</td><td>' + (MV[m.id] ? fmt(MV[m.id]) : '—') + '</td></tr>'; });
     const med = Object.values(P.medallas).reduce((a, b) => a + b, 0);
     h += '<tr class="total"><td>Puntos de servicio · ' + med + ' medallas</td><td></td><td>' + fmt(P.xp) + '</td><td></td></tr></tbody></table>';
     if (P.historial.length) { h += '<h3>Últimas misiones</h3><table class="tabla"><tbody>'; P.historial.slice(0, 8).forEach(x => { const m = MISIONES.find(y => y.id === x.m); h += '<tr><td>' + x.d + ' · ' + esc(m ? m.tit : x.m) + '</td><td>' + fmt(x.p) + '</td></tr>'; }); h += '</tbody></table>'; }

@@ -228,6 +228,16 @@ const MISIONES = [
     amp: 5, seed: 13.1, inicio: [0, 200], aliados: 4, clima: 'atardecer',
     bumps: [[-50, 60, 50, 8], [60, 40, 55, 9], [0, -30, 60, 11]],
     fases: [{ tipo: 'hold', infinito: true, x: 0, z: 165, t: 99999, cada: 12, n: 3, nom: 'Aguanta la posición' }]
+  },
+  {
+    id: 'ifni2027', extra: true, infinito: true, centinela: true, moderno: true, rec: 'c2027', estrellas: [], tit: 'IFNI 2027', dato: 'Ficción · un puesto avanzado, año 2027',
+    parte: ['Estás de centinela en un puesto avanzado y no te mueves de él. Te atacan por los cuatro costados: gírate tú con el teléfono para mirar, encara al enemigo y dispara.',
+      'Las flechas rojas de los lados te dicen por dónde vienen. Cada tres oleadas llegan munición, una venda y una granada.',
+      'Juega de pie o en una silla giratoria y mira antes a tu alrededor: necesitas sitio para girar.'],
+    historia: 'Escenario de ficción, sin base real.',
+    amp: 4, seed: 21.7, inicio: [0, 0], aliados: 3, clima: 'atardecer',
+    bumps: [[0, 0, 40, 7], [-90, 120, 50, 6], [100, -130, 55, 7]],
+    fases: [{ tipo: 'hold', infinito: true, centinela: true, x: 0, z: 0, t: 99999, cada: 12, n: 3, nom: 'Defiende el puesto' }]
   }
 ];
 

@@ -52,7 +52,7 @@ const Humanos = (() => {
     }
     g.setAttribute('color', new C.BufferAttribute(col, 3));
     // cuánto de tela tiene cada vértice (el resto es piel, pelo, cuero o metal): la trama y el polvo solo se pintan ahí
-    const tela = new Float32Array(m.length); for (let i = 0; i < m.length; i++) tela[i] = TELA[m[i]] ? mz[i] / 255 : 0;
+    const tela = new Float32Array(m.length); for (let i = 0; i < m.length; i++) tela[i] = (TELA[m[i]] ? mz[i] / 255 : 0) * (paleta && paleta.camo && (m[i] === 1 || m[i] === 2 || m[i] === 5 || m[i] === 13) ? 2 : 1);
     g.setAttribute('tela', new C.BufferAttribute(tela, 1));
     return g;
   }
@@ -75,7 +75,11 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
 { float g1 = n3(vPosO * 14.0), g2 = n3(vPosO * 55.0 + 3.1);
   float desg = 0.84 + 0.2 * g1 + 0.1 * g2;                       // tela lavada y desigual
   float trama = 0.95 + 0.05 * sin(vPosO.y * 900.0) * sin((vPosO.x + vPosO.z) * 900.0);
-  diffuseColor.rgb *= mix(0.96 + 0.07 * g1, desg * trama, vTela);
+  float camo = step(1.5, vTela), tl = min(vTela, 1.0);
+  diffuseColor.rgb *= mix(0.96 + 0.07 * g1, desg * trama, tl);
+  { vec3 q = floor(vPosO * 46.0); float c1 = n3(q * 0.19 + 2.0), c2 = n3(q * 0.43 + 9.0), osc = step(0.55, c1); // camuflaje pixelado árido
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.47, 0.4), camo * osc);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.22, 1.12), camo * (1.0 - osc) * step(0.6, c2)); }
   float polvo = smoothstep(0.62, 0.02, vPosO.y) * (0.45 + 0.55 * g1); // polvo de la pista de rodillas para abajo
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.42, 0.26), polvo * 0.5); }`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
@@ -126,6 +130,19 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   let detalle = 'media';
   function nivel(p) { const q = p.replace(/_baja$/, '_' + detalle); return man.mallas[q] ? q : p; }
   const BARBAS = ['ninguna', 'bigote', 'corta', 'gastador'];
+  // 2027: uniforme árido actual, botas claras y casco para todos
+  function legionarioHoy(k) {
+    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3], 1: [0x8f8a66, 0x89845f, 0x948e6c][k % 3], 2: [0x86815c, 0x8c8762][k % 2], 3: 0x5c5640, 4: 0x8a7450, 5: 0x86815c, 13: 0x7b775a, 10: 0x2a2a2a, camo: true };
+    return crear(['cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', 'casco_baja'].map(nivel), paleta);
+  }
+  // 2027: combatientes irregulares con ropa de faena mezclada
+  function combatienteHoy(k) {
+    const r = (n, q) => (k * q + 5) % n;
+    const paleta = { 0: PIEL_MORO[r(5, 3)], 6: [0x1a120c, 0x2a1c12][k % 2], 1: [0x4a4f3a, 0x2e3030, 0x6b6450, 0x3c4654, 0x5a4a3a][r(5, 7)], 2: [0x3a3d30, 0x55503c, 0x2a2c2e, 0x4a4a44][r(4, 3)], 3: 0x2a2620, 4: 0x1c1a18, 5: [0x3a3d30, 0x55503c][k % 2], 13: 0x3e4234 };
+    const piezas = [k % 4 === 3 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + ['corta', 'gastador', 'bigote', 'ninguna'][r(4, 5)] + '_baja'];
+    if (k % 3 === 0) piezas.push('casco_baja');
+    return crear(piezas.map(nivel), paleta);
+  }
   function legionario(k) {
     const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3] };
     const piezas = [k % 3 === 2 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', k % 3 === 2 ? 'casco_baja' : 'gorrillo_baja'];
@@ -159,5 +176,5 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     const u = UNIFORME[av.camisa] || UNIFORME.caqui;
     return { 0: PIEL[av.piel] || PIEL[1], 6: PELO[av.pelo] || PELO[0], 1: u[0], 2: u[1], 3: u[2], 12: av.tocado === 'gala' ? 0xe8b923 : 0xb3261e };
   }
-  return { set detalle(v) { detalle = v; }, cargar, crear, legionario, legionarioDe, enemigo, geometria, paletaAvatar, junta, local, PIEL, PELO, get listo() { return listo; }, get man() { return man; } };
+  return { set detalle(v) { detalle = v; }, cargar, crear, legionario, legionarioDe, legionarioHoy, combatienteHoy, enemigo, geometria, paletaAvatar, junta, local, PIEL, PELO, get listo() { return listo; }, get man() { return man; } };
 })();

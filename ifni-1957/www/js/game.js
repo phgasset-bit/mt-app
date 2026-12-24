@@ -58,7 +58,7 @@
   function volante(zona) { if (!AJ.volante || !MOV.grav) return 0; const a = MOV.inc, z = zona || 0.07; return clamp((Math.abs(a) - z) / 0.36, 0, 1) * Math.sign(a); }
   function aplicaGiro() {
     if (!MOV.gy && !MOV.gp) return;
-    const usa = !P.muerto && (AJ.giro === 'siempre' || (AJ.giro === 'mira' && (P.mira || G.caza || G.vuelo || G.nido)));
+    const usa = !P.muerto && (AJ.giro === 'siempre' || G.m.centinela || (AJ.giro === 'mira' && (P.mira || G.caza || G.vuelo || G.nido)));
     if (usa) { const f = AJ.giroSens * (P.mira ? clamp(cam.fov / 72, 0.35, 1) : 1); P.yaw += MOV.gy * f; P.pitch = clamp(P.pitch + MOV.gp * f, -1.25, 1.25); G.giroUso = (G.giroUso || 0) + Math.abs(MOV.gy) + Math.abs(MOV.gp); }
     MOV.gy = MOV.gp = 0;
   }
@@ -71,6 +71,7 @@
   // madera encerada con su veta en relieve y acero pavonado con el desgaste del uso
   const mMadera = new THREE.MeshPhongMaterial({ map: T.madera, bumpMap: T.madera, bumpScale: 0.0012, color: lin(0xd8b892), shininess: 34, specular: lin(0x3a2a1c), fog: false });
   const mMetal = new THREE.MeshPhongMaterial({ color: lin(0x2c2d31), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0006, shininess: 85, specular: lin(0x8a8a8a), fog: false });
+  const mNegro = new THREE.MeshPhongMaterial({ color: lin(0x3a3c40), shininess: 35, specular: lin(0x9a9a9a), fog: false }), mNegro2 = new THREE.MeshPhongMaterial({ color: lin(0x55585a), shininess: 45, specular: lin(0xaaaaaa), fog: false });
   const mMetal2 = new THREE.MeshPhongMaterial({ color: lin(0x4a4c50), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0006, shininess: 60, specular: lin(0x6a6a6a), fog: false });
   const mAcero = new THREE.MeshPhongMaterial({ color: lin(0xaab0b4), shininess: 120, specular: lin(0xffffff), fog: false });
   const mPiel = new THREE.MeshLambertMaterial({ color: lin(0xc8996f), fog: false });
@@ -139,6 +140,14 @@
       pieza(B(0.056, 0.11, 0.24), mMadera, 0, -0.06, nar ? 0.42 : 0.3, g);
       pieza(B(0.006, 0.025, 0.012), mMetal, 0, 0.045, -0.47, g);
       muzz = -0.5; izq = nar ? -0.3 : -0.3;
+    } else if (id === 'g36') { // fusil de asalto actual
+      pieza(B(0.05, 0.085, 0.5), mNegro, 0, 0, 0.05, g); pieza(B(0.053, 0.062, 0.3), mNegro, 0, -0.002, -0.34, g);
+      pieza(Cy(0.011, 0.2, 8), mMetal, 0, 0.012, -0.58, g); pieza(Cy(0.015, 0.05, 8), mMetal, 0, 0.012, -0.69, g);
+      pieza(B(0.03, 0.02, 0.34), mNegro, 0, 0.062, 0.0, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, 0.15, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, -0.15, g);
+      pieza(B(0.034, 0.19, 0.075), mNegro2, 0, -0.13, 0.0, g, -0.14); pieza(B(0.036, 0.1, 0.05), mNegro, 0, -0.085, 0.2, g, 0.3);
+      pieza(B(0.042, 0.1, 0.28), mNegro, 0, -0.012, 0.43, g); pieza(B(0.046, 0.115, 0.02), mNegro2, 0, -0.015, 0.575, g);
+      for (let i = 0; i < 5; i++) pieza(B(0.055, 0.012, 0.018), mNegro2, 0, 0.012, -0.24 - i * 0.045, g); pieza(Cy(0.016, 0.09, 10), mNegro2, 0, 0.085, 0.0, g); pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
+      muzz = -0.72; izq = -0.34;
     } else if (id === 'fao') {
       pieza(Cy(0.018, 0.7, 10), mMetal, 0, 0.03, -0.6, g);
       pieza(Cy(0.03, 0.3, 12), mMetal2, 0, 0.03, -0.1, g);
@@ -257,8 +266,8 @@
 
   function equiparArmas() {
     modelos.forEach(m => vm.remove(m.g));
-    const E = Progreso.P.equipo, ids = [E.p].concat(E.s && E.s !== E.p ? [E.s] : []);
-    ARMAS = ids.map(id => { const a = Object.assign({ id }, Progreso.armaStats(id)); a.res = Math.round(a.res * (AJ.dif >= 1.5 ? 0.6 : 1)); a.res0 = a.res; a.mun = a.carg; return a; });
+    const hoy = !!(G && G.m.moderno), E = Progreso.P.equipo, ids = hoy ? ['g36'] : [E.p].concat(E.s && E.s !== E.p ? [E.s] : []);
+    ARMAS = ids.map(id => { const a = Object.assign({ id }, hoy ? { nom: 'Fusil de asalto 5,56', tipo: 'z45', carg: 30, res: 240, cad: 0.1, dmg: 46, disp: 0.03, dispM: 0.008, rec: 2.1, auto: true, retro: 0.013 } : Progreso.armaStats(id)); a.res = Math.round(a.res * (AJ.dif >= 1.5 ? 0.6 : 1)); a.res0 = a.res; a.mun = a.carg; return a; });
     modelos = ids.map(id => { const m = modeloArma(id); m.g.visible = false; vm.add(m.g); return m; });
     construyeBrazos(modelos[0].izq, E.tat);
   }
@@ -392,6 +401,7 @@
   function crearSoldado(team, x, z, k, extra) {
     const m = World.soldado(team, k, extra && extra.av);
     const s = Object.assign({ team, ...m, pos: new V3(x, H(x, z), z), yaw: 0, vida: team === 'L' ? 100 : 60, muerto: false, agach: false, estado: 'idle', t: rnd(0, 2), tirT: rnd(1, 3), visT: rnd(0, 0.8), obj: null, alerta: false, anim: Math.random() * 6, mueve: false, dest: null, cad: rnd(2.6, 4.2), muertoT: 0, rafaga: 0, apunta: 0, ciclo: Math.random() * 4, polvoT: 0 }, extra || {});
+    if (G.m.moderno && !s.civil) s.tipoArma = 'fao';
     scene.add(m.g); G.sold.push(s); return s;
   }
   function panDe(p) { const rel = Math.atan2(-(p.x - P.pos.x), -(p.z - P.pos.z)) - P.yaw; return clamp(-Math.sin(rel), -1, 1); }
@@ -588,7 +598,7 @@
     G.cuchT = (Progreso.P.extras || {}).cuchillo ? 0.55 : 0.9; G.estocada = 0.28; Snd.silbido(0);
     const s = enemigoAMano();
     if (!s) { // sin munición: carga a la bayoneta contra el que esté a pocos pasos
-      const o = sinMunicion() && enemigoAMano(9); if (!o) return;
+      const o = !G.m.centinela && sinMunicion() && enemigoAMano(9); if (!o) return;
       _o.set(P.pos.x, P.pos.y + 1.2, P.pos.z); _d.set(o.pos.x - P.pos.x, o.pos.y - P.pos.y, o.pos.z - P.pos.z); const d = _d.length(); _d.normalize();
       if (World.obstaculo(_o, _d, d) < d - 0.5) return;
       G.embiste = { s: o, t: 1.1 }; G.cuchT = 1.2; aviso('¡A la bayoneta!', 1.2); if (Math.random() < 0.6) voz('a_mi', null, 1); return;
@@ -1145,7 +1155,8 @@
       G_casas = null; G.holdT = f.t; G.oleada = 3; G.ola = 0;
       const ax = f.x - 1.6, az = f.z - 3.7, r = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
       r.position.set(ax, H(ax, az) + 0.07, az); r.renderOrder = 7; scene.add(r); G.anillo = r;
-      aviso(f.nom + ': ponte tras los sacos, en la marca amarilla, y agáchate', 4);
+      if (f.centinela) { G.anillo.visible = false; aviso('Gírate con el teléfono: te atacan por todas partes. Las flechas rojas dicen por dónde', 5); }
+      else aviso(f.nom + ': ponte tras los sacos, en la marca amarilla, y agáchate', 4);
     }
     else if (f.tipo === 'nido') {
       G.nido = { calor: 0, mun: 100, cintas: 9, rec: 0, bloqueo: false, n: 0 }; G.holdT = f.t; G.oleada = 4; G.muro = 100; P.yaw = 0; P.pitch = -0.08;
@@ -1172,18 +1183,25 @@
     const viv = enemigosVivos().length; G.oleada -= dt;
     if (G.oleada <= 0 && (viv <= 2 || G.oleada < -25)) {
       const o = ++G.ola; G.oleada = 5;
-      for (let k = 0; k < Math.min(14, 2 + o); k++) {
+      if (f.centinela) { // vienen de todas partes, por sectores que van cambiando
+        const base = rnd(0, 6.28), sect = Math.min(4, 1 + Math.floor(o / 2));
+        for (let k = 0; k < Math.min(12, 2 + o); k++) {
+          const a = base + (k % sect) * 6.28 / sect + rnd(-0.35, 0.35), d = rnd(70, 100), dd = rnd(17, 30);
+          const s = crearSoldado('E', clamp(f.x + Math.sin(a) * d, -142, 142), clamp(f.z + Math.cos(a) * d, -245, 250), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + Math.sin(a + rnd(-0.3, 0.3)) * dd, z: f.z + Math.cos(a + rnd(-0.3, 0.3)) * dd }, vel: rnd(2.8, 4), t: rnd(2, 5) });
+          s.yaw = a;
+        }
+      } else for (let k = 0; k < Math.min(14, 2 + o); k++) {
         const x = f.x + rnd(-60, 60), z = f.z - rnd(85, 125);
         const s = crearSoldado('E', x, z, k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + rnd(-25, 25), z: f.z - rnd(16, 32) }, vel: rnd(2.6, 3.8), t: rnd(2, 5) });
         s.yaw = 0; if (o >= 4 && Math.random() < 0.2) s.tipoArma = 'fao';
       }
-      if (o % 3 === 0) for (let k = 0; k < 2 + Math.floor(o / 3); k++) { const a = rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
-      if (o % 4 === 0) for (let k = 0; k < 2; k++) { const s = crearSoldado('E', clamp(f.x + (k ? 40 : -40) + rnd(-15, 15), -140, 140), f.z - rnd(105, 130), k + G.sold.length, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: false, tirador: true, t: rnd(0.5, 3), cad: 3.4, spotYaw: 0 }); s.yaw = Math.PI; }
+      if (o % 3 === 0) for (let k = 0; k < 2 + Math.floor(o / 3); k++) { const a = f.centinela ? rnd(0, 6.28) : rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
+      if (o % 4 === 0) for (let k = 0; k < 2; k++) { const s = crearSoldado('E', clamp(f.x + (k ? 40 : -40) + rnd(-15, 15), -140, 140), f.z - rnd(105, 130) * (f.centinela && k ? -1 : 1), k + G.sold.length, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: false, tirador: true, t: rnd(0.5, 3), cad: 3.4, spotYaw: 0 }); s.yaw = Math.PI; }
       if (o > 1 && (o - 1) % 3 === 0) { darMunicion(0.5); P.curas++; P.granadas++; setTimeout(() => G && aviso('Llegan munición, una venda y una granada', 3), 1500); }
       cartel('OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
     }
     if (G.ola >= 5 && !P.muerto) { G.morteroT -= dt; if (G.morteroT <= 0) { G.morteroT = rnd(14, 22) / AJ.dif; morterazo(); } }
-    G.obj2 = 'Oleada ' + G.ola + ' · récord ' + (Progreso.P.ultima || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
+    G.obj2 = 'Oleada ' + G.ola + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
   }
   function actualizaFase(dt) {
     const f = G.fase; if (!f) return;
@@ -1402,6 +1420,7 @@
     return { dia, idx, mod, hecha, diaR, texto: MISIONES[idx].tit + ', ' + mod.t, premio: '₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro };
   }
   window.IfniDiaria = { info: diaria, jugar() { G_diaria = diaria(); abrirParte(G_diaria.idx); } };
+  window.Ifni2027 = { jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === 'ifni2027')); } };
   window.IfniUltima = { abierta: () => misionAbierta('ultima'), jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.infinito)); } };
   window.IfniDif = { get: () => ayuda ? ayuda.dif : AJ.dif, set(v) { ayuda = null; AJ.dif = v; guardarAJ(); } };
   // campaña: varias misiones seguidas como etapas; entre una y otra se conservan salud, vendas y granadas
@@ -1452,7 +1471,7 @@
     if (document.pointerLockElement) document.exitPointerLock();
     const m = G.m, inf = !!m.infinito, res = resultado(ok || inf), PP = Progreso.P;
     let extra = '';
-    if (inf) { const o = G.ola || 0, rec = o > (PP.ultima || 0); if (rec) PP.ultima = o; Progreso.guardar(); extra = '<p><b>' + (rec && o ? '¡Nuevo récord! ' : '') + 'Has aguantado ' + o + ' oleadas.</b> Tu récord: ' + (PP.ultima || 0) + '.</p>'; }
+    if (inf) { const o = G.ola || 0, kr = m.rec || 'ultima', rec = o > (PP[kr] || 0); if (rec) PP[kr] = o; Progreso.guardar(); extra = '<p><b>' + (rec && o ? '¡Nuevo récord! ' : '') + 'Has aguantado ' + o + ' oleadas.</b> Tu récord: ' + (PP[kr] || 0) + '.</p>'; }
     else if (ok) {
       extra = cierreComun(m, datosR()).html;
       if (G.diaria) { const D = PP.diaria || {}; if (!(D.dia === G.diaria.dia && D.hecha)) { const R = PP.racha || { n: 0, dia: '' }; R.n = R.dia === fechaDia(-1) ? R.n + 1 : 1; R.dia = G.diaria.dia; PP.racha = R; const pr = Progreso.PREMIOS_RACHA[(R.n - 1) % 7]; PP.diaria = { dia: G.diaria.dia, hecha: true }; PP.pts += pr.pts; PP.oro += pr.oro; extra += '<p><b>Orden del día cumplida</b> (día ' + ((R.n - 1) % 7 + 1) + ' de 7 de tu racha): +₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro + '</p>'; } }
@@ -1813,6 +1832,7 @@
     if (P.muerto) { P.pitch = Math.max(P.pitch - dt * 0.6, -0.5); return; }
     let mx = mov.x, my = mov.y;
     if (teclas.KeyW) my -= 1; if (teclas.KeyS) my += 1; if (teclas.KeyA) mx -= 1; if (teclas.KeyD) mx += 1;
+    if (G.m.centinela) mx = my = 0; // el centinela no abandona el puesto
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     if (P.aliento == null) P.aliento = 1;
     if (teclas.ShiftLeft && !P.shf) { P.corre = !P.corre; if (P.corre) { P.agach = false; P.mira = false; } } P.shf = !!teclas.ShiftLeft;
@@ -1823,7 +1843,7 @@
     World.colisiona(P.pos, 0.4);
     P.pos.x = clamp(P.pos.x, -150, 150); P.pos.z = clamp(P.pos.z, -255, 262); P.pos.y = H(P.pos.x, P.pos.z);
     P.mov = Math.min(1, ml); if (P.mov > 0.1) P.bob += dt * vel * 2.2;
-    G.quietoT = P.mov > 0.3 ? Math.max(0, (G.quietoT || 0) - dt * 4) : (G.quietoT || 0) + dt; // el que no se mueve de su parapeto acaba recibiendo una granada
+    G.quietoT = G.m.centinela ? 0 : P.mov > 0.3 ? Math.max(0, (G.quietoT || 0) - dt * 4) : (G.quietoT || 0) + dt; // el que no se mueve de su parapeto acaba recibiendo una granada
   }
   function recargaNido() {
     const N = G.nido; if (N.rec > 0 || N.mun >= 100) return;
@@ -2022,6 +2042,9 @@
 
   function actualizaHUD(dt) {
     actualizaMarcas();
+    { const cen = !!G.m.centinela; let ni = 0, nd = 0, cerca = 99;
+      if (cen) for (const e of G.sold) { if (e.team !== 'E' || e.muerto) continue; let r = Math.atan2(-(e.pos.x - P.pos.x), -(e.pos.z - P.pos.z)) - P.yaw; while (r > Math.PI) r -= 6.283; while (r < -Math.PI) r += 6.283; if (Math.abs(r) < 0.75) continue; if (r > 0) ni++; else nd++; cerca = Math.min(cerca, dist2D(e.pos, P.pos)); }
+      const I = $('cenI'), D = $('cenD'); I.hidden = !ni; D.hidden = !nd; if (ni) I.textContent = '◀ ' + ni; if (nd) D.textContent = nd + ' ▶'; I.classList.toggle('cerca', cerca < 25); D.classList.toggle('cerca', cerca < 25); }
     const a = ARMAS[P.arma];
     $('tVida').textContent = Math.ceil(P.vida); $('vida').firstElementChild.style.width = P.vida + '%';
     $('tCuras').textContent = P.curas; $('tBajas').textContent = G.bajas;
@@ -2086,7 +2109,7 @@
     G_camp = null; Snd.narrar(null);
     Snd.init(); misionIdx = i; const m = MISIONES[i];
     $('pDato').textContent = m.dato; $('pTit').textContent = m.tit;
-    $('pTxt').innerHTML = m.parte.map(p => '<p>' + p + '</p>').join('') + (G_diaria && G_diaria.idx === i ? '<p><b>Orden del día:</b> cúmplela ' + G_diaria.mod.t + '. Premio: ' + G_diaria.premio + '.</p>' : '') + (m.infinito ? '<p class="nota"><b>Tu récord:</b> ' + (Progreso.P.ultima || 0) + ' oleadas</p>' : '<p class="nota"><b>Méritos (₧ 100 cada uno):</b> ' + meritos(m).map(x => x.t).join(' · ') + ((Progreso.P.mejorVet || {})[m.id] ? ' · <b>Tu mejor marca en Veterano:</b> ' + Progreso.P.mejorVet[m.id].toLocaleString('es-ES') : '') + '</p>');
+    $('pTxt').innerHTML = m.parte.map(p => '<p>' + p + '</p>').join('') + (G_diaria && G_diaria.idx === i ? '<p><b>Orden del día:</b> cúmplela ' + G_diaria.mod.t + '. Premio: ' + G_diaria.premio + '.</p>' : '') + (m.infinito ? '<p class="nota"><b>Tu récord:</b> ' + (Progreso.P[m.rec || 'ultima'] || 0) + ' oleadas</p>' : '<p class="nota"><b>Méritos (₧ 100 cada uno):</b> ' + meritos(m).map(x => x.t).join(' · ') + ((Progreso.P.mejorVet || {})[m.id] ? ' · <b>Tu mejor marca en Veterano:</b> ' + Progreso.P.mejorVet[m.id].toLocaleString('es-ES') : '') + '</p>');
     $('menu').hidden = true; $('parte').hidden = false; Snd.musica(true);
   }
   function alMenu() {

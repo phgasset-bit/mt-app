@@ -357,8 +357,9 @@ const World = (() => {
   // ---------- construcción del escenario ----------
   let refs = {};
   const piedras = [], sacosL = [];
+  let HOY = false;
   function build(m, scn) {
-    M = m; seed = m.seed; edificios.length = 0; grupoEd = null; grid.clear(); blockers.length = 0; circulos.length = 0; piedras.length = 0; sacosL.length = 0;
+    M = m; HOY = !!m.moderno; seed = m.seed; edificios.length = 0; grupoEd = null; grid.clear(); blockers.length = 0; circulos.length = 0; piedras.length = 0; sacosL.length = 0;
     const T = tex(), R = rng(seed), noche = !!m.noche, des = !!m.desierto;
     const siroco = m.clima === 'siroco', tarde = m.clima === 'atardecer';
     const skyCol = noche ? 0x111a2c : siroco ? 0xd6b488 : tarde ? 0xf0b888 : des ? 0xe2d3b6 : 0xd3d6cc;
@@ -822,13 +823,29 @@ const World = (() => {
   // soldado con el modelo esculpido y esqueleto (si está cargado); si no, el modelo sencillo
   function soldado(team, k, av) {
     if (typeof Humanos !== 'undefined' && Humanos.listo) {
-      const h = team === 'L' ? (av ? Humanos.legionarioDe(av) : Humanos.legionario(k)) : Humanos.enemigo(k), B = h.B, g = h.g; g.rotation.order = 'YXZ';
+      const h = HOY ? (team === 'L' ? Humanos.legionarioHoy(k) : Humanos.combatienteHoy(k)) : team === 'L' ? (av ? Humanos.legionarioDe(av) : Humanos.legionario(k)) : Humanos.enemigo(k), B = h.B, g = h.g; g.rotation.order = 'YXZ';
       const arma = new C.Group(); g.add(arma);
       const madera = mat(0x6a4426), hierro = mat(0x2a2a2a, 'phong', { shininess: 40 }), Gm = geo();
       const pz = (m, x, y, z, sx, sy, sz) => { const o = new C.Mesh(Gm.caja, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; arma.add(o); };
-      pz(madera, 0, 0, 0.02, 0.045, 0.06, 0.66); pz(madera, 0, -0.035, 0.4, 0.045, 0.1, 0.2); pz(madera, 0, -0.05, 0.52, 0.048, 0.125, 0.1);
       const cil = (m, r, l, y, z) => { const o = new C.Mesh(Gm.canon || (Gm.canon = new C.CylinderGeometry(1, 1, 1, 7).rotateX(Math.PI / 2)), m); o.position.set(0, y, z); o.scale.set(r, r, l); o.castShadow = true; arma.add(o); };
-      cil(hierro, 0.012, 0.62, 0.03, -0.46); cil(hierro, 0.02, 0.2, 0.035, 0.1); if (team === 'L') pz(mat(0xaab0b4, 'phong', { shininess: 110 }), 0, 0.012, -0.9, 0.005, 0.026, 0.25); pz(hierro, 0.035, 0.04, 0.12, 0.05, 0.012, 0.012); pz(hierro, 0, 0.05, -0.74, 0.006, 0.025, 0.012); pz(hierro, 0, -0.045, 0.12, 0.012, 0.05, 0.1);
+      if (HOY && team === 'L') { // fusil de asalto actual: polímero negro, asa con visor y cargador
+        const neg = mat(0x1c1d1e, 'phong', { shininess: 20 });
+        pz(neg, 0, 0, 0.1, 0.05, 0.085, 0.5); pz(neg, 0, 0, -0.26, 0.052, 0.062, 0.28); pz(neg, 0, -0.01, 0.5, 0.042, 0.1, 0.26); pz(neg, 0, 0.072, 0.08, 0.03, 0.036, 0.3);
+        pz(mat(0x2c2e2c), 0, -0.115, 0.1, 0.034, 0.17, 0.07); pz(neg, 0, -0.085, 0.3, 0.035, 0.1, 0.045); cil(hierro, 0.011, 0.24, 0.01, -0.5);
+      } else if (HOY) { // fusil de asalto con guardamanos y culata de madera y cargador curvo
+        pz(hierro, 0, 0, 0.12, 0.045, 0.07, 0.42); pz(madera, 0, -0.005, -0.2, 0.048, 0.06, 0.24); pz(madera, 0, -0.03, 0.5, 0.04, 0.1, 0.28); pz(madera, 0, -0.085, 0.3, 0.034, 0.1, 0.045);
+        pz(hierro, 0, -0.09, 0.07, 0.03, 0.1, 0.06); pz(hierro, 0, -0.165, 0.035, 0.03, 0.09, 0.055); cil(hierro, 0.011, 0.32, 0.015, -0.46); cil(hierro, 0.012, 0.22, 0.042, -0.22);
+      } else {
+        pz(madera, 0, 0, 0.02, 0.045, 0.06, 0.66); pz(madera, 0, -0.035, 0.4, 0.045, 0.1, 0.2); pz(madera, 0, -0.05, 0.52, 0.048, 0.125, 0.1);
+        cil(hierro, 0.012, 0.62, 0.03, -0.46); cil(hierro, 0.02, 0.2, 0.035, 0.1); if (team === 'L') pz(mat(0xaab0b4, 'phong', { shininess: 110 }), 0, 0.012, -0.9, 0.005, 0.026, 0.25); pz(hierro, 0.035, 0.04, 0.12, 0.05, 0.012, 0.012); pz(hierro, 0, 0.05, -0.74, 0.006, 0.025, 0.012); pz(hierro, 0, -0.045, 0.12, 0.012, 0.05, 0.1);
+      }
+      if (HOY) { // chaleco con portacargadores (el legionario) o pechera (el combatiente), sujeto al pecho
+        const L = team === 'L', tela = mat(L ? 0x6a6446 : [0x2c2e2a, 0x4a4234, 0x3a3f30][k % 3]), ch = new C.Group(); ch.position.set(0, 0.06, 0); B.pecho.add(ch);
+        const pc = (gm, m, x, y, z, sx, sy, sz) => { const o = new C.Mesh(gm, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; ch.add(o); };
+        const gc = Gm.chaleco || (Gm.chaleco = new C.CylinderGeometry(1, 0.9, 1, 12));
+        if (L || k % 2) { pc(gc, tela, 0, -0.06, -0.005, 0.2, L ? 0.36 : 0.26, 0.145); for (let i = -1; i <= 1; i++) pc(Gm.caja, mat(L ? 0x5a553c : 0x2a2a26), i * 0.085, -0.13, -0.15, 0.07, 0.13, 0.05); }
+        if (L) { pc(Gm.caja, tela, 0, 0.09, -0.11, 0.2, 0.06, 0.04); pc(Gm.caja, mat(0x3a3a34), 0.13, -0.02, -0.13, 0.05, 0.08, 0.04); }
+      }
       return { g, cadera: B.cadera, torso: B.columna, cabeza: B.cabeza, legL: B.musloI, legR: B.musloD, rodL: B.piernaI, rodR: B.piernaD, armL: B.brazoI, armR: B.brazoD, codoL: B.antebrazoI, codoR: B.antebrazoD, arma, humano: true };
     }
     const Gm = geo(), g = new C.Group(); g.rotation.order = 'YXZ';

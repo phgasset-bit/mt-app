@@ -232,12 +232,12 @@ const MISIONES = [
   {
     id: 'ifni2027', extra: true, infinito: true, centinela: true, moderno: true, rec: 'c2027', estrellas: [], tit: 'IFNI 2027', dato: 'Ficción · un puesto avanzado, año 2027',
     parte: ['Defiendes un puesto avanzado y te atacan por los cuatro costados. Gírate tú con el teléfono para mirar (o arrastra con el pulgar), encara al enemigo y dispara. Puedes moverte por el puesto con el joystick, pero no te alejes de los sacos.',
-      'Las flechas rojas de los lados te dicen por dónde vienen. Tienes fusil y ametralladora ligera (botón ARMA), y puedes pedir MORTERO y apoyo AÉREO sobre el grupo enemigo más numeroso. Cada pocas oleadas llegan refuerzos, munición y más apoyos.',
+      'Las flechas rojas de los lados te dicen por dónde vienen. Tienes fusil y ametralladora ligera (botón ARMA), y puedes pedir MORTERO y apoyo AÉREO sobre el grupo enemigo más numeroso. Son ocho oleadas: si rechazas la octava, has ganado. Entre oleada y oleada hay un respiro, y llegan refuerzos, munición y más apoyos.',
       'Juega de pie o en una silla giratoria y mira antes a tu alrededor: necesitas sitio para girar.'],
     historia: 'Escenario de ficción, sin base real.',
-    amp: 4, seed: 21.7, inicio: [0, 0], aliados: 6, clima: 'atardecer',
+    amp: 4, seed: 21.7, inicio: [0, 0], aliados: 10, clima: 'atardecer',
     bumps: [[0, 0, 40, 7], [-90, 120, 50, 6], [100, -130, 55, 7]],
-    fases: [{ tipo: 'hold', infinito: true, centinela: true, x: 0, z: 0, t: 99999, cada: 12, n: 3, nom: 'Defiende el puesto' }]
+    fases: [{ tipo: 'hold', infinito: true, centinela: true, x: 0, z: 0, t: 99999, cada: 12, n: 3, olas: 8, nom: 'Defiende el puesto' }]
   }
 ];
 

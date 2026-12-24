@@ -402,7 +402,7 @@
   function crearSoldado(team, x, z, k, extra) {
     const m = World.soldado(team, k, extra && extra.av);
     const s = Object.assign({ team, ...m, pos: new V3(x, H(x, z), z), yaw: 0, vida: team === 'L' ? 100 : 60, muerto: false, agach: false, estado: 'idle', t: rnd(0, 2), tirT: rnd(1, 3), visT: rnd(0, 0.8), obj: null, alerta: false, anim: Math.random() * 6, mueve: false, dest: null, cad: rnd(2.6, 4.2), muertoT: 0, rafaga: 0, apunta: 0, ciclo: Math.random() * 4, polvoT: 0 }, extra || {});
-    if (G.m.moderno && !s.civil) { s.tipoArma = 'fao'; if (team === 'L' && k % 3 === 0) s.mg = true; }
+    if (G.m.moderno && !s.civil) { s.tipoArma = 'fao'; if (team === 'L' && k % 2 === 0) s.mg = true; }
     scene.add(m.g); G.sold.push(s); return s;
   }
   function panDe(p) { const rel = Math.atan2(-(p.x - P.pos.x), -(p.z - P.pos.z)) - P.yaw; return clamp(-Math.sin(rel), -1, 1); }
@@ -936,7 +936,7 @@
   }
 
   // ---------- IA de la escuadra: avance por saltos de cobertura ----------
-  const huecos = [[-3, 3], [3, 3.5], [-6, 6], [6, 6.5], [-1.5, 8.5], [9, 9], [-9, 9.5], [1.5, 11]];
+  const huecos = [[-3, 3], [3, 3.5], [-6, 6], [6, 6.5], [-1.5, 8.5], [9, 9], [-9, 9.5], [1.5, 11], [-5, -4], [5, -4.5], [-9, -1], [9, -1.5]];
   function puntoCobertura(x, z, ex, ez) {
     const c = World.coberturaCerca(x, z, 6);
     if (!c) return { x, z };
@@ -1076,7 +1076,7 @@
     Snd.narrar(null);
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
-    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = 0.55; }
+    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = 0.4; }
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
       const c = m.jeep ? World.jeep() : World.carro(); scene.add(c.g);
@@ -1205,12 +1205,17 @@
     aviso(G.mortero ? '¡Mortero! ¡Muévete! Sus sirvientes están marcados' : '¡Mortero! ¡Muévete!', 2.4);
   }
   function oleadaSinFin(f, dt, dObj) { // «Última posición»: oleadas cada vez más grandes hasta que caigas
-    const viv = enemigosVivos().length; G.oleada -= dt;
-    if (G.oleada <= 0 && (viv <= 2 || G.oleada < -25)) {
-      const o = ++G.ola; G.oleada = 5;
+    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = viv === 0 || (viv <= 1 && G.olaDur > 120); // un rezagado perdido no bloquea la partida
+    if (tope && G.ola >= tope) { // misión con final: rechazada la última oleada, has ganado
+      if (limpio && !G.fin && !P.muerto) { G.ganada = true; cartel('¡PUESTO DEFENDIDO!'); victoria(); }
+      G.obj2 = viv ? 'Última oleada · quedan ' + viv : 'Puesto defendido'; return;
+    }
+    if (f.centinela && !limpio && G.oleada < 9) G.oleada = Math.max(G.oleada, 9); // respiro: la siguiente no sale hasta 9 s después de caer el último
+    if (G.oleada <= 0 && (f.centinela ? limpio : viv <= 2 || G.oleada < -25)) {
+      const o = ++G.ola; G.oleada = 5; G.olaDur = 0;
       if (f.centinela) { // vienen de todas partes, por sectores que van cambiando
         const base = rnd(0, 6.28), sect = Math.min(4, 1 + Math.floor(o / 2));
-        for (let k = 0; k < Math.min(10, 2 + Math.round(o * 0.7)); k++) {
+        for (let k = 0; k < Math.min(8, 3 + Math.round(o * 0.6)); k++) {
           const a = base + (k % sect) * 6.28 / sect + rnd(-0.35, 0.35), d = rnd(70, 100), dd = rnd(17, 30);
           const s = crearSoldado('E', clamp(f.x + Math.sin(a) * d, -142, 142), clamp(f.z + Math.cos(a) * d, -245, 250), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + Math.sin(a + rnd(-0.3, 0.3)) * dd, z: f.z + Math.cos(a + rnd(-0.3, 0.3)) * dd }, vel: rnd(2.8, 4), t: rnd(2, 5) });
           s.yaw = a;
@@ -1220,19 +1225,21 @@
         const s = crearSoldado('E', x, z, k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + rnd(-25, 25), z: f.z - rnd(16, 32) }, vel: rnd(2.6, 3.8), t: rnd(2, 5) });
         s.yaw = 0; if (o >= 4 && Math.random() < 0.2) s.tipoArma = 'fao';
       }
-      if (o % 3 === 0) for (let k = 0; k < 2 + Math.floor(o / 3); k++) { const a = f.centinela ? rnd(0, 6.28) : rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
-      if (o % 4 === 0) for (let k = 0; k < 2; k++) { const s = crearSoldado('E', clamp(f.x + (k ? 40 : -40) + rnd(-15, 15), -140, 140), f.z - rnd(105, 130) * (f.centinela && k ? -1 : 1), k + G.sold.length, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: false, tirador: true, t: rnd(0.5, 3), cad: 3.4, spotYaw: 0 }); s.yaw = Math.PI; }
+      if (o % 3 === 0) for (let k = 0; k < (f.centinela ? 2 : 2 + Math.floor(o / 3)); k++) { const a = f.centinela ? rnd(0, 6.28) : rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
+      if (o % 4 === 0 && !f.centinela) for (let k = 0; k < 2; k++) { const s = crearSoldado('E', clamp(f.x + (k ? 40 : -40) + rnd(-15, 15), -140, 140), f.z - rnd(105, 130) * (f.centinela && k ? -1 : 1), k + G.sold.length, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: false, tirador: true, t: rnd(0.5, 3), cad: 3.4, spotYaw: 0 }); s.yaw = Math.PI; }
       if (f.centinela && o > 1) {
         if (o % 2 === 0) G.mort = Math.min(4, (G.mort || 0) + 1);
-        if (o % 3 === 0) { P.avion = Math.min(3, P.avion + 1); let viv = G.sold.filter(s => s.team === 'L' && !s.muerto).length, n = 0;
-          while (viv + n < 7 && n < 2) { const k = G.sold.length; crearSoldado('L', f.x + rnd(-5, 5), f.z + rnd(-5, 5), k, { hueco: k % 8, cad: rnd(2, 3), nombre: NOMBRES[k % NOMBRES.length] }); n++; }
+        if (o % 3 === 0) P.avion = Math.min(3, P.avion + 1);
+        { let viv = G.sold.filter(s => s.team === 'L' && !s.muerto).length, n = 0;
+          while (viv + n < 10 && n < 3) { const k = G.sold.length; crearSoldado('L', f.x + rnd(-5, 5), f.z + rnd(-5, 5), k, { hueco: k % 8, cad: rnd(2, 3), nombre: NOMBRES[k % NOMBRES.length] }); n++; }
           if (n) setTimeout(() => G && aviso(n > 1 ? 'Llegan ' + n + ' legionarios de refuerzo' : 'Llega un legionario de refuerzo', 3), 3000); }
       }
+      if (f.centinela && o > 1) { darMunicion(0.5); P.vida = Math.min(100, P.vida + 25); }
       if (o > 1 && (o - 1) % 3 === 0) { darMunicion(0.5); P.curas++; P.granadas++; setTimeout(() => G && aviso('Llegan munición, una venda y una granada', 3), 1500); }
-      cartel('OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
+      cartel(tope ? (o === tope ? 'ÚLTIMA OLEADA' : 'OLEADA ' + o + ' DE ' + tope) : 'OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
     }
-    if (G.ola >= (f.centinela ? 9 : 5) && !P.muerto) { G.morteroT -= dt; if (G.morteroT <= 0) { G.morteroT = rnd(14, 22) / AJ.dif; morterazo(); } }
-    G.obj2 = 'Oleada ' + G.ola + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
+    if (G.ola >= 5 && !f.centinela && !P.muerto) { G.morteroT -= dt; if (G.morteroT <= 0) { G.morteroT = rnd(14, 22) / AJ.dif; morterazo(); } }
+    G.obj2 = 'Oleada ' + G.ola + (tope ? ' de ' + tope : '') + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
   }
   function actualizaFase(dt) {
     const f = G.fase; if (!f) return;
@@ -1502,7 +1509,7 @@
     if (document.pointerLockElement) document.exitPointerLock();
     const m = G.m, inf = !!m.infinito, res = resultado(ok || inf), PP = Progreso.P;
     let extra = '';
-    if (inf) { const o = G.ola || 0, kr = m.rec || 'ultima', rec = o > (PP[kr] || 0); if (rec) PP[kr] = o; Progreso.guardar(); extra = '<p><b>' + (rec && o ? '¡Nuevo récord! ' : '') + 'Has aguantado ' + o + ' oleadas.</b> Tu récord: ' + (PP[kr] || 0) + '.</p>'; }
+    if (inf) { const o = G.ola || 0, kr = m.rec || 'ultima', rec = o > (PP[kr] || 0); if (rec) PP[kr] = o; Progreso.guardar(); extra = G.ganada ? '<p><b>¡Puesto defendido!</b> Has rechazado las ' + o + ' oleadas.</p>' : '<p><b>' + (rec && o ? '¡Nuevo récord! ' : '') + 'Has aguantado ' + o + ' oleadas' + (m.fases[0].olas ? ' de ' + m.fases[0].olas : '') + '.</b> Tu récord: ' + (PP[kr] || 0) + '.</p>'; }
     else if (ok) {
       extra = cierreComun(m, datosR()).html;
       if (G.diaria) { const D = PP.diaria || {}; if (!(D.dia === G.diaria.dia && D.hecha)) { const R = PP.racha || { n: 0, dia: '' }; R.n = R.dia === fechaDia(-1) ? R.n + 1 : 1; R.dia = G.diaria.dia; PP.racha = R; const pr = Progreso.PREMIOS_RACHA[(R.n - 1) % 7]; PP.diaria = { dia: G.diaria.dia, hecha: true }; PP.pts += pr.pts; PP.oro += pr.oro; extra += '<p><b>Orden del día cumplida</b> (día ' + ((R.n - 1) % 7 + 1) + ' de 7 de tu racha): +₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro + '</p>'; } }
@@ -1519,8 +1526,8 @@
     const enCampana = !!G_camp; if (ok) G_camp = null;
     await Progreso.Anuncios.intersticial();
     $('fDato').textContent = m.dato;
-    $('fTit').textContent = inf ? 'Última posición: ' + (G.ola || 0) + ' oleadas' : ok ? (G.rescatado ? 'Misión a medias: ' : 'Misión cumplida: ') + m.tit : 'Has caído en combate';
-    $('fTxt').innerHTML = '<p>' + (inf ? 'Caíste en tu puesto.' : ok ? m.historia : 'La misión ha fracasado. Vuelve a intentarlo: repites la etapa con la salud completa.') + '</p>' + extra;
+    $('fTit').textContent = inf ? (G.ganada ? m.tit + ': puesto defendido' : (m.moderno ? m.tit : 'Última posición') + ': ' + (G.ola || 0) + ' oleadas') : ok ? (G.rescatado ? 'Misión a medias: ' : 'Misión cumplida: ') + m.tit : 'Has caído en combate';
+    $('fTxt').innerHTML = '<p>' + (inf && G.ganada ? 'El puesto sigue en pie: el enemigo se retira.' : inf ? 'Caíste en tu puesto.' : ok ? m.historia : 'La misión ha fracasado. Vuelve a intentarlo: repites la etapa con la salud completa.') + '</p>' + extra;
     UI.fin(res, ok || inf);
     $('bSig').hidden = !ok || enCampana || inf || misionIdx >= MISIONES.length - 1 || !!MISIONES[misionIdx + 1].extra;
     const pideAyuda = !ok && !inf && caidas[m.id] >= 2 && AJ.dif > 0.6 && !ayuda; $('bAyuda').hidden = !pideAyuda;

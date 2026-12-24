@@ -9,7 +9,7 @@
 
   Humanos.cargar();
   // ---------- ajustes ----------
-  const AJ = { sens: 1, vol: 0.9, auto: true, zurdo: false, dif: 1, calidad: 'alta', calAuto: true, invVuelo: false };
+  const AJ = { sens: 1, vol: 0.9, auto: true, zurdo: false, dif: 1, calidad: 'alta', calAuto: true, invVuelo: false, giro: 'mira', giroSens: 1, volante: true, gesto: true };
   try { Object.assign(AJ, JSON.parse(localStorage.getItem('ifni_aj') || '{}')); } catch (e) {}
   let ayuda = null; const caidas = {}; // ayuda: etapa que se juega en Recluta tras caer dos veces
   const guardarAJ = () => { try { localStorage.setItem('ifni_aj', JSON.stringify(Object.assign({}, AJ, ayuda ? { dif: ayuda.dif } : {}))); } catch (e) {} };
@@ -31,6 +31,37 @@
     $('gira').hidden = !(h > w && tactil);
   }
   addEventListener('resize', redim);
+  // ---------- movimiento del teléfono: giroscopio para apuntar, inclinación para conducir y asomarse, gesto de estocada ----------
+  const MOV = { gy: 0, gp: 0, inc: 0, giro: false, grav: false, t: 0, emp: 0 };
+  function angPant() { const o = screen.orientation; return (o && typeof o.angle === 'number' ? o.angle : +window.orientation || 0) * Math.PI / 180; }
+  function alMover(e) {
+    const ahora = performance.now(), dt = Math.min(0.05, MOV.t ? (ahora - MOV.t) / 1000 : 0.016); MOV.t = ahora;
+    const th = angPant(), sn = Math.sin(th), cs = Math.cos(th), r = e.rotationRate, g = e.accelerationIncludingGravity, a = e.acceleration;
+    if (r && r.alpha != null && r.beta != null) { // giro en torno a la vertical y a la horizontal de la pantalla, esté como esté girado el teléfono
+      MOV.giro = true; const k = dt * Math.PI / 180, wy = r.alpha * sn + r.beta * cs, wp = r.alpha * cs - r.beta * sn;
+      if (Math.abs(wy) > 0.5) MOV.gy += wy * k; if (Math.abs(wp) > 0.5) MOV.gp += wp * k;
+    }
+    if (g && g.x != null && g.y != null) { // cuánto se ladea, como un volante
+      MOV.grav = true; const der = g.x * cs - g.y * sn, arr = g.x * sn + g.y * cs;
+      MOV.inc += (Math.atan2(-der, Math.hypot(arr, g.z || 0) || 1) - MOV.inc) * 0.25;
+    }
+    if (a && a.z != null && Math.abs(a.z) > 13 && ahora - MOV.emp > 900) { // empujón seco hacia delante: estocada
+      MOV.emp = ahora; if (AJ.gesto && jugando && !pausado && G && !$('bCuch').hidden) acuchillar();
+    }
+  }
+  addEventListener('devicemotion', alMover);
+  addEventListener('pointerdown', function pideMov() { // iOS exige pedir permiso tras un toque
+    removeEventListener('pointerdown', pideMov);
+    try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) {}
+  });
+  function volante(zona) { if (!AJ.volante || !MOV.grav) return 0; const a = MOV.inc, z = zona || 0.07; return clamp((Math.abs(a) - z) / 0.36, 0, 1) * Math.sign(a); }
+  function aplicaGiro() {
+    if (!MOV.gy && !MOV.gp) return;
+    const usa = !P.muerto && (AJ.giro === 'siempre' || (AJ.giro === 'mira' && (P.mira || G.caza || G.vuelo || G.nido)));
+    if (usa) { const f = AJ.giroSens * (P.mira ? clamp(cam.fov / 72, 0.35, 1) : 1); P.yaw += MOV.gy * f; P.pitch = clamp(P.pitch + MOV.gp * f, -1.25, 1.25); G.giroUso = (G.giroUso || 0) + Math.abs(MOV.gy) + Math.abs(MOV.gp); }
+    MOV.gy = MOV.gp = 0;
+  }
+  function marcaImpacto(baja) { const el = $('imp'); el.className = baja ? 'baja' : ''; void el.offsetWidth; el.classList.add('ver'); Snd.acierto(baja); }
   if (!tactil) app.classList.add('raton');
 
   // ---------- arma en primera persona, brazos remangados y tatuaje ----------
@@ -447,7 +478,7 @@
     cam.updateMatrixWorld(); dirCamara(_d, sp); cam.getWorldPosition(_o);
     const r = trazar(_o, _d, 320, 'L', P.mira ? 1.7 : 1.25);
     _hit.copy(_o).addScaledVector(_d, r.t);
-    if (r.s) { G.aciertos++; sangre(_hit, _d, r.cabeza); herir(r.s, a.dmg * (r.cabeza ? 2.5 : 1) * rnd(0.85, 1.1), P.pos, true, r.cabeza); }
+    if (r.s) { G.aciertos++; sangre(_hit, _d, r.cabeza); herir(r.s, a.dmg * (r.cabeza ? 2.5 : 1) * rnd(0.85, 1.1), P.pos, true, r.cabeza); marcaImpacto(r.s.muerto); }
     else if (r.t < 319) impactoBala(_hit);
     for (const e of G.sold) { // fuego de supresión: la bala que pasa rozando le hace esconderse y le estropea la puntería
       if (e.team !== 'E' || e.muerto || e === r.s || e.estado === 'carga' || e.estado === 'huye' || e.elev) continue;
@@ -680,6 +711,7 @@
     let p;
     if (s.team === 'E') { p = (0.3 * Math.exp(-d / 55) + 0.03) * AJ.dif * (G.difX || 1); if (G.viva > 0) p *= 0.6; if (t.agach) p *= 0.55; if (t === P && P.mov > 0.3) p *= P.corriendo ? 0.4 : 0.75; if (t === P && G.carro && G.carro.jeep) p *= clamp(1.25 - Math.abs(G.carro.vel) / 20, 0.5, 1.25); if (t === P && G.salto && G.salto.fase !== 'suelo') p = G.salto.fase === 'campana' ? p * 0.3 : 0; if (t === P && G.nido) p *= P.agach ? 0.12 : 0.7; if (t === P && G.fase && G.fase.tipo === 'hold' && P.agach && Math.abs(P.pos.z - (G.fase.z - 3.7)) < 1.6 && Math.abs(P.pos.x - G.fase.x) < 13) p *= 0.6; if (s.tirador) p = Math.min(0.3, p * 3.2); if (t === P && G.caza) p = (0.3 * Math.exp(-s.pos.distanceTo(G.caza.pos) / 70) + 0.015) * AJ.dif * (s.aa ? 1.2 : 0.6); }
     else { p = (0.26 * Math.exp(-d / 60) + 0.05) * (G.viva > 0 ? 1.7 : 1) * (1 + 0.12 * (s.rangoEsc || 0)); if (t.agach) p *= 0.6; if (fao) p *= 0.55; }
+    if (t === P && Math.abs(G.asomo || 0) > 0.5) p *= 0.7; // asomado por el costado se ofrece menos blanco
     const acierta = Math.random() < p;
     const dest = new V3(t.pos.x, t.pos.y + (t.agach ? 1 : 1.35), t.pos.z);
     if (!acierta) dest.add(new V3(rnd(-1.8, 1.8), rnd(-0.6, 1.2), rnd(-1.8, 1.8)));
@@ -1512,6 +1544,7 @@
     const C = G.carro;
     let mx = mov.x, my = mov.y;
     if (teclas.KeyW) my -= 1; if (teclas.KeyS) my += 1; if (teclas.KeyA) mx -= 1; if (teclas.KeyD) mx += 1;
+    mx += volante();
     if (P.muerto) mx = my = 0;
     const J = !!C.jeep; if (J) P.mira = false;
     C.vel += (clamp(-my, -0.5, 1) * (J ? 15 : 7.5) - C.vel) * Math.min(1, dt * (J ? 1.3 : 1.6));
@@ -1683,6 +1716,7 @@
     (C.m.userData.helices || []).forEach(h => h.rotation.z += dt * (C.gasT <= 0 ? 42 : 14));
     let mx = mov.x, my = mov.y;
     if (teclas.KeyA) mx -= 1; if (teclas.KeyD) mx += 1; if (teclas.KeyS) my += 1; if (teclas.KeyW) my -= 1;
+    mx += volante();
     const sube = clamp(AJ.invVuelo ? my : -my, -1, 1); // >0 = morro arriba
     const dYaw = P.yaw - C.lastYaw, dPit = P.pitch - C.lastPitch; // lo que se arrastra en la mitad derecha también pilota
     if (P.muerto) { // tocado: cae en barrena
@@ -1926,9 +1960,15 @@
       cam.position.y = Math.max(cam.position.y, H(cam.position.x, cam.position.z) + 1); }
     } else
     cam.position.set(P.pos.x, P.pos.y + G.alt + bob, P.pos.z);
+    { // asomarse: apuntando o agachado, ladear el teléfono saca el cuerpo por el costado del parapeto
+      let q = (P.mira || P.agach) && !P.corriendo && !P.muerto && !(G.salto && G.salto.fase !== 'suelo') ? volante(0.12) + (teclas.KeyX ? 1 : 0) - (teclas.KeyZ ? 1 : 0) : 0; q = clamp(q, -1, 1);
+      if (q) { _o.copy(cam.position); _d.set(Math.cos(P.yaw) * Math.sign(q), 0, -Math.sin(P.yaw) * Math.sign(q)); q *= clamp((World.obstaculo(_o, _d, 0.9) - 0.25) / 0.55, 0, 1); }
+      G.asomo = (G.asomo || 0) + (q - (G.asomo || 0)) * Math.min(1, dt * 9);
+      if (Math.abs(G.asomo) > 0.01) { cam.position.x += Math.cos(P.yaw) * 0.55 * G.asomo; cam.position.z -= Math.sin(P.yaw) * 0.55 * G.asomo; }
+    }
     const tb = G.temblor * 0.03;
     const balanceo = G.salto && G.salto.fase === 'campana' ? Math.sin(G.t * 0.9) * 0.05 : G.salto && G.salto.fase === 'caida' ? Math.sin(G.t * 7) * 0.25 : 0;
-    cam.rotation.set(clamp(P.pitch + P.retroceso, -1.35, 1.35) + rnd(-tb, tb), P.yaw + rnd(-tb, tb), P.muerto ? 0.6 : balanceo + (G.golpeado > 0 ? (G.golpeado -= dt, Math.sin(G.golpeado * 20) * 0.14 * Math.max(0, G.golpeado) / 0.35) : 0));
+    cam.rotation.set(clamp(P.pitch + P.retroceso, -1.35, 1.35) + rnd(-tb, tb), P.yaw + rnd(-tb, tb), P.muerto ? 0.6 : balanceo - (G.asomo || 0) * 0.13 + (G.golpeado > 0 ? (G.golpeado -= dt, Math.sin(G.golpeado * 20) * 0.14 * Math.max(0, G.golpeado) / 0.35) : 0));
     const visor = !!(G.carro && P.mira && !P.muerto); $('visor').hidden = !visor; $('mira').style.visibility = visor ? 'hidden' : '';
     const fov = visor ? 15 : P.mira ? (G.nido ? 30 : ARMAS[P.arma] && ARMAS[P.arma].tipo === 'mauser' ? 19 : 27) : P.corriendo ? 78 : 72; cam.fov += (fov - cam.fov) * Math.min(1, dt * 12); cam.updateProjectionMatrix();
     const enPuerta = (G.salto && (G.salto.fase === 'puerta' || G.salto.fase === 'caida')) || !!G.carro;
@@ -2019,6 +2059,8 @@
     if (jugando && !pausado && G) {
       if (G.lento > 0) { G.lento -= dt; dt *= 0.3; }
       G.t += dt; gritoT -= dt; G.viva = Math.max(0, G.viva - dt); G.vivaCD = Math.max(0, G.vivaCD - dt);
+      aplicaGiro();
+      if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: con la MIRA puesta, muévelo para afinar el tiro; ladéalo para asomarte o conducir', 6); }
       if (G.vuelo) actualizaVuelo(dt); else { actualizaJugador(dt); actualizaArma(dt); }
       for (const s of G.sold) actualizaSoldado(s, dt);
       if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
@@ -2063,7 +2105,13 @@
     ajDesde = desde; $(desde).hidden = true; $('ajustes').hidden = false;
     $('aDiag').textContent = Nativo.anuncios ? 'Anuncios de Google: ' + (Nativo.ultimoError ? 'último aviso → ' + Nativo.ultimoError : 'sin errores') + (Nativo.CONFIG.pruebas ? ' · modo de prueba' : '') : 'Anuncios y compras simulados (versión web)';
     $('aSens').value = AJ.sens; $('aVol').value = AJ.vol; $('aAuto').checked = AJ.auto; $('aInv').checked = AJ.invVuelo; $('aZurdo').checked = AJ.zurdo; $('aDif').value = String(AJ.dif); $('aCal').value = AJ.calidad;
+    $('aGiro').value = AJ.giro; $('aGiroS').value = AJ.giroSens; $('aVolante').checked = AJ.volante; $('aGesto').checked = AJ.gesto;
+    $('aMov').textContent = MOV.giro ? 'Giroscopio detectado.' : MOV.grav ? 'Este teléfono no tiene giroscopio: solo funcionará ladearlo.' : 'Sensores de movimiento no detectados todavía (en la versión web dentro de Claude están bloqueados; en la app de Android sí funcionan).';
   }
+  $('aGiro').onchange = e => AJ.giro = e.target.value;
+  $('aGiroS').oninput = e => AJ.giroSens = +e.target.value;
+  $('aVolante').onchange = e => AJ.volante = e.target.checked;
+  $('aGesto').onchange = e => AJ.gesto = e.target.checked;
   $('aSens').oninput = e => AJ.sens = +e.target.value;
   $('aVol').oninput = e => { AJ.vol = +e.target.value; Snd.setVol(AJ.vol); };
   $('aAuto').onchange = e => AJ.auto = e.target.checked;
@@ -2166,7 +2214,7 @@
   addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; if (jugando && !pausado) pausar(true); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && jugando && !pausado) pausar(true); });
 
-  window.__ifni = { granadaEnemiga, get G() { return G; }, get escena() { return scene; }, get info() { return renderer.info.render; }, P, empezar, get ARMAS() { return ARMAS; }, trazar, cam, get jugando() { return jugando; } };
+  window.__ifni = { granadaEnemiga, MOV, get G() { return G; }, get escena() { return scene; }, get info() { return renderer.info.render; }, P, empezar, get ARMAS() { return ARMAS; }, trazar, cam, get jugando() { return jugando; } };
 
   UI.init(abrirParte);
   UI.portada();

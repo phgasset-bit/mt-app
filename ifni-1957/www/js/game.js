@@ -107,7 +107,7 @@
     brazos.add(h); return h;
   }
   function modeloArma(id) {
-    const g = new THREE.Group(); let muzz = -0.9, izq = -0.34;
+    const g = new THREE.Group(); let muzz = -0.9, izq = -0.34, miraY = 0.085;
     if (id === 'mauser') {
       g.add(new THREE.Mesh(perfil([[-0.56, -0.03], [-0.56, 0.022], [-0.05, 0.028], [0.06, 0.022], [0.15, 0.002], [0.24, -0.002], [0.5, 0.012], [0.505, -0.125], [0.47, -0.128], [0.24, -0.062], [0.17, -0.07], [0.1, -0.05], [0.02, -0.04]], 0.05), mMadera));
       pieza(B(0.058, 0.13, 0.012), mMetal, 0, -0.057, 0.508, g);
@@ -146,7 +146,7 @@
       pieza(B(0.03, 0.02, 0.34), mNegro, 0, 0.062, 0.0, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, 0.15, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, -0.15, g);
       pieza(B(0.034, 0.19, 0.075), mNegro2, 0, -0.13, 0.0, g, -0.14); pieza(B(0.036, 0.1, 0.05), mNegro, 0, -0.085, 0.2, g, 0.3);
       pieza(B(0.042, 0.1, 0.28), mNegro, 0, -0.012, 0.43, g); pieza(B(0.046, 0.115, 0.02), mNegro2, 0, -0.015, 0.575, g);
-      for (let i = 0; i < 5; i++) pieza(B(0.055, 0.012, 0.018), mNegro2, 0, 0.012, -0.24 - i * 0.045, g); pieza(Cy(0.016, 0.09, 10), mNegro2, 0, 0.085, 0.0, g); pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
+      for (let i = 0; i < 5; i++) pieza(B(0.055, 0.012, 0.018), mNegro2, 0, 0.012, -0.24 - i * 0.045, g); { const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.07, 16, 1, true), new THREE.MeshPhongMaterial({ color: lin(0x3a3c40), shininess: 35, side: THREE.DoubleSide, fog: false })); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.112, 0.02); g.add(tubo); pieza(B(0.012, 0.022, 0.05), mNegro2, 0, 0.082, 0.02, g); miraY = 0.112; } // visor: un aro hueco por el que se mira pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
       muzz = -0.72; izq = -0.34;
     } else if (id === 'fao') {
       pieza(Cy(0.018, 0.7, 10), mMetal, 0, 0.03, -0.6, g);
@@ -168,7 +168,7 @@
       pieza(Cy(0.02, 0.05, 10), mMetal, 0, 0.022, -0.82, g);
       muzz = -0.86; izq = -0.4;
     }
-    return { g, muzz, izq };
+    return { g, muzz, izq, miraY };
   }
   // ametralladora ALFA mod. 44 sobre trípode, con la cinta entrando por la izquierda
   const mLaton = new THREE.MeshPhongMaterial({ color: lin(0xb8913a), shininess: 60, specular: lin(0x886633), fog: false });
@@ -1995,7 +1995,7 @@
     modelos.forEach((m, i) => m.g.visible = i === P.arma && !P.muerto && !G.nido && !enPuerta); brazos.visible = !P.muerto && !G.nido && !enPuerta; mg.g.visible = !!G.nido && !P.muerto;
     const rec = G.recT > 0 ? Math.sin(Math.min(1, (a.rec - G.recT) / a.rec) * Math.PI) : 0;
     const cambio = G.cambioT > 0 ? (G.cambioT -= dt, G.cambioT / 0.4) : 0;
-    const tx = G.nido ? 0 : P.mira ? 0 : 0.22, ty = (G.nido ? (P.mira ? -0.17 : -0.27) : P.mira ? -0.085 : -0.22) - rec * 0.25 - cambio * 0.3 + Math.sin(P.bob * 0.5) * 0.01 * P.mov, tz = G.nido ? -0.5 : P.mira ? -0.27 : -0.42;
+    const tx = G.nido ? 0 : P.mira ? 0 : 0.22, ty = (G.nido ? (P.mira ? -0.17 : -0.27) : P.mira ? -((modelos[P.arma] || {}).miraY || 0.085) : -0.22) - rec * 0.25 - cambio * 0.3 + Math.sin(P.bob * 0.5) * 0.01 * P.mov, tz = G.nido ? -0.5 : P.mira ? -0.27 : -0.42;
     vm.position.x += (tx - vm.position.x) * Math.min(1, dt * 14); vm.position.y += (ty - vm.position.y) * Math.min(1, dt * 14); const est = G.estocada > 0 ? (G.estocada -= dt, Math.sin(Math.max(0, G.estocada) / 0.28 * Math.PI)) : 0; // estocada: el fusil sale a fondo hacia el centro
     vm.position.x -= est * 0.03; vm.position.z += (tz + P.retroceso * 0.8 - est * 0.32 - vm.position.z) * Math.min(1, dt * 24);
     vm.rotation.set(rec * 0.6 + P.retroceso * 2 - est * 0.05, (P.mira ? 0 : 0.04) + est * 0.1, rec * 0.4 - est * 0.12);

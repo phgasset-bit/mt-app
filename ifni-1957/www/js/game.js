@@ -473,6 +473,7 @@
   function dirCamara(out, spread) { return out.set(rnd(-spread, spread), rnd(-spread, spread), -1).normalize().applyQuaternion(cam.quaternion); }
 
   function dispararJugador() {
+    if (G.puestoJ) return tiroPuesto(G.puestoJ);
     const a = ARMAS[P.arma];
     if (G.recT > 0 || G.cool > 0 || P.muerto) return;
     if (a.mun <= 0) {
@@ -623,6 +624,52 @@
     if (P.curas <= 0) { aviso('No te quedan vendas: recoge las que dejan los caídos', 2.5); return; }
     if (P.vida >= 100) { aviso('No estás herido', 1.5); return; }
     P.curas--; G.curasUsadas = (G.curasUsadas || 0) + 1; P.vida = Math.min(100, P.vida + 50); $('dano').style.opacity = 0; aviso('Te vendas la herida: salud ' + Math.ceil(P.vida), 2.5);
+  }
+  // ---------- Ceuta 2027: ametralladoras pesadas fijas en los puestos de la valla ----------
+  function crearPuestos(f) {
+    const ac = new THREE.MeshPhongMaterial({ color: lin(0x2a2c2e), shininess: 40 }), caja = new THREE.MeshLambertMaterial({ color: lin(0x4f5638) });
+    G.puestos = [-16, 0, 16].map((dx, i) => {
+      const x = f.x + dx, z = f.z - 5.6, y = H(x, z), g = new THREE.Group(), cab = new THREE.Group(); g.position.set(x, y, z);
+      for (let k = 0; k < 3; k++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.25, 6), ac); const a = k * 2.094; p.position.set(Math.sin(a) * 0.32, 0.55, Math.cos(a) * 0.32); p.rotation.set(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5); g.add(p); }
+      cab.position.y = 1.18; g.add(cab);
+      const cu = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.17, 0.62), ac); cab.add(cu);
+      const ca = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 1.15, 8), ac); ca.rotation.x = Math.PI / 2; ca.position.z = -0.85; cab.add(ca);
+      const man = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.5, 8), ac); man.rotation.x = Math.PI / 2; man.position.z = -0.6; cab.add(man);
+      const mun = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 0.2), caja); mun.position.set(-0.24, -0.02, 0.05); cab.add(mun);
+      for (const l of [-1, 1]) { const e = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 6), ac); e.position.set(l * 0.07, 0, 0.4); cab.add(e); }
+      const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xf2b90f, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.022, 0.022, 1); mk.renderOrder = 9; mk.position.y = 2.3; g.add(mk);
+      scene.add(g);
+      if (i !== 1) { const k = G.sold.length, s = crearSoldado('L', x, z + 1.1, k, { hueco: k % 8, cad: 1.6, nombre: NOMBRES[k % NOMBRES.length], muralla: true }); s.mg = true; s.tipoArma = 'fao'; }
+      return { g, cab, mk, x, z, y, t: rnd(0, 1), n: 0 };
+    });
+    setTimeout(() => G && aviso('Hay tres ametralladoras pesadas en los sacos (marca amarilla): ponte en una y FUEGO, no gasta munición', 6), 6000);
+  }
+  function tiroPuesto(pu) {
+    if (G.cool > 0 || P.muerto) return;
+    G.cool = 0.07; G.tiros++; pu.n++; Snd.disparo('mg', 0, 0); P.retroceso += 0.004; G.temblor = Math.max(G.temblor, 0.1);
+    fogonazo.visible = true; fogonazo.material.rotation = Math.random() * 6; luzDisparo.intensity = 2.4; G.flashT = 0.04;
+    cam.updateMatrixWorld(); dirCamara(_d, P.mira ? 0.006 : 0.016); cam.getWorldPosition(_o);
+    const r = trazar(_o, _d, 340, 'L', 1.9); _hit.copy(_o).addScaledVector(_d, r.t);
+    { const dr = tiroADron(_o, _d, r.t); if (dr) { G.aciertos++; dr.hp -= 60; chispas(dr.pos); if (dr.hp <= 0) derribarDron(dr, true); } }
+    if (pu.n % 2 === 0) trazadora(new V3(pu.x - Math.sin(P.yaw) * 1.5, pu.y + 1.2, pu.z - Math.cos(P.yaw) * 1.5), _hit.clone());
+    if (r.s) { G.aciertos++; sangre(_hit, _d, true); herir(r.s, 140, P.pos, true, r.cabeza); marcaImpacto(r.s.muerto); } else if (r.t < 339) impactoBala(_hit);
+    for (const e of G.sold) { if (e.team !== 'E' || e.muerto || e === r.s) continue; _v.set(e.pos.x - _o.x, e.pos.y + 1.1 - _o.y, e.pos.z - _o.z); const k = _v.dot(_d); if (k < 2 || k > r.t + 4) continue; if (_v.addScaledVector(_d, -k).length() < 1.1 && Math.random() < 0.5) { herir(e, 90, P.pos, true); } } // la bala gruesa atraviesa y alcanza al de al lado
+  }
+  function actualizaPuestos(dt) {
+    let mio = null; if (!P.muerto) for (const pu of G.puestos) if (Math.hypot(P.pos.x - pu.x, P.pos.z - (pu.z + 0.9)) < 1.7) mio = pu;
+    if (mio !== G.puestoJ) { G.puestoJ = mio; if (mio) { aviso('Ametralladora pesada: FUEGO sin soltar', 2.5); P.corre = false; } }
+    const enem = enemigosVivos();
+    for (const pu of G.puestos) {
+      pu.mk.visible = pu !== mio;
+      if (pu === mio) { pu.cab.rotation.set(clamp(P.pitch, -0.3, 0.5), P.yaw, 0, 'YXZ'); continue; }
+      if (pu === G.puestos[1]) continue; // la del centro es la del jugador: sin sirviente
+      pu.t -= dt; if (pu.t > 0) continue;
+      if (!pu.obj || pu.obj.muerto || pu.raf <= 0) { pu.obj = null; let md = 120; for (const e of enem) { const d = Math.hypot(e.pos.x - pu.x, e.pos.z - pu.z); if (d < md && e.pos.z < pu.z - 4) { md = d; pu.obj = e; } } pu.raf = 9; if (!pu.obj) { pu.t = 0.6; continue; } pu.t = rnd(0.5, 1.2); continue; }
+      pu.raf--; pu.t = 0.09; const e = pu.obj, b = new V3(pu.x, pu.y + 1.2, pu.z - 1.2), fin = new V3(e.pos.x + rnd(-0.9, 0.9), e.pos.y + rnd(0.4, 1.5), e.pos.z + rnd(-0.9, 0.9));
+      pu.cab.rotation.y = Math.atan2(-(e.pos.x - pu.x), -(e.pos.z - pu.z));
+      if (pu.raf % 2) trazadora(b, fin); if (pu.raf % 3 === 0) Snd.disparo('mg', dist2D(b, P.pos) + 5, panDe(b)); particula(b, 0xffffff, 0.5, 0.05, 0.5, 0, true);
+      if (Math.random() < 0.035) { sangre(fin, null, false); herir(e, 140, b, false); }
+    }
   }
   // ---------- Ceuta 2027: combate aéreo ----------
   function modeloReactor(col) { // caza bimotor de ala en delta con planos canard, morro hacia -z
@@ -1123,7 +1170,7 @@
   }
 
   // ---------- IA de la escuadra: avance por saltos de cobertura ----------
-  const huecos = [[-3, 3], [3, 3.5], [-6, 6], [6, 6.5], [-1.5, 8.5], [9, 9], [-9, 9.5], [1.5, 11], [-5, -4], [5, -4.5], [-9, -1], [9, -1.5]];
+  const huecos = [[-3, 3], [3, 3.5], [-6, 6], [6, 6.5], [-1.5, 8.5], [9, 9], [-9, 9.5], [1.5, 11], [-5, -4], [5, -4.5], [-9, -1], [9, -1.5], [-12, 3], [12, 3.5], [-3, 13], [4, 14]];
   function puntoCobertura(x, z, ex, ez) {
     const c = World.coberturaCerca(x, z, 6);
     if (!c) return { x, z };
@@ -1263,7 +1310,7 @@
     Snd.narrar(null);
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
-    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = 0.4; }
+    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : 0.4; }
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
       const c = m.jeep ? World.jeep() : World.carro(m.moderno ? 0x4f5638 : 0); scene.add(c.g);
@@ -1369,7 +1416,7 @@
       G_casas = null; G.holdT = f.t; G.oleada = 3; G.ola = 0;
       const ax = f.x - 1.6, az = f.z - 3.7, r = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
       r.position.set(ax, H(ax, az) + 0.07, az); r.renderOrder = 7; scene.add(r); G.anillo = r;
-      if (f.centinela) { G.anillo.visible = false; aviso(f.frontera ? 'Vienen por la valla, en un frente ancho: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde' : 'Te atacan por todas partes: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde', 5); }
+      if (f.centinela) { G.anillo.visible = false; if (f.frontera) crearPuestos(f); aviso(f.frontera ? 'Vienen por la valla, en un frente ancho: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde' : 'Te atacan por todas partes: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde', 5); }
       else aviso(f.nom + ': ponte tras los sacos, en la marca amarilla, y agáchate', 4);
     }
     else if (f.tipo === 'nido') {
@@ -1394,33 +1441,41 @@
     aviso(G.mortero ? '¡Mortero! ¡Muévete! Sus sirvientes están marcados' : '¡Mortero! ¡Muévete!', 2.4);
   }
   function oleadaSinFin(f, dt, dObj) { // «Última posición»: oleadas cada vez más grandes hasta que caigas
-    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = (viv === 0 || (viv <= 1 && G.olaDur > 120)) && !(G.drones && G.drones.length); // un rezagado perdido no bloquea la partida
+    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = (viv === 0 || (viv <= 1 && G.olaDur > 120)) && !(G.drones && G.drones.length) && !(G.olaPend > 0);
+    if (G.olaPend > 0) { // la oleada entra en chorro: siempre hay un montón encima, sin pasar del tope que aguanta el teléfono
+      G.spawnT -= dt; const cap = AJ.calidad === 'baja' ? 16 : 26;
+      if (G.spawnT <= 0 && viv < cap) { G.spawnT = 0.8; const o = G.ola;
+        for (let k = 0; k < 5 && G.olaPend > 0 && viv + k < cap; k++) { G.olaPend--; const n = G.olaN++, a = G.olaBase + ((n % 7) - 3) * 0.27 + rnd(-0.12, 0.12), d = rnd(75, 110), carga = o >= 2 && n % 5 === 4, dd = rnd(26, 52);
+          const s = crearSoldado('E', clamp(f.x + Math.sin(a) * d, -142, 142), clamp(f.z + Math.cos(a) * d, -245, 250), n + G.sold.length, carga ? { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 } : { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + Math.sin(a + rnd(-0.2, 0.2)) * dd, z: f.z + Math.cos(a + rnd(-0.2, 0.2)) * dd }, vel: rnd(2.8, 4), t: rnd(2, 5) }); s.yaw = a; } }
+    } // un rezagado perdido no bloquea la partida
     if (tope && G.ola >= tope) { // misión con final: rechazada la última oleada, has ganado
       if (limpio && !G.fin && !P.muerto) { G.ganada = true; cartel('¡PUESTO DEFENDIDO!'); victoria(); }
-      G.obj2 = viv ? 'Última oleada · quedan ' + viv : 'Puesto defendido'; return;
+      G.obj2 = viv ? 'Última oleada · quedan ' + (viv + (G.olaPend || 0)) : 'Puesto defendido'; return;
     }
     if (f.centinela && !limpio && G.oleada < 9) G.oleada = Math.max(G.oleada, 9); // respiro: la siguiente no sale hasta 9 s después de caer el último
     if (G.oleada <= 0 && (f.centinela ? limpio : viv <= 2 || G.oleada < -25)) {
       const o = ++G.ola; G.oleada = 5; G.olaDur = 0;
       if (f.centinela) { // vienen de todas partes, por sectores que van cambiando
-        const fr = !!f.frontera, base = fr ? Math.PI + rnd(-0.45, 0.45) : rnd(0, 6.28), sect = Math.min(4, 1 + Math.floor(o / 2));
-        for (let k = 0; k < Math.min(8, 3 + Math.round(o * 0.6)); k++) {
-          const a = fr ? base + ((k % sect) - (sect - 1) / 2) * 0.6 + rnd(-0.22, 0.22) : base + (k % sect) * 6.28 / sect + rnd(-0.35, 0.35), d = rnd(70, 100), dd = rnd(17, 30);
-          const s = crearSoldado('E', clamp(f.x + Math.sin(a) * d, -142, 142), clamp(f.z + Math.cos(a) * d, -245, 250), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + Math.sin(a + rnd(-0.3, 0.3)) * dd, z: f.z + Math.cos(a + rnd(-0.3, 0.3)) * dd }, vel: rnd(2.8, 4), t: rnd(2, 5) });
-          s.yaw = a;
-        }
+        const fr = !!f.frontera;
+        if (fr) { G.olaPend = Math.min(70, 20 + o * 6); G.olaBase = Math.PI + rnd(-0.4, 0.4); G.olaN = 0; G.spawnT = 0; }
+        else { const base = rnd(0, 6.28), sect = Math.min(4, 1 + Math.floor(o / 2));
+          for (let k = 0; k < Math.min(8, 3 + Math.round(o * 0.6)); k++) {
+            const a = base + (k % sect) * 6.28 / sect + rnd(-0.35, 0.35), d = rnd(70, 100), dd = rnd(17, 30);
+            const s = crearSoldado('E', clamp(f.x + Math.sin(a) * d, -142, 142), clamp(f.z + Math.cos(a) * d, -245, 250), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + Math.sin(a + rnd(-0.3, 0.3)) * dd, z: f.z + Math.cos(a + rnd(-0.3, 0.3)) * dd }, vel: rnd(2.8, 4), t: rnd(2, 5) });
+            s.yaw = a;
+          } }
       } else for (let k = 0; k < Math.min(14, 2 + o); k++) {
         const x = f.x + rnd(-60, 60), z = f.z - rnd(85, 125);
         const s = crearSoldado('E', x, z, k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: f.x + rnd(-25, 25), z: f.z - rnd(16, 32) }, vel: rnd(2.6, 3.8), t: rnd(2, 5) });
         s.yaw = 0; if (o >= 4 && Math.random() < 0.2) s.tipoArma = 'fao';
       }
-      if (o % 3 === 0) for (let k = 0; k < (f.centinela ? 2 : 2 + Math.floor(o / 3)); k++) { const a = f.centinela && !f.frontera ? rnd(0, 6.28) : rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
+      if (o % 3 === 0 && !f.frontera) for (let k = 0; k < (f.centinela ? 2 : 2 + Math.floor(o / 3)); k++) { const a = f.centinela && !f.frontera ? rnd(0, 6.28) : rnd(-1.2, 1.2), d = rnd(45, 60); crearSoldado('E', clamp(f.x - Math.sin(a) * d, -145, 145), clamp(f.z - Math.cos(a) * d, -250, 255), k + G.sold.length, { fase: G.faseI, estado: 'carga', alerta: true, vel: rnd(4.2, 5.2), golpeT: 0.4, t: 0 }); }
       if (o % 4 === 0 && !f.centinela) for (let k = 0; k < 2; k++) { const s = crearSoldado('E', clamp(f.x + (k ? 40 : -40) + rnd(-15, 15), -140, 140), f.z - rnd(105, 130) * (f.centinela && k ? -1 : 1), k + G.sold.length, { fase: G.faseI, estado: 'cubierto', alerta: true, muro: false, tirador: true, t: rnd(0.5, 3), cad: 3.4, spotYaw: 0 }); s.yaw = Math.PI; }
       if (f.centinela && o > 1) {
         if (o % 2 === 0) G.mort = Math.min(4, (G.mort || 0) + 1);
         if (o % 3 === 0) P.avion = Math.min(3, P.avion + 1);
         { let viv = G.sold.filter(s => s.team === 'L' && !s.muerto).length, n = 0;
-          while (viv + n < 10 && n < 3) { const k = G.sold.length; crearSoldado('L', f.x + rnd(-5, 5), f.z + rnd(-5, 5), k, { hueco: k % 8, cad: rnd(2, 3), nombre: NOMBRES[k % NOMBRES.length] }); n++; }
+          while (viv + n < (f.frontera ? 14 : 10) && n < (f.frontera ? 5 : 3)) { const k = G.sold.length; crearSoldado('L', f.x + rnd(-5, 5), f.z + rnd(-5, 5), k, { hueco: k % 8, cad: rnd(2, 3), nombre: NOMBRES[k % NOMBRES.length] }); n++; }
           if (n) setTimeout(() => G && aviso(n > 1 ? 'Llegan ' + n + ' legionarios de refuerzo' : 'Llega un legionario de refuerzo', 3), 3000); }
       }
       if (f.centinela && o > 1) { darMunicion(0.5); P.vida = Math.min(100, P.vida + 25); }
@@ -1429,6 +1484,7 @@
       cartel(tope ? (o === tope ? 'ÚLTIMA OLEADA' : 'OLEADA ' + o + ' DE ' + tope) : 'OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
     }
     if (G.ola >= 5 && !f.centinela && !P.muerto) { G.morteroT -= dt; if (G.morteroT <= 0) { G.morteroT = rnd(14, 22) / AJ.dif; morterazo(); } }
+    if (f.frontera) { G.obj2 = 'Oleada ' + G.ola + ' de ' + tope + ' · enemigos: ' + (viv + (G.olaPend || 0)); return; }
     G.obj2 = 'Oleada ' + G.ola + (tope ? ' de ' + tope : '') + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
   }
   function actualizaFase(dt) {
@@ -2291,6 +2347,7 @@
     else if (G.carro && G.carro.jeep) { $('tMun').textContent = Math.round(Math.abs(G.carro.vel) * 3.6); $('tRes').textContent = 'km/h'; $('tArma').textContent = 'Jeep Willys · ametralladora'; $('tArma').style.color = ''; }
     else if (G.carro) { const C = G.carro; $('tMun').textContent = C.rec > 0 ? '··' : 'LISTO'; $('tRes').textContent = C.obuses + ' proyectiles'; $('tArma').textContent = (G.m.moderno ? 'Carro de combate · cañón 120' : 'M-24 · cañón 75'); $('tArma').style.color = ''; }
     else if (G.nido) { const N = G.nido; $('tMun').textContent = N.rec > 0 ? '··' : N.mun; $('tRes').textContent = N.cintas + ' cintas'; $('tArma').textContent = 'ALFA mod. 44 · calor ' + Math.round(N.calor) + ' %'; $('tArma').style.color = N.bloqueo ? '#ff5a4a' : N.calor > 70 ? '#ffb347' : ''; }
+    else if (G.puestoJ) { $('tMun').textContent = '∞'; $('tRes').textContent = 'fija'; $('tArma').textContent = 'Ametralladora pesada 12,70'; $('tArma').style.color = ''; }
     else { $('tMun').textContent = G.recT > 0 ? '··' : a.mun; $('tRes').textContent = a.res; $('tArma').textContent = a.nom; $('tArma').style.color = ''; }
     $('municion').classList.toggle('seca', !G.caza && !G.vuelo && !G.carro && !G.nido && a.res <= 0 && a.mun <= a.carg * 0.4);
     $('tGran').textContent = P.granadas;
@@ -2324,7 +2381,7 @@
       if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: gíralo para mirar y apuntar; ladéalo para asomarte o conducir', 6); }
       if (G.vuelo) actualizaVuelo(dt); else { actualizaJugador(dt); actualizaArma(dt); }
       for (const s of G.sold) actualizaSoldado(s, dt);
-      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); if (G.tanques) actualizaTanques(dt); if (G.cazasE) actualizaCazasE(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
+      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); if (G.tanques) actualizaTanques(dt); if (G.puestos) actualizaPuestos(dt); if (G.cazasE) actualizaCazasE(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
       const combate = G.sold.some(s => s.team === 'E' && !s.muerto && s.alerta);
       G.gritoBat -= dt;
       if (combate && G.gritoBat <= 0) { G.gritoBat = rnd(11, 19); gritoAliado(); }
@@ -2337,7 +2394,7 @@
       cam.position.set(Math.sin(menuT) * r, H(Math.sin(menuT) * r, Math.cos(menuT) * r + 40) + 22, Math.cos(menuT) * r + 40);
       cam.rotation.set(-0.18, menuT + Math.PI, 0); cam.fov = 60; cam.updateProjectionMatrix();
     }
-    vm.visible = jugando;
+    vm.visible = jugando && !(G && G.puestoJ);
     renderer.render(scene, cam);
   }
 

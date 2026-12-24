@@ -231,11 +231,11 @@ const MISIONES = [
   },
   {
     id: 'ifni2027', extra: true, infinito: true, centinela: true, moderno: true, rec: 'c2027', estrellas: [], tit: 'CEUTA 2027', dato: 'Ficción · la valla de Ceuta, año 2027', frontera: true,
-    parte: ['Año 2027, ficción: fuerzas regulares cruzan la valla de Ceuta y la Legión defiende el puesto fronterizo. Vienen por la valla en un frente ancho. Gírate tú con el teléfono para mirar (o arrastra con el pulgar), encara al enemigo y dispara. Puedes moverte por el puesto con el joystick, pero no te alejes de los sacos.',
+    parte: ['Año 2027, ficción: fuerzas regulares cruzan la valla de Ceuta y la Legión defiende el puesto fronterizo. Vienen por la valla a decenas, en un frente ancho. En los sacos hay tres ametralladoras pesadas fijas (marca amarilla): dos las sirven tus legionarios y la del centro es tuya; ponte en ella y FUEGO, que no gasta munición. Gírate tú con el teléfono para mirar (o arrastra con el pulgar), encara al enemigo y dispara. Puedes moverte por el puesto con el joystick, pero no te alejes de los sacos.',
       'Las flechas rojas de los lados te dicen por dónde vienen. Tienes fusil y ametralladora ligera (botón ARMA), y puedes pedir MORTERO y apoyo AÉREO sobre el grupo enemigo más numeroso. Cada dos oleadas llegan drones de ataque: derríbalos a tiros antes de que caigan sobre el puesto. Son ocho oleadas: si rechazas la octava, has ganado. Entre oleada y oleada hay un respiro, y llegan refuerzos, munición y más apoyos.',
       'Juega de pie o en una silla giratoria y mira antes a tu alrededor: necesitas sitio para girar.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
-    amp: 4, seed: 21.7, inicio: [0, 0], aliados: 10, clima: 'atardecer',
+    amp: 4, seed: 21.7, inicio: [0, 0], aliados: 12, clima: 'atardecer',
     bumps: [[0, 0, 40, 7], [-90, 120, 50, 6], [100, -130, 55, 7]],
     fases: [{ tipo: 'hold', infinito: true, centinela: true, x: 0, z: 0, t: 99999, cada: 12, n: 3, olas: 8, frontera: true, nom: 'Defiende el puesto' }]
   },

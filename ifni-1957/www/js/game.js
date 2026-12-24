@@ -598,7 +598,7 @@
     G.cuchT = (Progreso.P.extras || {}).cuchillo ? 0.55 : 0.9; G.estocada = 0.28; Snd.silbido(0);
     const s = enemigoAMano();
     if (!s) { // sin munición: carga a la bayoneta contra el que esté a pocos pasos
-      const o = !G.m.centinela && sinMunicion() && enemigoAMano(9); if (!o) return;
+      const o = sinMunicion() && enemigoAMano(9); if (!o) return;
       _o.set(P.pos.x, P.pos.y + 1.2, P.pos.z); _d.set(o.pos.x - P.pos.x, o.pos.y - P.pos.y, o.pos.z - P.pos.z); const d = _d.length(); _d.normalize();
       if (World.obstaculo(_o, _d, d) < d - 0.5) return;
       G.embiste = { s: o, t: 1.1 }; G.cuchT = 1.2; aviso('¡A la bayoneta!', 1.2); if (Math.random() < 0.6) voz('a_mi', null, 1); return;
@@ -1155,7 +1155,7 @@
       G_casas = null; G.holdT = f.t; G.oleada = 3; G.ola = 0;
       const ax = f.x - 1.6, az = f.z - 3.7, r = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
       r.position.set(ax, H(ax, az) + 0.07, az); r.renderOrder = 7; scene.add(r); G.anillo = r;
-      if (f.centinela) { G.anillo.visible = false; aviso('Gírate con el teléfono: te atacan por todas partes. Las flechas rojas dicen por dónde', 5); }
+      if (f.centinela) { G.anillo.visible = false; aviso('Te atacan por todas partes: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde', 5); }
       else aviso(f.nom + ': ponte tras los sacos, en la marca amarilla, y agáchate', 4);
     }
     else if (f.tipo === 'nido') {
@@ -1832,7 +1832,6 @@
     if (P.muerto) { P.pitch = Math.max(P.pitch - dt * 0.6, -0.5); return; }
     let mx = mov.x, my = mov.y;
     if (teclas.KeyW) my -= 1; if (teclas.KeyS) my += 1; if (teclas.KeyA) mx -= 1; if (teclas.KeyD) mx += 1;
-    if (G.m.centinela) mx = my = 0; // el centinela no abandona el puesto
     const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     if (P.aliento == null) P.aliento = 1;
     if (teclas.ShiftLeft && !P.shf) { P.corre = !P.corre; if (P.corre) { P.agach = false; P.mira = false; } } P.shf = !!teclas.ShiftLeft;
@@ -1843,7 +1842,7 @@
     World.colisiona(P.pos, 0.4);
     P.pos.x = clamp(P.pos.x, -150, 150); P.pos.z = clamp(P.pos.z, -255, 262); P.pos.y = H(P.pos.x, P.pos.z);
     P.mov = Math.min(1, ml); if (P.mov > 0.1) P.bob += dt * vel * 2.2;
-    G.quietoT = G.m.centinela ? 0 : P.mov > 0.3 ? Math.max(0, (G.quietoT || 0) - dt * 4) : (G.quietoT || 0) + dt; // el que no se mueve de su parapeto acaba recibiendo una granada
+    G.quietoT = P.mov > 0.3 ? Math.max(0, (G.quietoT || 0) - dt * 4) : (G.quietoT || 0) + dt; // el que no se mueve de su parapeto acaba recibiendo una granada
   }
   function recargaNido() {
     const N = G.nido; if (N.rec > 0 || N.mun >= 100) return;

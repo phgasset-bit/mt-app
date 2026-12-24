@@ -231,7 +231,7 @@ const MISIONES = [
   },
   {
     id: 'ifni2027', extra: true, infinito: true, centinela: true, moderno: true, rec: 'c2027', estrellas: [], tit: 'IFNI 2027', dato: 'Ficción · un puesto avanzado, año 2027',
-    parte: ['Estás de centinela en un puesto avanzado y no te mueves de él. Te atacan por los cuatro costados: gírate tú con el teléfono para mirar, encara al enemigo y dispara.',
+    parte: ['Defiendes un puesto avanzado y te atacan por los cuatro costados. Gírate tú con el teléfono para mirar (o arrastra con el pulgar), encara al enemigo y dispara. Puedes moverte por el puesto con el joystick, pero no te alejes de los sacos.',
       'Las flechas rojas de los lados te dicen por dónde vienen. Cada tres oleadas llegan munición, una venda y una granada.',
       'Juega de pie o en una silla giratoria y mira antes a tu alrededor: necesitas sitio para girar.'],
     historia: 'Escenario de ficción, sin base real.',

@@ -625,15 +625,37 @@
     P.curas--; G.curasUsadas = (G.curasUsadas || 0) + 1; P.vida = Math.min(100, P.vida + 50); $('dano').style.opacity = 0; aviso('Te vendas la herida: salud ' + Math.ceil(P.vida), 2.5);
   }
   // ---------- Ceuta 2027: combate aéreo ----------
-  function modeloReactor(col) { // caza de ala en delta con planos canard, morro hacia -z
-    const g = new THREE.Group(), M = new THREE.MeshPhongMaterial({ color: lin(col), shininess: 30, side: THREE.DoubleSide }), osc = new THREE.MeshLambertMaterial({ color: lin(0x26292c) });
-    const tri = (pts, mat) => { const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.computeVertexNormals(); const o = new THREE.Mesh(geo, mat); o.castShadow = true; g.add(o); return o; };
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 7.5, 12), M); f.rotation.x = Math.PI / 2; f.position.z = 0.6; f.castShadow = true; g.add(f);
-    const morro = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.4, 12), M); morro.rotation.x = -Math.PI / 2; morro.position.z = -4.85; g.add(morro);
-    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshPhongMaterial({ color: lin(0x7fa6b8), shininess: 120, transparent: true, opacity: 0.6 })); cab.scale.set(0.8, 0.75, 2.4); cab.position.set(0, 0.5, -2.2); g.add(cab);
-    for (const l of [-1, 1]) { tri([l * 0.5, -0.1, -1.6, l * 5.2, -0.1, 3.6, l * 0.5, -0.1, 4.2], M); tri([l * 0.5, 0.2, -3.2, l * 1.9, 0.2, -2.3, l * 0.5, 0.2, -2.1], M); }
-    tri([0, 0.5, 1.2, 0, 2.7, 4.3, 0, 0.5, 4.4], M);
-    const tob = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 0.9, 12), osc); tob.rotation.x = Math.PI / 2; tob.position.z = 4.7; g.add(tob);
+  function modeloReactor(col) { // caza bimotor de ala en delta con planos canard, morro hacia -z
+    const g = new THREE.Group(), M = new THREE.MeshPhongMaterial({ color: lin(col), shininess: 38, specular: lin(0x30343a) }), M2 = new THREE.MeshPhongMaterial({ color: lin(col).multiplyScalar(0.8), shininess: 25 }), osc = new THREE.MeshPhongMaterial({ color: lin(0x1c1e21), shininess: 50 }), blanco = new THREE.MeshLambertMaterial({ color: lin(0xdadcd8) });
+    const som = o => { o.castShadow = true; g.add(o); return o; };
+    const placa = (pts, grosor, mat) => { const sh = new THREE.Shape(); pts.forEach((q, k) => k ? sh.lineTo(q[0], q[1]) : sh.moveTo(q[0], q[1])); return new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: grosor, bevelEnabled: true, bevelThickness: grosor * 0.4, bevelSize: grosor * 0.9, bevelSegments: 1 }), mat); };
+    // fuselaje torneado: morro afilado, lomo y cola
+    const perfil = [[0.001, -8.2], [0.1, -7.9], [0.3, -6.9], [0.5, -5.6], [0.68, -4.1], [0.8, -2.2], [0.86, 0.4], [0.86, 3.2], [0.78, 4.6], [0.66, 5.3]].map(q => new THREE.Vector2(q[0], q[1]));
+    const fus = som(new THREE.Mesh(new THREE.LatheGeometry(perfil, 18).rotateX(Math.PI / 2), M)); fus.scale.set(1.18, 0.82, 1);
+    const radomo = som(new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.35, 14).rotateX(-Math.PI / 2), M2)); radomo.scale.set(1.18, 0.82, 1); radomo.position.z = -7.55;
+    const lomo = som(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), M)); lomo.scale.set(0.75, 0.6, 6.5); lomo.position.set(0, 0.52, 0.2);
+    // cabina de burbuja con su marco
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 10), new THREE.MeshPhongMaterial({ color: lin(0x6f9fb6), shininess: 160, specular: lin(0xffffff), transparent: true, opacity: 0.62 })); cab.scale.set(0.82, 0.8, 2.5); cab.position.set(0, 0.5, -4.1); g.add(cab);
+    const marco = som(new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 6, 14, Math.PI), osc)); marco.position.set(0, 0.5, -3.55);
+    // toma de aire ventral, de boca rectangular
+    const toma = som(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.62, 4.4), M)); toma.position.set(0, -0.72, -0.9);
+    const boca = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.46, 0.08), osc); boca.position.set(0, -0.72, -3.12); g.add(boca);
+    const labio = som(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.05, 0.7), M2)); labio.position.set(0, -0.4, -3.4);
+    // alas en delta con grosor, elevones y raíles de punta
+    for (const l of [-1, 1]) {
+      const ala = som(placa([[0.75, -2.3], [5.5, 2.9], [5.5, 3.75], [0.75, 4.5]], 0.1, M)); ala.geometry.rotateX(Math.PI / 2); ala.scale.x = l; ala.position.y = -0.12; ala.rotation.z = l * -0.03;
+      const elevon = som(placa([[1.0, 4.52], [5.3, 3.8], [5.3, 4.25], [1.0, 5.05]], 0.05, M2)); elevon.geometry.rotateX(Math.PI / 2); elevon.scale.x = l; elevon.position.y = -0.16;
+      const canard = som(placa([[0.55, -5.0], [2.35, -3.95], [2.35, -3.55], [0.55, -3.65]], 0.06, M)); canard.geometry.rotateX(Math.PI / 2); canard.scale.x = l; canard.position.y = 0.2; canard.rotation.z = l * -0.2;
+      const rail = som(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.6, 8).rotateX(Math.PI / 2), M2)); rail.position.set(l * 5.55, -0.2, 3.1);
+      for (let k = 0; k < 4; k++) { const mi = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.3, 6).rotateX(Math.PI / 2), blanco); mi.name = 'cohete'; mi.position.set(l * (1.7 + k * 0.95), -0.4, 0.6 + k * 0.65); g.add(mi); const al = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.02, 0.3), osc); al.position.z = 0.95; mi.add(al); const al2 = al.clone(); al2.rotation.z = Math.PI / 2; mi.add(al2); }
+      // toberas con el brillo de la poscombustión
+      const tob = som(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.34, 1.0, 14, 1, true).rotateX(Math.PI / 2), osc)); tob.material.side = THREE.DoubleSide; tob.position.set(l * 0.45, 0, 5.6);
+      const llama = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.5, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); llama.position.set(l * 0.45, 0, 6.6); g.add(llama);
+      const nucleo = new THREE.Mesh(new THREE.CircleGeometry(0.3, 10), new THREE.MeshBasicMaterial({ color: 0xfff0c0, fog: false })); nucleo.position.set(l * 0.45, 0, 5.75); g.add(nucleo);
+    }
+    // deriva única, alta y en flecha
+    const der = som(placa([[1.3, 0.55], [4.5, 3.7], [5.45, 3.7], [5.2, 0.55]], 0.09, M)); der.geometry.rotateY(-Math.PI / 2); der.position.x = 0.045;
+    const punta = som(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.2), M2)); punta.position.set(0, 3.72, 4.95);
     return g;
   }
   function crearCazasE(f) {

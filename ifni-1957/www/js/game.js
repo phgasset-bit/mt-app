@@ -9,8 +9,9 @@
 
   Humanos.cargar();
   // ---------- ajustes ----------
-  const AJ = { sens: 1, vol: 0.9, auto: true, zurdo: false, dif: 1, calidad: 'alta', calAuto: true, invVuelo: false, giro: 'mira', giroSens: 1, volante: true, gesto: true };
+  const AJ = { sens: 1, vol: 0.9, auto: true, zurdo: false, dif: 1, calidad: 'alta', calAuto: true, invVuelo: false, giro: 'siempre', giroSens: 1, volante: true, gesto: true };
   try { Object.assign(AJ, JSON.parse(localStorage.getItem('ifni_aj') || '{}')); } catch (e) {}
+  if (AJ.giroV !== 2) { AJ.giroV = 2; AJ.giro = 'siempre'; AJ.movVisto = false; } // el giro del teléfono mueve la vista siempre, no solo con la mira
   let ayuda = null; const caidas = {}; // ayuda: etapa que se juega en Recluta tras caer dos veces
   const guardarAJ = () => { try { localStorage.setItem('ifni_aj', JSON.stringify(Object.assign({}, AJ, ayuda ? { dif: ayuda.dif } : {}))); } catch (e) {} };
 
@@ -2060,7 +2061,7 @@
       if (G.lento > 0) { G.lento -= dt; dt *= 0.3; }
       G.t += dt; gritoT -= dt; G.viva = Math.max(0, G.viva - dt); G.vivaCD = Math.max(0, G.vivaCD - dt);
       aplicaGiro();
-      if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: con la MIRA puesta, muévelo para afinar el tiro; ladéalo para asomarte o conducir', 6); }
+      if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: gíralo para mirar y apuntar; ladéalo para asomarte o conducir', 6); }
       if (G.vuelo) actualizaVuelo(dt); else { actualizaJugador(dt); actualizaArma(dt); }
       for (const s of G.sold) actualizaSoldado(s, dt);
       if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);

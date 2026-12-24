@@ -126,6 +126,11 @@ const World = (() => {
     // ruido de grano fino sobre un lienzo (multiplicador de luminancia)
     const grano = (g, w, h, amp) => { const id = g.getImageData(0, 0, w, h), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0); };
     const rw = (t, rx, ry) => { t.wrapS = t.wrapT = C.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = 4; return t; };
+    // bocanada de humo o polvo: varios lóbulos irregulares en vez de un disco
+    TEX.bocanada = canvasTex(128, 128, (g, w) => {
+      for (let i = 0; i < 22; i++) { const a = Math.random() * 6.28, d = Math.random() * 30, x = 64 + Math.cos(a) * d, y = 64 + Math.sin(a) * d, r = 14 + Math.random() * 22, c = 215 + Math.random() * 40 | 0, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + c + ',' + c + ',' + c + ',.5)'); gr.addColorStop(0.6, 'rgba(' + c + ',' + c + ',' + c + ',.2)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }
+      const m = g.createRadialGradient(64, 64, 40, 64, 64, 64); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = m; g.fillRect(0, 0, w, w); g.globalCompositeOperation = 'source-over';
+    });
     // roca: vetas, grietas y líquenes
     TEX.roca = rw(canvasTex(256, 256, (g, w, h) => {
       g.fillStyle = 'rgb(205,203,198)'; g.fillRect(0, 0, w, h);
@@ -175,6 +180,13 @@ const World = (() => {
       for (let i = 0; i < 7; i++) rama(64 + (i - 3) * 4, 128, -Math.PI / 2 + (i - 3) * 0.3 + (Math.random() - 0.5) * 0.2, 26 + Math.random() * 12, 3);
     });
     TEX.mata.anisotropy = 4;
+    // copa de argán: masa de hoja menuda con huecos, recortada por alfa
+    TEX.copa = canvasTex(128, 128, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      for (let i = 0; i < 1500; i++) { const a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 56, x = 64 + Math.cos(a) * d, y = 62 + Math.sin(a) * d * 0.78, c = 70 + Math.random() * 120 | 0; g.fillStyle = 'rgba(' + (c * 0.86 | 0) + ',' + c + ',' + (c * 0.58 | 0) + ',.95)'; g.beginPath(); g.ellipse(x, y, 1.6 + Math.random() * 3.2, 1 + Math.random() * 1.6, Math.random() * 3.14, 0, 6.3); g.fill(); }
+      g.strokeStyle = 'rgba(70,54,36,.9)'; g.lineWidth = 2; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(64, 120); g.quadraticCurveTo(64 + (i - 3) * 9, 90, 64 + (i - 3) * 16, 62 + Math.random() * 14); g.stroke(); }
+    });
+    TEX.copa.anisotropy = 4;
     // tronco de palmera: cicatrices de las hojas viejas
     TEX.tronco = rw(canvasTex(64, 64, (g, w, h) => {
       g.fillStyle = 'rgb(200,196,186)'; g.fillRect(0, 0, w, h);
@@ -367,7 +379,7 @@ const World = (() => {
       scn.add(new C.Points(g, new C.PointsMaterial({ color: 0xdfe6ff, size: 1.4, sizeAttenuation: false, fog: false })));
     } else {
       for (let i = 0; i < 14; i++) {
-        const nube = new C.Sprite(new C.SpriteMaterial({ map: T.humo, color: lin(0xffffff), opacity: 0.35 + R() * 0.3, fog: false, depthWrite: false, transparent: true }));
+        const nube = new C.Sprite(new C.SpriteMaterial({ map: T.bocanada, color: lin(0xffffff), opacity: 0.5 + R() * 0.3, fog: false, depthWrite: false, transparent: true }));
         const a = R() * 6.28, r = 250 + R() * 350; nube.position.set(Math.cos(a) * r, 150 + R() * 90, Math.sin(a) * r); nube.scale.set(120 + R() * 140, 30 + R() * 30, 1); scn.add(nube);
       }
     }
@@ -494,11 +506,11 @@ const World = (() => {
         const p = punto(); if (!p) continue; const [x, z] = p, y0 = height(x, z), s = 0.8 + R() * 0.7;
         tr.push(mtx(x, y0 + 0.8 * s, z, (R() - 0.5) * 0.3, R() * 6, (R() - 0.5) * 0.3, s, s, s));
         tr.push(mtx(x + 0.3 * s, y0 + 1.5 * s, z, 0, R() * 6, 0.7, s * 0.6, s * 0.7, s * 0.6));
-        for (let q = 0; q < 4; q++) cr.push(mtx(x + (R() - 0.5) * 2.2 * s, y0 + (1.9 + R() * 0.8) * s, z + (R() - 0.5) * 2.2 * s, R(), R() * 6, R(), (1.1 + R() * 0.8) * s, (0.6 + R() * 0.4) * s, (1.1 + R() * 0.8) * s));
+        for (let q = 0; q < 6; q++) cr.push(mtx(x + (R() - 0.5) * 2.6 * s, y0 + (1.15 + R() * 0.8) * s, z + (R() - 0.5) * 2.6 * s, (R() - 0.5) * 0.3, R() * 6, (R() - 0.5) * 0.3, (2.4 + R() * 1.2) * s, (1.6 + R() * 0.7) * s, (2.4 + R() * 1.2) * s));
         addCircle(x, z, 0.35);
       }
       instancias(scn, new C.CylinderGeometry(0.12, 0.2, 1.7, 7), matT(0x7a6048, 'tronco'), tr, true, true);
-      instancias(scn, geoRoca(2.2, 2), matT(0x6a7844, 'follaje'), cr, true, false);
+      { const ic = instancias(scn, geoMata(), new C.MeshLambertMaterial({ map: T.copa, alphaTest: 0.45, color: lin(noche ? 0x6a7658 : 0x8f9a6c) }), cr, true, false); if (ic) ic.receiveShadow = false; }
     } else {
       const mt = [];
       for (let i = 0; i < 150; i++) { const p = punto(); if (!p) continue; const [x, z] = p, s = 0.5 + R() * 0.9; mt.push(mtx(x, height(x, z) - 0.05, z, 0, R() * 6, 0, s * 2.1, s * 1.25, s * 2.1)); }
@@ -816,7 +828,7 @@ const World = (() => {
       const pz = (m, x, y, z, sx, sy, sz) => { const o = new C.Mesh(Gm.caja, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; arma.add(o); };
       pz(madera, 0, 0, 0.02, 0.045, 0.06, 0.66); pz(madera, 0, -0.035, 0.4, 0.045, 0.1, 0.2); pz(madera, 0, -0.05, 0.52, 0.048, 0.125, 0.1);
       const cil = (m, r, l, y, z) => { const o = new C.Mesh(Gm.canon || (Gm.canon = new C.CylinderGeometry(1, 1, 1, 7).rotateX(Math.PI / 2)), m); o.position.set(0, y, z); o.scale.set(r, r, l); o.castShadow = true; arma.add(o); };
-      cil(hierro, 0.012, 0.62, 0.03, -0.46); cil(hierro, 0.02, 0.2, 0.035, 0.1); pz(hierro, 0.035, 0.04, 0.12, 0.05, 0.012, 0.012); pz(hierro, 0, 0.05, -0.74, 0.006, 0.025, 0.012); pz(hierro, 0, -0.045, 0.12, 0.012, 0.05, 0.1);
+      cil(hierro, 0.012, 0.62, 0.03, -0.46); cil(hierro, 0.02, 0.2, 0.035, 0.1); if (team === 'L') pz(mat(0xaab0b4, 'phong', { shininess: 110 }), 0, 0.012, -0.9, 0.005, 0.026, 0.25); pz(hierro, 0.035, 0.04, 0.12, 0.05, 0.012, 0.012); pz(hierro, 0, 0.05, -0.74, 0.006, 0.025, 0.012); pz(hierro, 0, -0.045, 0.12, 0.012, 0.05, 0.1);
       return { g, cadera: B.cadera, torso: B.columna, cabeza: B.cabeza, legL: B.musloI, legR: B.musloD, rodL: B.piernaI, rodR: B.piernaD, armL: B.brazoI, armR: B.brazoD, codoL: B.antebrazoI, codoR: B.antebrazoD, arma, humano: true };
     }
     const Gm = geo(), g = new C.Group(); g.rotation.order = 'YXZ';

@@ -78,6 +78,8 @@ const Snd = (() => {
   function clic() { if (ctx) ruido(0.03, 2800, 2000, 0.25, 0, 0, 'bandpass'); }
   function recarga() { if (!ctx) return; ruido(0.05, 1800, 1200, 0.3, 0, 0.2, 'bandpass'); ruido(0.08, 2600, 1500, 0.3, 0, 1.2, 'bandpass'); ruido(0.05, 3000, 2000, 0.3, 0, 2.0, 'bandpass'); }
   function silbido(pan) { if (ctx) ruido(0.16, 5200, 1200, 0.35, pan, 0, 'bandpass'); }
+  // choque de aceros: parada de un golpe de arma blanca
+  function acero(pan) { if (!ctx) return; ruido(0.05, 6500, 3800, 0.55, pan || 0, 0, 'bandpass'); tono('triangle', 2100, 1500, 0.22, 0.22, pan || 0, 0); tono('square', 3300, 2900, 0.12, 0.07, pan || 0, 0.01); }
   function impacto() { if (!ctx) return; tono('sine', 110, 50, 0.18, 0.8, 0, 0); ruido(0.12, 900, 200, 0.5, 0, 0); }
   function explosion(dist, pan) {
     if (!ctx) return;
@@ -161,5 +163,5 @@ const Snd = (() => {
     s.connect(a); a.connect(salida(pan || 0)); s.start(ctx.currentTime + (t0 || 0));
     return true;
   }
-  return { init, setVol, motor, musica, narrar, caida, disparo, cerrojo, clic, recarga, silbido, impacto, explosion, avion, corneta, voz, get listo() { return !!ctx; }, get cargadas() { return Object.keys(buf).length; } };
+  return { init, setVol, motor, musica, narrar, caida, disparo, cerrojo, clic, recarga, silbido, impacto, acero, explosion, avion, corneta, voz, get listo() { return !!ctx; }, get cargadas() { return Object.keys(buf).length; } };
 })();

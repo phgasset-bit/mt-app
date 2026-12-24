@@ -560,7 +560,7 @@ const World = (() => {
       const prev = i === 0 ? { x: m.inicio[0], z: m.inicio[1] } : m.fases[i - 1];
       if (f.tipo === 'take' && m.caza) blancos(scn, f, Math.atan2(prev.x - f.x, prev.z - f.z), R);
       if (f.tipo === 'take') f._spots = (f.poblado ? poblado : ({ rocas, morabito, aldea, trinchera })[f.pos] || parapeto)(scn, f, Math.atan2(prev.x - f.x, prev.z - f.z), R);
-      else if (f.tipo === 'hold') sacos(scn, f, R);
+      else if (f.tipo === 'hold') { sacos(scn, f, R); if (f.frontera) valla(scn, f); }
       else if (f.tipo === 'ambush') {
         f._spots = [];
         for (let k = 0; k < f.n; k++) {
@@ -755,6 +755,17 @@ const World = (() => {
     }
     for (let i = 0; i < 3; i++) { const a = face + (i - 1) * 0.8; spots.push({ x: f.x + Math.sin(a) * 4.5, z: f.z + Math.cos(a) * 4.5, yaw: a + Math.PI, muro: false }); }
     return spots;
+  }
+  function valla(scn, f) { // doble valla fronteriza con brechas, 50 m por delante del puesto
+    const malla = new C.MeshBasicMaterial({ map: canvasTex(64, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(150,156,160,0.95)'; g.lineWidth = 2; for (let i = -64; i < 128; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.stroke(); g.beginPath(); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } }, true), transparent: true, alphaTest: 0.3, side: C.DoubleSide });
+    malla.map.wrapS = malla.map.wrapT = C.RepeatWrapping; malla.map.repeat.set(6, 4);
+    const acero = mat(0x8a9094), postes = [];
+    for (const fila of [0, 1]) for (let x = -140; x < 140; x += 10) {
+      const z = f.z - 50 - fila * 7, alto = fila ? 6 : 4.5; postes.push(mtx(x, height(x, z) + alto / 2, z, 0, 0, 0, 0.14, alto, 0.14));
+      if (Math.abs(((x + 145) % 70) - 35) < 8) continue; // brecha abierta
+      const y0 = height(x, z), y1 = height(x + 10, z), p = new C.Mesh(new C.PlaneGeometry(10, alto), malla); p.position.set(x + 5, (y0 + y1) / 2 + alto / 2, z); p.rotation.z = Math.atan2(y1 - y0, 10); scn.add(p);
+    }
+    instancias(scn, new C.BoxGeometry(1, 1, 1), acero, postes, false, false);
   }
   function sacos(scn, f, R) {
     for (let i = -6; i <= 6; i++) {

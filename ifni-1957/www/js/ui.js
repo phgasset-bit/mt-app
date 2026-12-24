@@ -143,7 +143,7 @@ const UI = (() => {
     if (window.Ifni2027) { // modo centinela con el teléfono
       const b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
       b.innerHTML = '<span class="mis-n">Modo nuevo · con el teléfono</span>IFNI 2027<small>Centinela en un puesto de hoy: gírate con el teléfono, te atacan por todas partes.</small><small class="mejor">Tu récord: ' + (P.c2027 || 0) + ' oleadas</small>';
-      b.onclick = () => { if (alistando) return; Ifni2027.jugar(); }; l.appendChild(b);
+      b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === 'ifni2027')); Ifni2027.jugar(); }; l.appendChild(b);
     }
     if (window.IfniUltima) { // modo sin fin
       const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';

@@ -624,6 +624,65 @@
     if (P.vida >= 100) { aviso('No estás herido', 1.5); return; }
     P.curas--; G.curasUsadas = (G.curasUsadas || 0) + 1; P.vida = Math.min(100, P.vida + 50); $('dano').style.opacity = 0; aviso('Te vendas la herida: salud ' + Math.ceil(P.vida), 2.5);
   }
+  // ---------- Ceuta 2027: combate aéreo ----------
+  function modeloReactor(col) { // caza de ala en delta con planos canard, morro hacia -z
+    const g = new THREE.Group(), M = new THREE.MeshPhongMaterial({ color: lin(col), shininess: 30, side: THREE.DoubleSide }), osc = new THREE.MeshLambertMaterial({ color: lin(0x26292c) });
+    const tri = (pts, mat) => { const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); geo.computeVertexNormals(); const o = new THREE.Mesh(geo, mat); o.castShadow = true; g.add(o); return o; };
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 7.5, 12), M); f.rotation.x = Math.PI / 2; f.position.z = 0.6; f.castShadow = true; g.add(f);
+    const morro = new THREE.Mesh(new THREE.ConeGeometry(0.55, 3.4, 12), M); morro.rotation.x = -Math.PI / 2; morro.position.z = -4.85; g.add(morro);
+    const cab = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshPhongMaterial({ color: lin(0x7fa6b8), shininess: 120, transparent: true, opacity: 0.6 })); cab.scale.set(0.8, 0.75, 2.4); cab.position.set(0, 0.5, -2.2); g.add(cab);
+    for (const l of [-1, 1]) { tri([l * 0.5, -0.1, -1.6, l * 5.2, -0.1, 3.6, l * 0.5, -0.1, 4.2], M); tri([l * 0.5, 0.2, -3.2, l * 1.9, 0.2, -2.3, l * 0.5, 0.2, -2.1], M); }
+    tri([0, 0.5, 1.2, 0, 2.7, 4.3, 0, 0.5, 4.4], M);
+    const tob = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 0.9, 12), osc); tob.rotation.x = Math.PI / 2; tob.position.z = 4.7; g.add(tob);
+    return g;
+  }
+  function crearCazasE(f) {
+    G.cazasE = [];
+    for (let i = 0; i < f.n; i++) {
+      const m = modeloReactor(0xb7a57c), a = rnd(0, 6.28), pos = new V3(Math.sin(a) * 330, 150 + i * 25, -60 + Math.cos(a) * 330); scene.add(m);
+      const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xff4030, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.03, 0.03, 1); mk.renderOrder = 9; mk.position.y = 4; m.add(mk);
+      G.cazasE.push({ m, pos, yaw: a + Math.PI, roll: 0, hp: 60, t: 10 + i * 9, modo: 'ronda', fT: 0, humo: 0 });
+    }
+    cartel('¡CAZAS ENEMIGOS!'); aviso('Cazas enemigos marcados en rojo. CAÑÓN de cerca, o MISIL cuando la cruz esté sobre uno', 6);
+  }
+  function cazasVivos() { return G.cazasE ? G.cazasE.filter(j => j.hp > 0) : []; }
+  function blancoMisil() { // el caza enemigo más cercano a la cruz, dentro del cono del buscador
+    cam.updateMatrixWorld(); cam.getWorldPosition(_o); _f.set(0, 0, -1).applyQuaternion(cam.quaternion); let mejor = null, ma = 0.24;
+    for (const j of cazasVivos()) { _v.copy(j.pos).sub(_o); const d = _v.length(); if (d > 750) continue; const a = Math.acos(clamp(_v.dot(_f) / d, -1, 1)); if (a < ma) { ma = a; mejor = j; } }
+    return mejor;
+  }
+  function derribarCazaE(j, jug) {
+    j.hp = 0; j.cae = 5; j.m.children.forEach(o => { if (o.isSprite) o.visible = false; }); explosionFx(j.pos); Snd.explosion(j.pos.distanceTo(P.pos) * 0.4, panDe(j.pos));
+    if (jug) { G.derribos = (G.derribos || 0) + 1; marcaImpacto(true); cartel('¡DERRIBADO!'); }
+  }
+  function tiroACazaE(o, dir, tMax, dmg) {
+    for (const j of cazasVivos()) { _v.copy(j.pos).sub(o); const k = _v.dot(dir); if (k < 5 || k > tMax) continue; if (_v.addScaledVector(dir, -k).length() < 5 + k * 0.012) { j.hp -= dmg; G.aciertos++; chispas(j.pos); if (j.hp <= 0) derribarCazaE(j, true); else marcaImpacto(false); return true; } }
+    return false;
+  }
+  function actualizaCazasE(dt) {
+    const C = G.caza;
+    for (const j of G.cazasE) {
+      if (j.hp <= 0) { if (j.cae > 0) { j.cae -= dt; j.pos.y -= 30 * dt; j.pos.x -= Math.sin(j.yaw) * 50 * dt; j.pos.z -= Math.cos(j.yaw) * 50 * dt; j.roll += dt * 2.5; j.m.position.copy(j.pos); j.m.rotation.set(-0.6, j.yaw, j.roll, 'YXZ'); if (Math.random() < dt * 25) particula(j.pos.clone(), 0x24211f, rnd(2, 4), rnd(1.5, 2.5), 3, 0.4); if (j.cae <= 0 || j.pos.y < H(j.pos.x, j.pos.z) + 2) { j.cae = 0; explosionGrande(j.pos.clone()); scene.remove(j.m); } } continue; }
+      j.t -= dt; const enAire = C && !C.suelo && !C.caido && !P.muerto;
+      if (j.modo === 'ronda' && j.t <= 0 && enAire) { j.modo = 'ataca'; j.t = 16; }
+      if (j.modo === 'ataca' && (j.t <= 0 || !enAire)) { j.modo = 'ronda'; j.t = rnd(12, 20) / Math.min(1.3, AJ.dif); }
+      let tx, ty, tz;
+      if (j.modo === 'ataca') { tx = C.pos.x; ty = C.pos.y + 4; tz = C.pos.z; } else { const a = G.t * 0.11 + G.cazasE.indexOf(j) * 2.1; tx = Math.sin(a) * 300; tz = -60 + Math.cos(a) * 300; ty = 140 + G.cazasE.indexOf(j) * 25; }
+      const dx = tx - j.pos.x, dz = tz - j.pos.z, hd = Math.hypot(dx, dz);
+      let dy = Math.atan2(-dx, -dz) - j.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
+      const g = clamp(dy, -dt * 0.55, dt * 0.55); j.yaw += g; j.roll += (clamp(dy * 1.5, -1, 1) - j.roll) * Math.min(1, dt * 2);
+      j.pos.x -= Math.sin(j.yaw) * 66 * dt; j.pos.z -= Math.cos(j.yaw) * 66 * dt; j.pos.y += clamp(ty - j.pos.y, -22 * dt, 22 * dt); j.pos.y = Math.max(j.pos.y, H(j.pos.x, j.pos.z) + 30);
+      j.m.position.copy(j.pos); j.m.rotation.set(0, j.yaw, j.roll, 'YXZ');
+      if (j.hp < 35 && Math.random() < dt * 14) particula(j.pos.clone(), 0x3a3632, rnd(1.5, 3), rnd(1.2, 2), 2.4, 0.4);
+      // pasada de tiro: de cola o de frente, cerca y bien enfilado
+      j.fT -= dt;
+      if (j.modo === 'ataca' && enAire && hd < 260 && Math.abs(dy) < 0.16 && j.fT <= 0) {
+        j.fT = 0.22; const b = j.pos.clone(), fin = C.pos.clone().add(new V3(rnd(-6, 6), rnd(-4, 4), rnd(-6, 6))); trazadora(b, fin); Snd.disparo('mg', hd, panDe(j.pos));
+        if (Math.random() < (Math.abs(C.roll) > 0.45 ? 0.07 : 0.26)) { herir(P, 7, j.pos, false, false, 'caza'); G.temblor = Math.max(G.temblor, 0.5); if (!G.avisoCola) { G.avisoCola = true; aviso('¡Te tiran! Vira fuerte para sacudírtelo', 3); } }
+      }
+      if (j.modo === 'ataca' && hd < 60) { j.modo = 'ronda'; j.t = rnd(10, 16); }
+    }
+  }
   // ---------- Ceuta 2027: carros de combate enemigos ----------
   function crearCarrosE(f) {
     G.tanques = [];
@@ -1146,7 +1205,7 @@
     P.pos.set(m.inicio[0], 0, m.inicio[1]); P.pos.y = H(P.pos.x, P.pos.z);
     G.nido = null; G.salto = null; mg.g.visible = false; G.carro = null; G.caza = null; G.rescate = null; G.restos = null; $('mira').style.transform = '';
     if (m.caza) { // caza Buchón en cabecera de pista, motor al ralentí
-      const av = World.buchon(); scene.add(av);
+      const av = m.moderno ? modeloReactor(0x8a9299) : World.buchon(); scene.add(av);
       G.caza = { m: av, pos: new V3(m.pista.x, World.refs.pistaY + 1.93, m.pista.z0 - 6), yaw: 0, pitch: 0, roll: 0, v: 0, suelo: true, gasT: 6, mun: 420, cohetes: 8, cT: 0, n: 0, lastYaw: 0, lastPitch: 0, aterrizando: false, avisoT: 0 };
       P.yaw = 0; P.pitch = 0;
     }
@@ -1165,7 +1224,7 @@
     }
     G.camiones = null;
     if (m.convoy) { G.convoy = 100; G.camiones = [0, 1, 2].map(i => { const c = World.camion(); const z = m.inicio[1] + 12 + i * 12; c.pos = new V3(World.pathX(z), 0, z); scene.add(c.g); return c; }); }
-    $('bFuego').textContent = m.jeep ? 'AMETR.' : m.carro || m.caza ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = m.caza ? 'COHETE' : m.carro ? 'AMETR.' : 'FUEGO';
+    $('bFuego').textContent = m.jeep ? 'AMETR.' : m.carro || m.caza ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = m.caza ? (m.moderno ? 'MISIL' : 'COHETE') : m.carro ? 'AMETR.' : 'FUEGO';
     P.corre = P.corriendo = false; P.aliento = 1;
     ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec'].forEach(id => $(id).style.visibility = m.carro || m.caza ? 'hidden' : ''); if (m.nido) ['bCorre', 'bArma'].forEach(id => $(id).style.visibility = 'hidden');
     $('sGran').hidden = !!(m.carro || m.caza); $('sEsc').hidden = !!(m.caza || m.jeep); ['bCura', 'bMira', 'bViva'].forEach(id => $(id).style.visibility = m.caza ? 'hidden' : ''); if (m.jeep) $('bMira').style.visibility = 'hidden';
@@ -1213,6 +1272,7 @@
     G.carav = null; G.mortero = null;
     if (G.anillo) { scene.remove(G.anillo); G.anillo = null; }
     if (f.tipo === 'carros') crearCarrosE(f);
+    if (f.tipo === 'cazas') crearCazasE(f);
     if (f.tipo === 'caravana') { // convoy enemigo en marcha: hay que batirlo desde el aire antes de que escape
       if (G.columna) { scene.remove(G.columna); G.columna = null; }
       const dx = f.a[0] - f.de[0], dz = f.a[1] - f.de[1], L = Math.hypot(dx, dz);
@@ -1325,6 +1385,7 @@
     const f = G.fase; if (!f) return;
     G.faseT += dt;
     const dObj = Math.hypot(P.pos.x - f.x, P.pos.z - f.z);
+    if (f.tipo === 'cazas') { const n = cazasVivos().length; G.obj2 = 'Cazas enemigos: ' + n + ' · misiles: ' + G.caza.cohetes; if (!n) faseCumplida('Cielo despejado'); return; }
     if (f.tipo === 'carros') { const n = tanquesVivos().length; G.obj2 = 'Carros enemigos: ' + n + ' · proyectiles: ' + G.carro.obuses; if (!n) faseCumplida('Carros enemigos destruidos'); return; }
     if (f.tipo === 'take') {
       const n = enemigosVivos();
@@ -1909,6 +1970,7 @@
           const b = C.pos.clone().add(new V3(Math.cos(C.yaw) * (C.n % 2 ? 2 : -2), -0.2, -Math.sin(C.yaw) * (C.n % 2 ? 2 : -2)));
           _d.copy(_ap).add(new V3(rnd(-2.2, 2.2), rnd(-1, 1), rnd(-2.2, 2.2))).sub(b).normalize();
           const r = trazar(b, _d, 650, 'L'); _hit.copy(b).addScaledVector(_d, r.t);
+          if (G.cazasE) { cam.getWorldPosition(_o); _f.set(0, 0, -1).applyQuaternion(cam.quaternion); tiroACazaE(_o, _f, 420, 14); }
           Snd.disparo('mg', 0, 0); if (C.n % 2 === 0) trazadora(b, _hit.clone());
           if (r.s) { G.aciertos++; sangre(_hit, _d, true); herir(r.s, 95, P.pos, true, r.cabeza); } else if (r.t < 649) polvo(_hit, 2, 0.8);
           impactoCamion(b, _hit); // impacto en un camión del convoy
@@ -1920,6 +1982,8 @@
       const pide = G.cohetePed || (teclas.Space && !C.spc); C.spc = !!teclas.Space; G.cohetePed = false;
       if (pide) {
         if (C.cohetes <= 0) aviso('No quedan cohetes', 1.5); else {
+          const jm = G.cazasE ? blancoMisil() : null;
+          if (jm) { C.cohetes--; G.tiros++; const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(5, 5, 2.5); m.position.copy(C.pos); scene.add(m); G.proy.push({ tipo: 'misil', m, obj: jm, t: 7 }); Snd.silbido(0); aviso('Misil fuera · quedan ' + C.cohetes, 1.5); } else {
           C.cohetes--; G.tiros++; apunta(); const fin = _ap.clone(), lado = C.cohetes % 2 ? 3 : -3;
           const b = C.pos.clone().add(new V3(Math.cos(C.yaw) * lado, -0.4, -Math.sin(C.yaw) * lado)), dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L || 1);
           const q = C.m.children.find(x => x.name === 'cohete' && x.visible); if (q) q.visible = false;
@@ -1927,7 +1991,7 @@
           G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(190), t: L / 190, fin, jug: true });
           Snd.disparo('mauser', 0, 0); Snd.silbido(0); for (let i = 0; i < 4; i++) particula(b.clone().addScaledVector(dir, -i * 0.004), 0xe8e0d0, rnd(1, 2), rnd(0.8, 1.6), 2, 0.3);
           aviso(C.cohetes + ' cohetes', 1);
-        }
+        } }
       }
     } else G.cohetePed = false;
     if (!C.suelo && !C.aterrizando && !P.muerto && C.mun <= 0 && C.cohetes <= 0 && G.fase && G.fase.tipo === 'take') {
@@ -2032,6 +2096,7 @@
         continue;
       }
       if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, 11, 5, true); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 4.2 ? 2 : 1, p.jug); } } continue; }
+      if (p.tipo === 'misil') { const j = p.obj; _v.copy(j.pos).sub(p.m.position); const L = _v.length(); p.m.lookAt(j.pos); p.m.position.addScaledVector(_v, Math.min(1, 230 * dt / (L || 1))); if (Math.random() < dt * 40) particula(p.m.position.clone(), 0xe8e0d0, 1.2, 0.9, 1.6, 0.2); if (j.hp <= 0 || p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); } else if (L < 9) { scene.remove(p.m); G.proy.splice(i, 1); derribarCazaE(j, true); } continue; }
       if (p.tipo === 'obusE') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); polvo(p.fin, 2, 1); const dj = dist2D(p.fin, P.pos); Snd.explosion(dj * 0.5, panDe(p.fin)); G.temblor = Math.max(G.temblor, clamp(1.2 - dj / 30, 0, 1)); if (dj < 5.5) herir(P, dj < 2.5 ? 55 : 30, p.de, false, false, 'contracarro'); } continue; }
       p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);
       if (p.tipo === 'bomba' && p.estela != null) { p.m.lookAt(_v.copy(p.m.position).add(p.v)); p.estela -= dt; if (p.estela <= 0) { p.estela = 0.05; particula(p.m.position.clone(), 0xffffff, 0.9, 0.5, 1.2, 0); } }
@@ -2171,7 +2236,7 @@
     $('tVida').textContent = Math.ceil(P.vida); $('vida').firstElementChild.style.width = P.vida + '%';
     $('tCuras').textContent = P.curas; $('tBajas').textContent = G.bajas;
     $('tEsc').textContent = G.sold.filter(s => s.team === 'L' && !s.muerto).length;
-    if (G.caza) { const C = G.caza; $('tMun').textContent = C.mun; $('tRes').textContent = C.cohetes + ' cohetes'; $('tArma').textContent = 'Buchón · ' + Math.round(C.v * 3.6) + ' km/h · ' + Math.max(0, Math.round(C.pos.y - sueloCaza(C.pos.x, C.pos.z))) + ' m'; $('tArma').style.color = ''; }
+    if (G.caza) { const C = G.caza; $('tMun').textContent = C.mun; $('tRes').textContent = C.cohetes + (G.m.moderno ? ' misiles' : ' cohetes'); $('tArma').textContent = (G.m.moderno ? 'Caza · ' : 'Buchón · ') + Math.round(C.v * 3.6) + ' km/h · ' + Math.max(0, Math.round(C.pos.y - sueloCaza(C.pos.x, C.pos.z))) + ' m'; $('tArma').style.color = ''; }
     else if (G.vuelo) { $('tMun').textContent = G.vuelo.bombas; $('tRes').textContent = 'bombas'; $('tArma').textContent = 'Heinkel CASA 2.111'; $('tArma').style.color = ''; }
     else if (G.carro && G.carro.jeep) { $('tMun').textContent = Math.round(Math.abs(G.carro.vel) * 3.6); $('tRes').textContent = 'km/h'; $('tArma').textContent = 'Jeep Willys · ametralladora'; $('tArma').style.color = ''; }
     else if (G.carro) { const C = G.carro; $('tMun').textContent = C.rec > 0 ? '··' : 'LISTO'; $('tRes').textContent = C.obuses + ' proyectiles'; $('tArma').textContent = (G.m.moderno ? 'Carro de combate · cañón 120' : 'M-24 · cañón 75'); $('tArma').style.color = ''; }
@@ -2209,7 +2274,7 @@
       if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: gíralo para mirar y apuntar; ladéalo para asomarte o conducir', 6); }
       if (G.vuelo) actualizaVuelo(dt); else { actualizaJugador(dt); actualizaArma(dt); }
       for (const s of G.sold) actualizaSoldado(s, dt);
-      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); if (G.tanques) actualizaTanques(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
+      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); if (G.tanques) actualizaTanques(dt); if (G.cazasE) actualizaCazasE(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
       const combate = G.sold.some(s => s.team === 'E' && !s.muerto && s.alerta);
       G.gritoBat -= dt;
       if (combate && G.gritoBat <= 0) { G.gritoBat = rnd(11, 19); gritoAliado(); }

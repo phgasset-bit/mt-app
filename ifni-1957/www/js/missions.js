@@ -252,6 +252,18 @@ const MISIONES = [
     ]
   },
   {
+    id: 'ceuta_incursion', extra: true, ceuta: true, moderno: true, estrellas: ['nadie', 'cabezas:4', 'tiempo'], tit: 'Ceuta 2027: incursión', dato: 'Ficción · al otro lado de la valla, año 2027',
+    parte: ['Ficción, año 2027. Los drones salen de una base de lanzamiento a pocos kilómetros de la valla. Tu sección cruza de noche para dejarla fuera de servicio.',
+      'Dos objetivos militares, sin población: primero el puesto de guardia de los peñascos, después la base de lanzamiento atrincherada. Llevas fusil y ametralladora ligera, y puedes pedir MORTERO y apoyo AÉREO sobre el grupo enemigo más numeroso.'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
+    amp: 4, seed: 33.9, inicio: [0, 235], aliados: 8, clima: 'noche',
+    bumps: [[-30, 90, 40, 6], [20, -110, 60, 7], [-110, -20, 50, 6], [110, 40, 50, 6]],
+    fases: [
+      { tipo: 'take', x: -30, z: 90, n: 9, pos: 'rocas', nom: 'Toma el puesto de guardia' },
+      { tipo: 'take', x: 20, z: -110, n: 15, pos: 'trinchera', contra: 5, nom: 'Asalta la base de lanzamiento' }
+    ]
+  },
+  {
     id: 'ceuta_aire', extra: true, ceuta: true, moderno: true, estrellas: ['avion', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: combate aéreo', dato: 'Ficción · sobre el Estrecho, año 2027',
     parte: ['Ficción, año 2027. Tres cazas enemigos entran hacia la plaza. Despegas con un caza para cortarles el paso.',
       'Pulsa GAS y el avión despega solo. Los cazas enemigos van marcados en rojo: CAÑÓN de cerca, o MISIL cuando tengas la cruz sobre uno. Si te tiran, vira fuerte. Después bate desde el aire la batería antiaérea, que es un objetivo militar sin población, y vuelve a tomar tierra.'],

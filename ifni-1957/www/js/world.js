@@ -960,8 +960,8 @@ const World = (() => {
   }
 
   // carro ligero M-24 Chaffee: barcaza con glacis inclinado, tren de rodaje completo, torre fundida y cañón de 75 mm
-  function carro() {
-    const g = new C.Group(), verde = matV(0x6c7248, 'pintura', 14), oscuro = matV(0x33342c, 'pintura', 8), goma = mat(0x1e1e1c), acero = matV(0x54564c, null, 40), cadena = new C.MeshPhongMaterial({ color: lin(0x6a665c), map: tex().oruga.clone(), shininess: 24, specular: lin(0x33322e) });
+  function carro(col) {
+    const g = new C.Group(), verde = matV(col || 0x6c7248, 'pintura', 14), oscuro = matV(0x33342c, 'pintura', 8), goma = mat(0x1e1e1c), acero = matV(0x54564c, null, 40), cadena = new C.MeshPhongMaterial({ color: lin(0x6a665c), map: tex().oruga.clone(), shininess: 24, specular: lin(0x33322e) });
     cadena.map.needsUpdate = true; cadena.map.repeat.set(7, 2.3);
     const barcaza = new C.Group(); g.add(barcaza);
     const V = [], O = [], A = [], Gm = [], Cd = [];

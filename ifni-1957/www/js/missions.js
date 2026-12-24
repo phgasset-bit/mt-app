@@ -238,6 +238,18 @@ const MISIONES = [
     amp: 4, seed: 21.7, inicio: [0, 0], aliados: 10, clima: 'atardecer',
     bumps: [[0, 0, 40, 7], [-90, 120, 50, 6], [100, -130, 55, 7]],
     fases: [{ tipo: 'hold', infinito: true, centinela: true, x: 0, z: 0, t: 99999, cada: 12, n: 3, olas: 8, frontera: true, nom: 'Defiende el puesto' }]
+  },
+  {
+    id: 'ceuta_carros', extra: true, ceuta: true, moderno: true, estrellas: ['nadie', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: carros en la frontera', dato: 'Ficción · al sur de la valla, año 2027',
+    parte: ['Ficción, año 2027. Una sección de carros enemiga avanza hacia la valla. Mandas tres carros de combate que salen a su encuentro.',
+      'Primero los carros: están marcados en rojo y hacen falta dos impactos directos de CAÑÓN para destruir cada uno. No te quedes parado, que a un carro quieto le aciertan antes. Después, bate la posición de lanzadores que cubrían: es un objetivo militar, sin población.'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
+    desierto: true, amp: 3, seed: 31.3, inicio: [0, 235], aliados: 6, carro: true,
+    bumps: [[0, 60, 200, -2], [-110, -30, 60, 6], [115, 20, 60, 6], [0, -160, 70, 5]],
+    fases: [
+      { tipo: 'carros', x: 0, z: 20, n: 4, nom: 'Destruye los carros enemigos' },
+      { tipo: 'take', x: 0, z: -160, n: 14, pos: 'trinchera', nom: 'Bate la posición de lanzadores' }
+    ]
   }
 ];
 

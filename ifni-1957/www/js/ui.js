@@ -144,6 +144,9 @@ const UI = (() => {
       const b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
       b.innerHTML = '<span class="mis-n">Modo nuevo · con el teléfono</span>CEUTA 2027<small>Ficción: defiende la valla con armas de hoy. Ocho oleadas, drones, morteros y apoyo aéreo.</small><small class="mejor">Tu récord: ' + (P.c2027 || 0) + ' oleadas</small>';
       b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === 'ifni2027')); Ifni2027.jugar(); }; l.appendChild(b);
+      MISIONES.filter(m => m.ceuta).forEach(m => { const b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
+        b.innerHTML = '<span class="mis-n">Ceuta 2027 · ficción' + (P.hechas[m.id] ? ' · cumplida' : '') + '</span>' + esc(m.tit.replace('Ceuta 2027: ', '')) + '<small>' + esc(m.parte[0]) + '</small>';
+        b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(x => x.id === m.id)); Ifni2027.jugar(m.id); }; l.appendChild(b); });
     }
     if (window.IfniUltima) { // modo sin fin
       const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';

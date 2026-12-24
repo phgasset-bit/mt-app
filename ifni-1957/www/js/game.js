@@ -624,6 +624,51 @@
     if (P.vida >= 100) { aviso('No estás herido', 1.5); return; }
     P.curas--; G.curasUsadas = (G.curasUsadas || 0) + 1; P.vida = Math.min(100, P.vida + 50); $('dano').style.opacity = 0; aviso('Te vendas la herida: salud ' + Math.ceil(P.vida), 2.5);
   }
+  // ---------- Ceuta 2027: carros de combate enemigos ----------
+  function crearCarrosE(f) {
+    G.tanques = [];
+    for (let i = 0; i < f.n; i++) {
+      const c = World.carro(0xb39a68), x = clamp(f.x + (i - (f.n - 1) / 2) * 30 + rnd(-6, 6), -140, 140), z = f.z + rnd(-22, 22); scene.add(c.g);
+      const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xff4030, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.y = 4.2; c.g.add(mk);
+      G.tanques.push(Object.assign(c, { pos: new V3(x, H(x, z), z), yaw: Math.PI, vel: 0, hp: 3, muerto: false, team: 'E', t: rnd(5, 9) + i * 1.5, mk, polvoT: 0, para: rnd(95, 135) }));
+      c.g.position.copy(c.pos); c.g.rotation.y = Math.PI;
+    }
+    cartel('¡CARROS ENEMIGOS!'); aviso('Carros enemigos marcados en rojo: CAÑÓN contra ellos, dos impactos directos por carro. No te quedes parado', 6);
+  }
+  function tanquesVivos() { return G.tanques ? G.tanques.filter(c => !c.muerto) : []; }
+  function danoTanque(c, n, jug) {
+    if (c.muerto) return; c.hp -= n; chispas(new V3(c.pos.x, c.pos.y + 1.8, c.pos.z));
+    if (c.hp > 0) { if (jug) { marcaImpacto(false); aviso('¡Impacto! Otro más', 1.5); } return; }
+    c.muerto = true; c.g.remove(c.mk); explosionGrande(new V3(c.pos.x, c.pos.y + 1.5, c.pos.z)); G.temblor = Math.max(G.temblor, 0.7);
+    c.torre.rotation.z = rnd(-0.18, 0.18); c.torre.position.y += 0.12; c.cuna.rotation.x = 0.2; c.g.traverse(o => { if (o.material && o.material.color) { o.material = o.material.clone(); o.material.color.multiplyScalar(0.22); } });
+    c.humoT = 0; if (jug) { G.tanquesJ = (G.tanquesJ || 0) + 1; marcaImpacto(true); cartel('¡CARRO DESTRUIDO!'); }
+  }
+  function actualizaTanques(dt) {
+    for (const c of G.tanques) {
+      if (c.muerto) { c.humoT -= dt; if (c.humoT <= 0 && dist2D(c.pos, P.pos) < 260) { c.humoT = 0.35; particula(new V3(c.pos.x + rnd(-0.5, 0.5), c.pos.y + 2.2, c.pos.z + rnd(-0.5, 0.5)), 0x2a2622, rnd(1.6, 2.6), rnd(2.5, 4), 3, 0.3); } continue; }
+      // objetivo: el jugador o el carro propio más cercano
+      let obj = P, md = dist2D(c.pos, P.pos); for (const a of G.carros || []) { const d = dist2D(c.pos, a.pos) * 1.25; if (d < md) { md = d; obj = a; } }
+      const dx = obj.pos.x - c.pos.x, dz = obj.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+      let dy = Math.atan2(-dx, -dz) - c.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
+      const v = d > c.para ? (Math.abs(dy) < 0.6 ? 4.5 : 1.2) : 0; if (v) c.yaw += clamp(dy, -dt * 0.5, dt * 0.5);
+      c.vel += (v - c.vel) * Math.min(1, dt * 1.2); c.pos.x -= Math.sin(c.yaw) * c.vel * dt; c.pos.z -= Math.cos(c.yaw) * c.vel * dt; World.colisiona(c.pos, 2.1);
+      const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hA = H(c.pos.x - sy * 2.2, c.pos.z - cy * 2.2), hB = H(c.pos.x + sy * 2.2, c.pos.z + cy * 2.2);
+      c.pos.y = (hA + hB) / 2; c.g.position.copy(c.pos); c.g.rotation.set(Math.atan2(hA - hB, 4.4), c.yaw, 0, 'YXZ');
+      if (c.vel > 1) { c.polvoT -= dt; if (c.polvoT <= 0) { c.polvoT = 0.16; particula(new V3(c.pos.x + sy * 2.6, c.pos.y + 0.3, c.pos.z + cy * 2.6), 0xc9a982, 1.3, rnd(1, 1.8), 2.4, 0.5); } }
+      let dt2 = Math.atan2(-dx, -dz) - c.yaw - c.torre.rotation.y; while (dt2 > Math.PI) dt2 -= 6.283; while (dt2 < -Math.PI) dt2 += 6.283;
+      c.torre.rotation.y += clamp(dt2, -dt * 0.9, dt * 0.9);
+      c.t -= dt;
+      if (c.t <= 0 && Math.abs(dt2) < 0.07 && d < 260 && !P.muerto) {
+        c.t = rnd(9, 13) / Math.min(1.3, AJ.dif);
+        c.g.updateMatrixWorld(true); const b = c.boca.clone().applyMatrix4(c.cuna.matrixWorld);
+        const disp = obj === P ? (Math.abs(G.carro ? G.carro.vel : 0) > 2.5 ? 13 : 6.5) + d * 0.02 : 7, fin = new V3(obj.pos.x + rnd(-disp, disp), 0, obj.pos.z + rnd(-disp, disp)); fin.y = H(fin.x, fin.z) + 0.3;
+        const dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L);
+        Snd.explosion(dist2D(c.pos, P.pos) * 0.6, panDe(c.pos)); particula(b, 0xffe2a0, 3, 0.14, 1.5, 0, true); for (let i = 0; i < 4; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2), 2, 0.6);
+        const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(4, 4, 3); m.position.copy(b); m.lookAt(fin); scene.add(m);
+        G.proy.push({ tipo: 'obusE', m, v: dir.multiplyScalar(240), t: L / 240, fin, de: c.pos.clone() });
+      }
+    }
+  }
   // ---------- Ceuta 2027: drones de ataque que hay que derribar a tiros ----------
   function modeloDron() {
     const g = new THREE.Group(), gris = new THREE.MeshLambertMaterial({ color: lin(0x55595c), side: THREE.DoubleSide });
@@ -1112,11 +1157,11 @@
     if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = 0.4; }
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
-      const c = m.jeep ? World.jeep() : World.carro(); scene.add(c.g);
+      const c = m.jeep ? World.jeep() : World.carro(m.moderno ? 0x4f5638 : 0); scene.add(c.g);
       G.carro = Object.assign(c, { yaw: 0, vel: 0, rec: 0, obuses: 48, mgT: 0, n: 0, polvoT: 0, cab: 0, bal: 0, retro: 0 });
       if (m.jeep) G.carros = [1].map(lado => { const a = World.jeep(); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + 4, 0, m.inicio[1] + 12), yaw: 0, lado, t: 0, raf: 0, polvoT: 0, vel: 0 }); }); else
       // el resto de la sección: dos carros más que avanzan a los flancos y baten la posición
-      G.carros = [-1, 1].map(lado => { const a = World.carro(); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 16, 0, m.inicio[1] + 4), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0 }); });
+      G.carros = [-1, 1].map(lado => { const a = World.carro(m.moderno ? 0x4f5638 : 0); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 16, 0, m.inicio[1] + 4), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0 }); });
     }
     G.camiones = null;
     if (m.convoy) { G.convoy = 100; G.camiones = [0, 1, 2].map(i => { const c = World.camion(); const z = m.inicio[1] + 12 + i * 12; c.pos = new V3(World.pathX(z), 0, z); scene.add(c.g); return c; }); }
@@ -1167,6 +1212,7 @@
     G.faseT = 0; G.disparada = false; G.asalto = false; G.avisoEnemigo = false; G.desborde = 0; G.morteroT = rnd(16, 24); G.contraHecho = false;
     G.carav = null; G.mortero = null;
     if (G.anillo) { scene.remove(G.anillo); G.anillo = null; }
+    if (f.tipo === 'carros') crearCarrosE(f);
     if (f.tipo === 'caravana') { // convoy enemigo en marcha: hay que batirlo desde el aire antes de que escape
       if (G.columna) { scene.remove(G.columna); G.columna = null; }
       const dx = f.a[0] - f.de[0], dz = f.a[1] - f.de[1], L = Math.hypot(dx, dz);
@@ -1279,6 +1325,7 @@
     const f = G.fase; if (!f) return;
     G.faseT += dt;
     const dObj = Math.hypot(P.pos.x - f.x, P.pos.z - f.z);
+    if (f.tipo === 'carros') { const n = tanquesVivos().length; G.obj2 = 'Carros enemigos: ' + n + ' · proyectiles: ' + G.carro.obuses; if (!n) faseCumplida('Carros enemigos destruidos'); return; }
     if (f.tipo === 'take') {
       const n = enemigosVivos();
       if (!G.avisoEnemigo && n.some(e => e.alerta)) { G.avisoEnemigo = true; voz('enemigo', null, 0.9, 0); }
@@ -1492,7 +1539,7 @@
     return { dia, idx, mod, hecha, diaR, texto: MISIONES[idx].tit + ', ' + mod.t, premio: '₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro };
   }
   window.IfniDiaria = { info: diaria, jugar() { G_diaria = diaria(); abrirParte(G_diaria.idx); } };
-  window.Ifni2027 = { jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === 'ifni2027')); } };
+  window.Ifni2027 = { jugar(id) { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === (id || 'ifni2027'))); } };
   window.IfniUltima = { abierta: () => misionAbierta('ultima'), jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.infinito)); } };
   window.IfniDif = { get: () => ayuda ? ayuda.dif : AJ.dif, set(v) { ayuda = null; AJ.dif = v; guardarAJ(); } };
   // campaña: varias misiones seguidas como etapas; entre una y otra se conservan salud, vendas y granadas
@@ -1663,7 +1710,7 @@
     Snd.motor(P.muerto ? -1 : Math.min(1, Math.abs(C.vel) / (J ? 15 : 7.5)));
   }
   function actualizaCarrosAliados(dt) {
-    const f = G.fase, enem = f ? enemigosVivos() : [];
+    const f = G.fase, enem = f ? enemigosVivos().concat(tanquesVivos()) : [];
     for (const c of G.carros) {
       if (c.jeep) { // jeep de escolta: sigue al del jugador y su ametralladora bate a los que tiran
         const sj = Math.sin(G.carro.yaw), cj = Math.cos(G.carro.yaw), tx = P.pos.x + sj * 11 + cj * 3.5, tz = P.pos.z + cj * 11 - sj * 3.5, dx = tx - c.pos.x, dz = tz - c.pos.z, d = Math.hypot(dx, dz);
@@ -1731,7 +1778,9 @@
     if (C.obuses <= 0) { aviso('No quedan proyectiles: usa la ametralladora', 2); return; }
     C.obuses--; C.rec = 3.4; C.retro = 0.45; G.tiros++;
     cam.updateMatrixWorld(); cam.getWorldPosition(_o); dirCamara(_d, 0.004);
-    const r = trazar(_o, _d, 380, 'L'), obj = _o.clone().addScaledVector(_d, r.t);
+    const r = trazar(_o, _d, 380, 'L'); let tImp = r.t;
+    for (const c of tanquesVivos()) { _v.set(c.pos.x - _o.x, c.pos.y + 1.4 - _o.y, c.pos.z - _o.z); const k = _v.dot(_d); if (k > 4 && k < tImp && _v.addScaledVector(_d, -k).length() < 3 + k * 0.004) tImp = k; }
+    const obj = _o.clone().addScaledVector(_d, tImp);
     C.g.updateMatrixWorld(true); const b = C.boca.clone().applyMatrix4(C.cuna.matrixWorld), dir = obj.clone().sub(b), L = dir.length(); dir.divideScalar(L || 1);
     Snd.disparo('canon', 0, 0); G.temblor = Math.max(G.temblor, 0.8);
     particula(b, 0xffe2a0, 3.2, 0.14, 1.5, 0, true); for (let i = 0; i < 5; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2.2), 2, 0.6);
@@ -1982,7 +2031,8 @@
         if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); Snd.explosion(dist2D(p.fin, P.pos) * 0.5, panDe(p.fin)); if (dist2D(p.fin, P.pos) < 4.5) { herir(P, 80, p.de, false, false, 'contracarro'); G.temblor = 1; } }
         continue;
       }
-      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, 11, 5, true); } continue; }
+      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, 11, 5, true); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 4.2 ? 2 : 1, p.jug); } } continue; }
+      if (p.tipo === 'obusE') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); polvo(p.fin, 2, 1); const dj = dist2D(p.fin, P.pos); Snd.explosion(dj * 0.5, panDe(p.fin)); G.temblor = Math.max(G.temblor, clamp(1.2 - dj / 30, 0, 1)); if (dj < 5.5) herir(P, dj < 2.5 ? 55 : 30, p.de, false, false, 'contracarro'); } continue; }
       p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);
       if (p.tipo === 'bomba' && p.estela != null) { p.m.lookAt(_v.copy(p.m.position).add(p.v)); p.estela -= dt; if (p.estela <= 0) { p.estela = 0.05; particula(p.m.position.clone(), 0xffffff, 0.9, 0.5, 1.2, 0); } }
       const h = H(p.m.position.x, p.m.position.z);
@@ -2124,7 +2174,7 @@
     if (G.caza) { const C = G.caza; $('tMun').textContent = C.mun; $('tRes').textContent = C.cohetes + ' cohetes'; $('tArma').textContent = 'Buchón · ' + Math.round(C.v * 3.6) + ' km/h · ' + Math.max(0, Math.round(C.pos.y - sueloCaza(C.pos.x, C.pos.z))) + ' m'; $('tArma').style.color = ''; }
     else if (G.vuelo) { $('tMun').textContent = G.vuelo.bombas; $('tRes').textContent = 'bombas'; $('tArma').textContent = 'Heinkel CASA 2.111'; $('tArma').style.color = ''; }
     else if (G.carro && G.carro.jeep) { $('tMun').textContent = Math.round(Math.abs(G.carro.vel) * 3.6); $('tRes').textContent = 'km/h'; $('tArma').textContent = 'Jeep Willys · ametralladora'; $('tArma').style.color = ''; }
-    else if (G.carro) { const C = G.carro; $('tMun').textContent = C.rec > 0 ? '··' : 'LISTO'; $('tRes').textContent = C.obuses + ' proyectiles'; $('tArma').textContent = 'M-24 · cañón 75'; $('tArma').style.color = ''; }
+    else if (G.carro) { const C = G.carro; $('tMun').textContent = C.rec > 0 ? '··' : 'LISTO'; $('tRes').textContent = C.obuses + ' proyectiles'; $('tArma').textContent = (G.m.moderno ? 'Carro de combate · cañón 120' : 'M-24 · cañón 75'); $('tArma').style.color = ''; }
     else if (G.nido) { const N = G.nido; $('tMun').textContent = N.rec > 0 ? '··' : N.mun; $('tRes').textContent = N.cintas + ' cintas'; $('tArma').textContent = 'ALFA mod. 44 · calor ' + Math.round(N.calor) + ' %'; $('tArma').style.color = N.bloqueo ? '#ff5a4a' : N.calor > 70 ? '#ffb347' : ''; }
     else { $('tMun').textContent = G.recT > 0 ? '··' : a.mun; $('tRes').textContent = a.res; $('tArma').textContent = a.nom; $('tArma').style.color = ''; }
     $('municion').classList.toggle('seca', !G.caza && !G.vuelo && !G.carro && !G.nido && a.res <= 0 && a.mun <= a.carg * 0.4);
@@ -2159,7 +2209,7 @@
       if (!AJ.movVisto && G.t > 7 && (MOV.giro || MOV.grav) && !G.caza && !G.vuelo) { AJ.movVisto = true; guardarAJ(); aviso('Tu teléfono también es un mando: gíralo para mirar y apuntar; ladéalo para asomarte o conducir', 6); }
       if (G.vuelo) actualizaVuelo(dt); else { actualizaJugador(dt); actualizaArma(dt); }
       for (const s of G.sold) actualizaSoldado(s, dt);
-      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
+      if (G.armados.length) actualizaArmados(dt); actualizaBotin(dt); actualizaProyectiles(dt); if (G.drones && G.drones.length) actualizaDrones(dt); if (G.tanques) actualizaTanques(dt); actualizaFase(dt); if (G.rescate || G.restos) actualizaRescate(dt); if (G.camiones) actualizaConvoy(dt); actualizaEfectos(dt); actualizaSangre(dt); actualizaVainas(dt);
       const combate = G.sold.some(s => s.team === 'E' && !s.muerto && s.alerta);
       G.gritoBat -= dt;
       if (combate && G.gritoBat <= 0) { G.gritoBat = rnd(11, 19); gritoAliado(); }

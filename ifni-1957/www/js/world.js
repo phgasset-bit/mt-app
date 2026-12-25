@@ -448,7 +448,7 @@ const World = (() => {
     if (m.mar) { const w = new C.Mesh(new C.PlaneGeometry(2600, 1000), new C.MeshPhongMaterial({ color: lin(noche ? 0x16303e : 0x2c6378), shininess: 80, specular: lin(0x99aabb), transparent: true, opacity: 0.94 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -1.1, 730); scn.add(w); }
 
     // zonas libres
-    const libres = m.fases.map(f => [f.x, f.z, f.poblado ? 36 : m.caza && f.tipo === 'take' ? 66 : 16]).concat([[m.inicio[0], m.inicio[1], 10]]);
+    const libres = m.fases.map(f => [f.x, f.z, f.poblado ? 36 : f.pos === 'barrio' ? 44 : m.caza && f.tipo === 'take' ? 66 : 16]).concat([[m.inicio[0], m.inicio[1], 10]]);
     if (m.fuerte) libres.push([m.fuerte[0], m.fuerte[1], 26]);
     const libre = (x, z, r) => libres.every(l => (x - l[0]) ** 2 + (z - l[1]) ** 2 > (l[2] - (r || 0)) ** 2) && Math.abs(x - pathX(z)) > 4.5;
     const punto = (r) => { for (let t = 0; t < 20; t++) { const x = (R() - 0.5) * 300, z = 268 - R() * 540; if (libre(x, z, r)) return [x, z]; } return null; };
@@ -559,7 +559,7 @@ const World = (() => {
     m.fases.forEach((f, i) => {
       const prev = i === 0 ? { x: m.inicio[0], z: m.inicio[1] } : m.fases[i - 1];
       if (f.tipo === 'take' && m.caza) blancos(scn, f, Math.atan2(prev.x - f.x, prev.z - f.z), R);
-      if (f.tipo === 'take') f._spots = (f.poblado ? poblado : ({ rocas, morabito, aldea, trinchera })[f.pos] || parapeto)(scn, f, Math.atan2(prev.x - f.x, prev.z - f.z), R);
+      if (f.tipo === 'take') f._spots = (f.poblado ? poblado : ({ rocas, morabito, aldea, trinchera, barrio })[f.pos] || parapeto)(scn, f, Math.atan2(prev.x - f.x, prev.z - f.z), R);
       else if (f.tipo === 'hold') { sacos(scn, f, R); if (f.frontera) valla(scn, f); }
       else if (f.tipo === 'ambush') {
         f._spots = [];
@@ -741,6 +741,34 @@ const World = (() => {
       spots.push({ x: x - Math.sin(a) * 1.2 * (g ? (lx < 0 ? -1 : 1) : 1), z: z - Math.cos(a) * 1.2 * (g ? (lx < 0 ? -1 : 1) : 1), yaw: g ? face + Math.PI : a + Math.PI, muro: !g });
     });
     for (let i = 0; i < 3; i++) { const [x, z] = P2((i - 1) * 3.5, 1); spots.push({ x, z, yaw: face + Math.PI, muro: false }); }
+    return spots;
+  }
+  // calle de ciudad: dos hileras de casas encaladas de dos alturas, barricadas de sacos cruzando la calzada
+  function barrio(scn, f, face, R) {
+    const spots = [], cal = [muro(0xf1ece0), muro(0xe6dcc6), muro(0xdcd3c0)], zoc = mat(0x8fa9bb), osc = mat(0x2a2620);
+    const cs = Math.cos(face), sn = Math.sin(face), P2 = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
+    let n = 0;
+    for (const lado of [-1, 1]) for (let k = 0; k < 7; k++) {
+      const lz = 31 - k * 10.4, wd = 8.6 + R() * 1.2, dp = 6.5 + R() * 1.5, alto = (k + (lado > 0 ? 1 : 0)) % 3 === 0 ? 3.6 + R() : 6 + R() * 2, [x, z] = P2(lado * (7.2 + dp / 2), lz), y = height(x, z);
+      const fc = face - lado * Math.PI / 2, s2 = Math.sin(fc), c2 = Math.cos(fc), fx = x + s2 * (dp / 2 + 0.03), fz = z + c2 * (dp / 2 + 0.03); // fachada a la calle
+      grupoEd = [];
+      caja(wd, alto + 1.5, dp, cal[n % 3], x, y + alto / 2 - 0.75, z, fc, scn, true); caja(wd + 0.3, 0.45, dp + 0.3, cal[(n + 1) % 3], x, y + alto + 0.15, z, fc, scn, false);
+      caja(wd + 0.06, 0.9, dp + 0.06, zoc, x, y + 0.3, z, fc, scn, false); // zócalo azul
+      puerta(scn, fx - c2 * wd * 0.22, y, fz + s2 * wd * 0.22, fc, 1, 2, [0x3f7fb0, 0x2d6a55, 0x7a5a3c][n % 3]);
+      ventana(scn, fx + c2 * wd * 0.22, y + 1.6, fz - s2 * wd * 0.22, fc, 0.9, 1, 0x4f8fc0);
+      if (alto > 5) for (const u of [-0.28, 0.05, 0.3]) ventana(scn, fx + c2 * wd * u, y + 4.3, fz - s2 * wd * u, fc, 0.8, 1.1, 0x4f8fc0);
+      if (n % 4 === 1) caja(2.6, 0.08, 1.5, mat([0xa84432, 0x3d6a8a][n % 2]), fx + s2 * 0.75 + c2 * wd * 0.22, y + 2.5, fz + c2 * 0.75 - s2 * wd * 0.22, fc, scn, false); // toldo
+      edificio(x, z, Math.max(wd, dp) * 0.6, 3);
+      for (const u of [-0.27, 0.27]) addCircle(x + c2 * wd * u, z - s2 * wd * u, dp * 0.52);
+      if ((k + (lado > 0 ? 1 : 0)) % 2 === 0 && k > 0) (f._casas = f._casas || []).push({ x, z, px: fx - c2 * wd * 0.22 + s2 * 1.7, pz: fz + s2 * wd * 0.22 + c2 * 1.7, alto });
+      else if (k > 0) spots.push({ x: fx + s2 * 1.1 + c2 * wd * 0.4, z: fz + c2 * 1.1 - s2 * wd * 0.4, yaw: face + Math.PI, muro: false });
+      n++;
+    }
+    for (const [lz, lx0] of [[16, -2.5], [-3, 2.5], [-22, -2], [-34, 0]]) { // barricadas: dejan paso por un lado
+      const [x, z] = P2(lx0, lz); muroPiedra(scn, x, z, 7.5, 1.15, 0.8, face, R);
+      for (const u of [-2.4, 0, 2.4]) { const [sx, sz] = P2(lx0 + u, lz - 1.3); spots.push({ x: sx, z: sz, yaw: face + Math.PI, muro: true }); }
+    }
+    for (const [lx, lz] of [[-4, 6], [4.5, -12], [-4.5, -28]]) { const [x, z] = P2(lx, lz), y = height(x, z); caja(1.5, 1.1, 1.1, osc, x, y + 0.45, z, face + lx, scn, true); addCircle(x, z, 0.9); } // cajones en la calzada
     return spots;
   }
   // línea de trinchera con sacos terreros en zigzag

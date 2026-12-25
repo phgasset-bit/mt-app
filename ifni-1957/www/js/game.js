@@ -142,12 +142,21 @@
       muzz = -0.5; izq = nar ? -0.3 : -0.3;
     } else if (id === 'g36' || id === 'mg4') { // fusil de asalto actual; la ametralladora ligera lleva caja de cinta y bípode
       if (id === 'mg4') { pieza(B(0.11, 0.1, 0.12), mNegro2, -0.03, -0.1, -0.05, g); pieza(Cy(0.006, 0.22, 6), mMetal, -0.03, -0.06, -0.5, g, 0.5); pieza(Cy(0.006, 0.22, 6), mMetal, 0.03, -0.06, -0.5, g, 0.5); pieza(Cy(0.014, 0.16, 8), mMetal, 0, 0.012, -0.76, g); }
-      pieza(B(0.05, 0.085, 0.5), mNegro, 0, 0, 0.05, g); pieza(B(0.053, 0.062, 0.3), mNegro, 0, -0.002, -0.34, g);
-      pieza(Cy(0.011, 0.2, 8), mMetal, 0, 0.012, -0.58, g); pieza(Cy(0.015, 0.05, 8), mMetal, 0, 0.012, -0.69, g);
-      pieza(B(0.03, 0.02, 0.34), mNegro, 0, 0.062, 0.0, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, 0.15, g); pieza(B(0.03, 0.03, 0.04), mNegro, 0, 0.045, -0.15, g);
-      pieza(B(0.034, 0.19, 0.075), mNegro2, 0, -0.13, 0.0, g, -0.14); pieza(B(0.036, 0.1, 0.05), mNegro, 0, -0.085, 0.2, g, 0.3);
-      pieza(B(0.042, 0.1, 0.28), mNegro, 0, -0.012, 0.43, g); pieza(B(0.046, 0.115, 0.02), mNegro2, 0, -0.015, 0.575, g);
-      for (let i = 0; i < 5; i++) pieza(B(0.055, 0.012, 0.018), mNegro2, 0, 0.012, -0.24 - i * 0.045, g); { const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 20, 1, true), new THREE.MeshPhongMaterial({ color: lin(0x3a3c40), shininess: 35, side: THREE.DoubleSide, fog: false })); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.112, 0.02); g.add(tubo); pieza(B(0.012, 0.022, 0.05), mNegro2, 0, 0.082, 0.02, g); miraY = 0.112; } // visor: un aro hueco por el que se mira pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
+      { // fusil moderno genérico: cajón y guardamanos de polímero con perfil, carril, cargador curvo traslúcido y culata de esqueleto
+        const pol = new THREE.MeshPhongMaterial({ color: lin(0x26282b), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0009, shininess: 16, specular: lin(0x555555), fog: false }), pol2 = new THREE.MeshPhongMaterial({ color: lin(0x34373a), map: T.pintura, shininess: 24, specular: lin(0x666666), fog: false });
+        const carg = new THREE.MeshPhongMaterial({ color: lin(0x3a3f3c), transparent: true, opacity: 0.82, shininess: 70, specular: lin(0xbbbbbb), fog: false }), hueco = new THREE.MeshBasicMaterial({ color: 0x050505, fog: false }), laton = new THREE.MeshPhongMaterial({ color: lin(0xb08a3c), shininess: 90, fog: false });
+        g.add(new THREE.Mesh(perfil([[-0.5, -0.03], [-0.5, 0.036], [-0.21, 0.04], [-0.19, 0.053], [0.27, 0.053], [0.3, 0.032], [0.3, -0.04], [0.25, -0.046], [0.05, -0.046], [-0.06, -0.04], [-0.2, -0.034]], 0.052), pol));
+        g.add(new THREE.Mesh(perfil([[0.3, 0.036], [0.55, 0.03], [0.588, 0.02], [0.588, -0.1], [0.556, -0.106], [0.5, -0.028], [0.3, -0.03]], 0.04), pol2)); pieza(B(0.042, 0.03, 0.12), hueco, 0, -0.012, 0.46, g); pieza(B(0.046, 0.125, 0.014), mNegro2, 0, -0.04, 0.594, g); // culata con su hueco y cantonera
+        g.add(new THREE.Mesh(perfil([[0.16, -0.04], [0.216, -0.04], [0.252, -0.15], [0.196, -0.156]], 0.036), pol2)); // pistolete
+        pieza(B(0.008, 0.006, 0.1), pol, 0, -0.082, 0.11, g); pieza(B(0.008, 0.04, 0.006), pol, 0, -0.064, 0.062, g); pieza(B(0.005, 0.028, 0.008), mMetal, 0, -0.06, 0.125, g, 0.3); // guardamonte y gatillo
+        if (id === 'g36') { g.add(new THREE.Mesh(perfil([[-0.05, -0.042], [0.036, -0.042], [0.03, -0.13], [0.004, -0.216], [-0.066, -0.2], [-0.056, -0.12]], 0.03), carg)); for (let i = 0; i < 4; i++) pieza(Cy(0.004, 0.024, 6), laton, 0, -0.07 - i * 0.03, -0.012 - i * 0.004, g).rotation.x = 0.2; }
+        pieza(B(0.03, 0.012, 0.46), pol2, 0, 0.059, 0.03, g); for (let i = 0; i < 15; i++) pieza(B(0.034, 0.008, 0.012), pol, 0, 0.068, -0.18 + i * 0.03, g); // carril superior
+        for (const l of [-1, 1]) { for (let i = 0; i < 5; i++) pieza(B(0.004, 0.014, 0.03), hueco, l * 0.0262, 0.008, -0.25 - i * 0.048, g); pieza(B(0.004, 0.012, 0.22), pol2, l * 0.027, -0.018, -0.35, g); } // ventilación y carriles laterales
+        pieza(B(0.004, 0.022, 0.06), hueco, 0.0262, 0.02, 0.06, g); pieza(B(0.006, 0.012, 0.03), laton, 0.027, 0.02, 0.06, g); pieza(B(0.012, 0.012, 0.03), mMetal, -0.03, 0.03, -0.1, g); pieza(Cy(0.007, 0.012, 8), mMetal, -0.028, -0.02, 0.16, g).rotation.y = Math.PI / 2; // ventana de expulsión, palanca de montar y selector
+        pieza(Cy(0.0105, 0.22, 10), mMetal, 0, 0.012, -0.6, g); pieza(B(0.03, 0.04, 0.03), mMetal2, 0, 0.022, -0.53, g); pieza(Cy(0.015, 0.06, 10), mMetal, 0, 0.012, -0.7, g); for (let i = 0; i < 3; i++) pieza(B(0.032, 0.004, 0.008), hueco, 0, 0.012, -0.685 - i * 0.014, g); // cañón, toma de gases y apagallamas
+        pieza(B(0.03, 0.022, 0.07), pol2, 0, 0.078, 0.02, g); // montaje del visor
+      }
+      { const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 20, 1, true), new THREE.MeshPhongMaterial({ color: lin(0x3a3c40), shininess: 35, side: THREE.DoubleSide, fog: false })); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.112, 0.02); g.add(tubo); { const pr = new THREE.Mesh(new THREE.SphereGeometry(0.0016, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false })); pr.position.set(0, 0.112, 0.02); g.add(pr); } pieza(B(0.012, 0.022, 0.05), mNegro2, 0, 0.082, 0.02, g); miraY = 0.112; } // visor: un aro hueco por el que se mira pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
       muzz = -0.72; izq = -0.34;
     } else if (id === 'c90') { // lanzacohetes de hombro: tubo, cabeza de guerra asomando y alza de marco
       const oliva = new THREE.MeshPhongMaterial({ color: lin(0x4b5231), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0008, shininess: 22, specular: lin(0x3a3a30), fog: false }), cabeza = new THREE.MeshPhongMaterial({ color: lin(0x7c7a2c), map: T.pintura, shininess: 30, specular: lin(0x55552a), fog: false });
@@ -211,7 +220,12 @@
     return g;
   }
   const brazos = new THREE.Group(); vm.add(brazos);
-  let texTat = null;
+  let texTat = null, vmHoy = false, matCamu = null;
+  function mangaHoy(codo, mano) { // manga larga de camuflaje árido con puño, por encima del antebrazo
+    if (!matCamu) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#a3966f'; x.fillRect(0, 0, 64, 64); for (let i = 0; i < 260; i++) { x.fillStyle = ['#7d7650', '#5f6340', '#b9ad88', '#8c8058'][i % 4]; x.fillRect(Math.floor(Math.random() * 16) * 4, Math.floor(Math.random() * 16) * 4, 4 + 4 * (i % 3), 4 + 4 * (i % 2)); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 2); t.magFilter = THREE.NearestFilter; matCamu = new THREE.MeshLambertMaterial({ map: t, fog: false }); }
+    const fin = codo.clone().lerp(mano, 0.9), lejos = codo.clone().add(codo.clone().sub(mano).multiplyScalar(0.5));
+    tubo(0.068, 0.043, lejos, fin, matCamu, brazos); tubo(0.045, 0.04, fin, codo.clone().lerp(mano, 0.97), new THREE.MeshLambertMaterial({ color: lin(0x2b2d2a), fog: false }), brazos);
+  }
   // antebrazo esculpido colocado de la muñeca (en el arma) hacia el codo (fuera de pantalla)
   let matAnte = null;
   function antebrazoEsculpido(lado, mano, codo, pulgar, paleta) {
@@ -231,9 +245,10 @@
     if (Humanos.listo) {
       const paleta = Humanos.paletaAvatar(Progreso.P.avatar);
       const hI = new V3(-0.01, -0.07, izqZ), cI = new V3(-0.16, -0.42, 0.14), hD = new V3(0.025, -0.1, 0.17), cD = new V3(0.16, -0.42, 0.42);
-      const iz = antebrazoEsculpido('I', hI, cI, new V3(0.3, 0.6, -1), paleta);
-      antebrazoEsculpido('D', hD, cD, new V3(-0.4, 1, -0.4), paleta);
-      manoFP(new V3(hI.x, hI.y + 0.035, hI.z - 0.02), 'I', paleta[0]); manoFP(new V3(hD.x - 0.012, hD.y + 0.04, hD.z - 0.03), 'D', paleta[0]);
+      const iz = vmHoy ? null : antebrazoEsculpido('I', hI, cI, new V3(0.3, 0.6, -1), paleta);
+      if (!vmHoy) antebrazoEsculpido('D', hD, cD, new V3(-0.4, 1, -0.4), paleta);
+      manoFP(new V3(hI.x, hI.y + 0.035, hI.z - 0.02), 'I', vmHoy ? 0x2b2d2a : paleta[0]); manoFP(new V3(hD.x - 0.012, hD.y + 0.04, hD.z - 0.03), 'D', vmHoy ? 0x2b2d2a : paleta[0]);
+      if (vmHoy) { mangaHoy(cI, hI); mangaHoy(cD, hD); return; }
       if (tat && tat !== 'ninguno') {
         const c = document.createElement('canvas'); c.width = 128; c.height = 128;
         Progreso.dibujaTatuaje(tat, c.getContext('2d'), 64, 64, 1.45);
@@ -278,7 +293,7 @@
     modelos.forEach(m => vm.remove(m.g));
     const hoy = !!(G && G.m.moderno), E = Progreso.P.equipo, ids = hoy ? ['g36', 'mg4', 'c90'] : [E.p].concat(E.s && E.s !== E.p ? [E.s] : []);
     ARMAS = ids.map(id => { const a = Object.assign({ id }, hoy ? (id === 'c90' ? { nom: 'Lanzacohetes contracarro', tipo: 'mauser', carg: 1, res: 5, cad: 0.9, dmg: 0, disp: 0.012, dispM: 0.004, rec: 3.2, auto: false, retro: 0.02, cohete: true } : id === 'mg4' ? { nom: 'Ametralladora ligera 5,56', tipo: 'fao', carg: 100, res: 400, cad: 0.075, dmg: 62, disp: 0.045, dispM: 0.016, rec: 3.6, auto: true, retro: 0.011 } : { nom: 'Fusil de asalto 5,56', tipo: 'z45', carg: 30, res: 300, cad: 0.095, dmg: 68, disp: 0.026, dispM: 0.007, rec: 1.9, auto: true, retro: 0.012 }) : Progreso.armaStats(id)); a.res = Math.round(a.res * (AJ.dif >= 1.5 ? 0.6 : 1)); a.res0 = a.res; a.mun = a.carg; return a; });
-    modelos = ids.map(id => { const m = modeloArma(id); m.g.visible = false; vm.add(m.g); return m; });
+    vmHoy = hoy; modelos = ids.map(id => { const m = modeloArma(id); m.g.visible = false; vm.add(m.g); return m; });
     construyeBrazos(modelos[0].izq, E.tat);
   }
 
@@ -351,6 +366,7 @@
   }
   function actualizaSangre(dt) {
     for (let i = fuegos.length - 1; i >= 0; i--) { const f = fuegos[i]; f.t -= dt; f.n -= dt; if (f.t <= 0) { fuegos.splice(i, 1); continue; }
+      if (f.lejos) { if (f.n <= 0) { f.n = 0.7; particula(f.p.clone().add(new V3(rnd(-2, 2), 2, rnd(-2, 2))), 0x26221f, rnd(7, 11), rnd(9, 13), 2.6, rnd(3, 4.5)); } continue; }
       if (f.n <= 0) { f.n = 0.12; const q = f.p.clone().add(new V3(rnd(-3, 3), rnd(0.2, 1), rnd(-3, 3))); particula(q, 0xff8a28, rnd(1.5, 3), rnd(0.4, 0.8), 1.2, 2.2, true); if (Math.random() < 0.5) particula(q.clone().add(new V3(0, 2, 0)), 0x2a2622, rnd(2.5, 4.5), rnd(2, 3.5), 2, 2.6); } }
     for (let i = gotas.length - 1; i >= 0; i--) {
       const g = gotas[i]; g.v.y -= 9.8 * dt; g.m.position.addScaledVector(g.v, dt);
@@ -392,6 +408,7 @@
       if (k >= 1) { scene.remove(e.sp); e.sp.material.dispose(); efectos.splice(i, 1); continue; }
       e.sp.scale.setScalar(e.tam * (1 + e.crece * k)); e.sp.material.opacity = (1 - k) * (e.adit ? 1 : 0.8); e.sp.position.y += e.vy * dt;
     }
+    for (let i = vuelos.length - 1; i >= 0; i--) { const v = vuelos[i]; v.t -= dt; v.g.position.addScaledVector(v.d, 140 * dt); if (v.t < 3) v.g.position.y += 30 * dt; if (v.t <= 0) { scene.remove(v.g); vuelos.splice(i, 1); } }
     for (let i = ascuas.length - 1; i >= 0; i--) { const a = ascuas[i]; a.t -= dt; a.v.y -= 16 * dt; a.m.position.addScaledVector(a.v, dt); _v.copy(a.m.position).add(a.v); a.m.lookAt(_v); if (a.t <= 0 || a.m.position.y < H(a.m.position.x, a.m.position.z)) { scene.remove(a.m); ascuas.splice(i, 1); } }
     for (let i = trazas.length - 1; i >= 0; i--) {
       const t = trazas[i]; t.t += dt * 320; t.m.position.addScaledVector(t.dir, dt * 320);
@@ -577,7 +594,7 @@
     explosionFx(p); if (radio >= 12) explosionGrande(p);
     if (jug) for (const T of camionesVivos()) if (T.pos.distanceTo(p) < Math.max(9, radio * 0.85)) destruirCamion(T);
     if (radio >= 10) derrumbes(World.danar(p, radio >= 12 ? 2 : 1, radio));
-    const d = dist2D(p, P.pos); Snd.explosion(d, panDe(p)); G.temblor = Math.max(G.temblor, clamp(1.2 - d / 40, 0, 1));
+    const d = dist2D(p, P.pos); Snd.explosion(d, panDe(p)); if (d < 16 && !soloE) { const e = $('tierra'); e.style.transition = 'none'; e.style.opacity = clamp(1.3 - d / 16, 0.3, 1); void e.offsetWidth; e.style.transition = 'opacity 2.6s ease-in'; e.style.opacity = 0; } G.temblor = Math.max(G.temblor, clamp(1.2 - d / 40, 0, 1));
     for (const s of G.sold) {
       if (s.muerto || (soloE && s.team !== 'E')) continue; const ds = s.pos.distanceTo(p);
       if (ds < radio) herir(s, ds < letal ? 999 : 80 * (1 - ds / radio), p, jug);
@@ -816,14 +833,15 @@
     }
   }
   // ---------- Ceuta 2027: carros de combate enemigos ----------
-  function crearCarrosE(f) {
-    G.tanques = [];
+  function crearCarrosE(f, mas) {
+    if (!mas || !G.tanques) G.tanques = [];
     for (let i = 0; i < f.n; i++) {
-      const c = World.carro(0xb39a68), x = clamp(f.x + (i - (f.n - 1) / 2) * 30 + rnd(-6, 6), -140, 140), z = f.z + rnd(-22, 22); scene.add(c.g);
+      const c = World.carro(0xb39a68), x = clamp(f.x + (i - (f.n - 1) / 2) * 30 + rnd(-6, 6) + (mas ? rnd(-40, 40) : 0), -140, 140), z = mas ? f.z - rnd(170, 200) : f.z + rnd(-22, 22); scene.add(c.g);
       const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xff4030, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.y = 4.2; c.g.add(mk);
-      G.tanques.push(Object.assign(c, { pos: new V3(x, H(x, z), z), yaw: Math.PI, vel: 0, hp: 3, muerto: false, team: 'E', t: rnd(5, 9) + i * 1.5, mk, polvoT: 0, para: rnd(95, 135) }));
+      G.tanques.push(Object.assign(c, { pos: new V3(x, H(x, z), z), yaw: Math.PI, vel: 0, hp: mas ? 2 : 3, muerto: false, team: 'E', t: (mas ? rnd(14, 20) : rnd(5, 9)) + i * 1.5, mk, polvoT: 0, para: mas ? rnd(75, 100) : rnd(95, 135), lento: !!mas }));
       c.g.position.copy(c.pos); c.g.rotation.y = Math.PI;
     }
+    if (mas) { cartel('¡BLINDADO ENEMIGO!'); aviso('Blindado marcado en rojo: cambia al LANZACOHETES (botón ARMA) y dale de lleno, o pide MORTERO o AÉREO', 6); return; }
     cartel('¡CARROS ENEMIGOS!'); aviso('Carros enemigos marcados en rojo: CAÑÓN contra ellos, dos impactos directos por carro. No te quedes parado', 6);
   }
   function tanquesVivos() { return G.tanques ? G.tanques.filter(c => !c.muerto) : []; }
@@ -850,7 +868,7 @@
       c.torre.rotation.y += clamp(dt2, -dt * 0.9, dt * 0.9);
       c.t -= dt;
       if (c.t <= 0 && Math.abs(dt2) < 0.07 && d < 260 && !P.muerto) {
-        c.t = rnd(9, 13) / Math.min(1.3, AJ.dif);
+        c.t = rnd(9, 13) / Math.min(1.3, AJ.dif) * (c.lento ? 1.6 : 1);
         c.g.updateMatrixWorld(true); const b = c.boca.clone().applyMatrix4(c.cuna.matrixWorld);
         const disp = obj === P ? (Math.abs(G.carro ? G.carro.vel : 0) > 2.5 ? 13 : 6.5) + d * 0.02 : 7, fin = new V3(obj.pos.x + rnd(-disp, disp), 0, obj.pos.z + rnd(-disp, disp)); fin.y = H(fin.x, fin.z) + 0.3;
         const dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L);
@@ -894,16 +912,22 @@
   }
   // ---------- IFNI 2027: fuego de apoyo a petición ----------
   function blancoApoyo(minD) { // el grupo enemigo más nutrido que no esté pegado a los nuestros
+    for (const c of tanquesVivos()) if (dist2D(c.pos, P.pos) >= minD) { const d = dist2D(c.pos, P.pos), k = d > c.para + 8 ? Math.min(13, d - c.para) : 0; return { pos: new V3(c.pos.x + (P.pos.x - c.pos.x) / d * k, c.pos.y, c.pos.z + (P.pos.z - c.pos.z) / d * k) }; } // un blindado tiene prioridad: se tira adonde va a estar
     let mejor = null, mn = 0;
     for (const e of G.sold) { if (e.team !== 'E' || e.muerto || dist2D(e.pos, P.pos) < minD) continue;
       let n = 0; for (const o of G.sold) if (o.team === 'E' && !o.muerto && dist2D(o.pos, e.pos) < 15) n++;
       if (n > mn) { mn = n; mejor = e; } }
     return mejor;
   }
+  const vuelos = [];
+  function sobrevuelo(q) { // el caza que suelta las bombas pasa de verdad por encima
+    const a = Math.atan2(q.x - P.pos.x, q.z - P.pos.z) + Math.PI / 2, g = modeloReactor(0x8a9299), d = new V3(Math.sin(a), 0, Math.cos(a)); g.scale.setScalar(1.6);
+    g.position.set(q.x - d.x * 420, H(q.x, q.z) + 55, q.z - d.z * 420); g.rotation.set(0, a + Math.PI, 0.5, 'YXZ'); scene.add(g); vuelos.push({ g, d, t: 6.5 });
+  }
   function apoyoAereo() {
     if (P.avion <= 0) return aviso('No queda apoyo aéreo: llega otro cada tres oleadas', 2.5);
     const c = blancoApoyo(20); if (!c) return aviso('La aviación no tiene blanco ahora: espera a que asomen a más de 20 m', 2.5);
-    P.avion--; Snd.avion(); cartel('¡APOYO AÉREO!'); aviso('Pasada concedida: bombas sobre el grupo más numeroso', 3);
+    P.avion--; Snd.avion(); cartel('¡APOYO AÉREO!'); sobrevuelo(c.pos); aviso('Pasada concedida: bombas sobre el grupo más numeroso', 3);
     const a = Math.atan2(c.pos.x - P.pos.x, c.pos.z - P.pos.z) + Math.PI / 2;
     for (let i = -2; i <= 2; i++) { const fin = new V3(c.pos.x + Math.sin(a) * i * 11, 0, c.pos.z + Math.cos(a) * i * 11); fin.y = H(fin.x, fin.z); G.proy.push({ tipo: 'mortero', t: 3 + (i + 2) * 0.22, fin, r: 13, l: 7, jug: true }); }
   }
@@ -1318,7 +1342,7 @@
     return Object.assign({ hueco: k, cad: rnd(2.2, 3.4) * (1 - 0.08 * r), nombre: m.n, idEsc: k < E.length ? k : undefined, rangoEsc: r, vida: 100 + 15 * r }, extra || {});
   }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
-  function limpiarEscena() { ascuas.length = 0; vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
+  function limpiarEscena() { ascuas.length = 0; vuelos.length = 0; vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
   function construir(m) {
     limpiarEscena(); scene = new THREE.Scene(); World.build(m, scene); scene.add(cam);
     const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, depthTest: false, transparent: true, sizeAttenuation: false, fog: false }));
@@ -1346,6 +1370,7 @@
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
     if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : 0.4; }
+    if (m.carrosApoyo && !m.carro) G.carros = [-1, 1].map(lado => { const a = World.carro(0x4f5638); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 4, 0, m.inicio[1] + 10 + (lado > 0 ? 9 : 0)), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0, apoyo: true }); });
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
       const c = m.jeep ? World.jeep() : World.carro(m.moderno ? 0x4f5638 : 0); scene.add(c.g);
@@ -1430,7 +1455,7 @@
       }
       if (G.columna) { scene.remove(G.columna); G.columna = null; }
       if (G.caza) { const c = new THREE.Mesh(new THREE.CylinderGeometry(5, 2.5, 120, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false })); const ax = f.x - G.m.inicio[0], az = f.z - G.m.inicio[1], d = Math.hypot(ax, az) || 1; c.position.set(f.x + ax / d * 34, H(f.x, f.z) + 60, f.z + az / d * 34); scene.add(c); G.columna = c; }
-      prepararCasas(f); if (G_casas) setTimeout(() => G && G.fase === f && aviso('Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
+      prepararCasas(f); if (G_casas) setTimeout(() => G && G.fase === f && aviso(G.m.moderno ? 'Registra las casas marcadas una a una: dentro puede haber soldados o civiles. A los civiles, ni tocarlos' : 'Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
       aviso(f.nom, 3);
       if (G.faseI > 0 && !G.caza) { Snd.corneta('ataque'); setTimeout(() => G && voz('adelante', '¡ADELANTE, LEGIONARIOS!'), 1700); }
     } else if (f.tipo === 'tiradores') { // tiradores escogidos a mucha distancia: hay que buscarlos con la mira
@@ -1451,7 +1476,7 @@
       G_casas = null; G.holdT = f.t; G.oleada = 3; G.ola = 0;
       const ax = f.x - 1.6, az = f.z - 3.7, r = new THREE.Mesh(new THREE.RingGeometry(0.7, 1.0, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, depthWrite: false, fog: false }));
       r.position.set(ax, H(ax, az) + 0.07, az); r.renderOrder = 7; scene.add(r); G.anillo = r;
-      if (f.centinela) { G.anillo.visible = false; if (f.frontera) crearPuestos(f); aviso(f.frontera ? 'Vienen por la valla, en un frente ancho: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde' : 'Te atacan por todas partes: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde', 5); }
+      if (f.centinela) { G.anillo.visible = false; if (f.frontera) { crearPuestos(f); if (AJ.calidad !== 'baja') for (const [hx, hz] of [[-95, 150], [40, 190], [120, 140]]) { const q = new V3(f.x + hx, 0, f.z - hz); q.y = H(q.x, q.z); fuegos.push({ p: q, t: 1e6, n: 0, lejos: true }); } } aviso(f.frontera ? 'Vienen por la valla, en un frente ancho: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde' : 'Te atacan por todas partes: gírate con el teléfono o con el pulgar. Las flechas rojas dicen por dónde', 5); }
       else aviso(f.nom + ': ponte tras los sacos, en la marca amarilla, y agáchate', 4);
     }
     else if (f.tipo === 'nido') {
@@ -1476,7 +1501,7 @@
     aviso(G.mortero ? '¡Mortero! ¡Muévete! Sus sirvientes están marcados' : '¡Mortero! ¡Muévete!', 2.4);
   }
   function oleadaSinFin(f, dt, dObj) { // «Última posición»: oleadas cada vez más grandes hasta que caigas
-    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = (viv === 0 || (viv <= 1 && G.olaDur > 120)) && !(G.drones && G.drones.length) && !(G.olaPend > 0);
+    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = (viv === 0 || (viv <= 1 && G.olaDur > 120)) && !(G.drones && G.drones.length) && !(G.olaPend > 0) && !tanquesVivos().length;
     if (G.olaPend > 0) { // la oleada entra en chorro: siempre hay un montón encima, sin pasar del tope que aguanta el teléfono
       G.spawnT -= dt; const cap = AJ.calidad === 'baja' ? 16 : 26;
       if (G.spawnT <= 0 && viv < cap) { G.spawnT = 0.8; const o = G.ola;
@@ -1515,6 +1540,7 @@
       }
       if (f.centinela && o > 1) { darMunicion(0.5); P.vida = Math.min(100, P.vida + 25); }
       if (f.frontera && o >= 2 && o % 2 === 0) lanzarDrones(f, Math.min(4, 1 + o / 2));
+      if (f.frontera && o >= 3 && o % 2 === 1) crearCarrosE({ x: f.x, z: f.z, n: o >= 7 ? 2 : 1 }, true);
       if (o > 1 && (o - 1) % 3 === 0) { darMunicion(0.5); P.curas++; P.granadas++; setTimeout(() => G && aviso('Llegan munición, una venda y una granada', 3), 1500); }
       cartel(tope ? (o === tope ? 'ÚLTIMA OLEADA' : 'OLEADA ' + o + ' DE ' + tope) : 'OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
     }
@@ -1937,9 +1963,9 @@
       }
       let dest = null;
       if (f) {
-        const dx = G.m.inicio[0] - f.x, dz = G.m.inicio[1] - f.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, dist = enem.length ? 62 : 26;
-        dest = { x: f.x + ux * dist - uz * c.lado * 24, z: f.z + uz * dist + ux * c.lado * 24 };
-        if (Math.hypot(c.pos.x - f.x, c.pos.z - f.z) < Math.hypot(P.pos.x - f.x, P.pos.z - f.z) - 30) dest = null; // no se adelanta al jefe de sección
+        const dx = G.m.inicio[0] - f.x, dz = G.m.inicio[1] - f.z, d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d, dist = c.apoyo ? (enem.length ? 46 : 20) + (c.lado > 0 ? 10 : 0) : enem.length ? 62 : 26, lat = c.apoyo ? 2.6 : 24;
+        dest = { x: f.x + ux * dist - uz * c.lado * lat, z: f.z + uz * dist + ux * c.lado * lat };
+        if (Math.hypot(c.pos.x - f.x, c.pos.z - f.z) < Math.hypot(P.pos.x - f.x, P.pos.z - f.z) - (c.apoyo ? 12 : 30)) dest = null; // no se adelanta al jefe de sección
       }
       let v = 0;
       if (dest) {
@@ -1963,13 +1989,13 @@
         c.torre.rotation.y += clamp(dy, -dt * 1.2, dt * 1.2);
         const d = dist2D(c.obj.pos, c.pos);
         if (c.t <= 0 && Math.abs(dy) < 0.08 && d < 230 && d > 18 && dist2D(c.obj.pos, P.pos) > 18 && !G.sold.some(s => s.team === 'L' && !s.muerto && dist2D(s.pos, c.obj.pos) < 14)) {
-          c.t = rnd(9, 14);
+          c.t = c.apoyo ? rnd(6, 9) : rnd(9, 14);
           c.g.updateMatrixWorld(true); const b = c.boca.clone().applyMatrix4(c.cuna.matrixWorld);
-          const fin = new V3(c.obj.pos.x + rnd(-8, 8), 0, c.obj.pos.z + rnd(-8, 8)); fin.y = H(fin.x, fin.z) + 0.3;
+          const de = c.apoyo ? 3 : 8, fin = new V3(c.obj.pos.x + rnd(-de, de), 0, c.obj.pos.z + rnd(-de, de)); fin.y = H(fin.x, fin.z) + 0.3;
           const dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L);
           Snd.explosion(dist2D(c.pos, P.pos) * 0.6, panDe(c.pos)); particula(b, 0xffe2a0, 3, 0.14, 1.5, 0, true); for (let i = 0; i < 4; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2), 2, 0.6);
           const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(4, 4, 3); m.position.copy(b); m.lookAt(fin); scene.add(m);
-          G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(260), t: L / 260, fin, jug: false });
+          G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(260), t: L / 260, fin, jug: false, r: c.apoyo ? 8 : 0, l: c.apoyo ? 3.5 : 0, solo: !!c.apoyo });
           c.obj = null;
         } else if (c.t < -6) c.obj = null;
       }
@@ -2147,6 +2173,7 @@
   }
   function actualizaJugador(dt) {
     if (G.caza) return actualizaCaza(dt);
+    if (G.carros && !G.carro) actualizaCarrosAliados(dt);
     if (G.carro) return actualizaCarro(dt);
     if (G.salto && G.salto.fase !== 'suelo') { actualizaSalto(dt); if (P.muerto) P.pitch = Math.max(P.pitch - dt * 0.6, -0.5); return; }
     if (G.nido) {
@@ -2231,7 +2258,7 @@
   function actualizaProyectiles(dt) {
     for (let i = G.proy.length - 1; i >= 0; i--) {
       const p = G.proy[i]; p.t -= dt;
-      if (p.tipo === 'mortero') { if (p.t <= 0) { G.proy.splice(i, 1); explotar(p.fin, p.r || 7.5, p.l || 3, !!p.jug, !!p.jug); } continue; }
+      if (p.tipo === 'mortero') { if (p.t <= 0) { G.proy.splice(i, 1); explotar(p.fin, p.r || 7.5, p.l || 3, !!p.jug, !!p.jug); if (p.jug) for (const c of tanquesVivos()) if (dist2D(c.pos, p.fin) < (p.r || 7.5) * 0.85) danoTanque(c, p.r >= 12 ? 2 : 1, true); } continue; }
       if (p.tipo === 'cohete') {
         p.m.position.addScaledVector(p.v, dt); if (Math.random() < dt * 30) particula(p.m.position.clone(), 0xd8d0c0, 0.7, 0.8, 1.6, 0.2);
         if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); Snd.explosion(dist2D(p.fin, P.pos) * 0.5, panDe(p.fin)); if (dist2D(p.fin, P.pos) < 4.5) { herir(P, 80, p.de, false, false, 'contracarro'); G.temblor = 1; } }

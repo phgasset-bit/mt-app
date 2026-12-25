@@ -209,6 +209,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
 .ascenso b{font-size:20px;color:var(--gualda)}
 #toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);background:var(--hueso);color:var(--tierra);font-weight:700;padding:8px 16px;z-index:5}
 #modal,#anuncio{z-index:4;background:rgba(20,14,8,.88)}
+#tierra{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(circle at 12% 20%,rgba(60,42,24,.85) 0 5%,transparent 9%),radial-gradient(circle at 82% 14%,rgba(52,36,20,.8) 0 7%,transparent 12%),radial-gradient(circle at 90% 72%,rgba(60,42,24,.8) 0 6%,transparent 11%),radial-gradient(circle at 22% 84%,rgba(48,34,20,.85) 0 8%,transparent 13%),radial-gradient(circle at 55% 6%,rgba(60,42,24,.7) 0 3%,transparent 6%),radial-gradient(ellipse at center,transparent 45%,rgba(70,50,30,.55) 100%)}
 #vineta{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(20,12,4,.45) 100%)}
 
 /* Portada */
@@ -263,7 +264,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
   <canvas id="c"></canvas>
 
   <div id="hud" class="capa" hidden>
-    <div id="vineta"></div><div id="marcas"></div><div id="parche" hidden></div><div id="dano"></div><div id="dir"><i></i></div>
+    <div id="vineta"></div><div id="tierra"></div><div id="marcas"></div><div id="parche" hidden></div><div id="dano"></div><div id="dir"><i></i></div>
     <div id="visor" hidden><svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <g fill="none" stroke="#0b0b0b" stroke-width=".55" stroke-linecap="round">
         <path d="M-90 0H-14M14 0H90M0 -90V-14M0 26V90"/>
@@ -342,7 +343,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 25-dic · visor de combate aéreo y radar</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 25-dic · TÁNGER urbano, blindados y fusil nuevo</p>
     </div>
   </div>
 

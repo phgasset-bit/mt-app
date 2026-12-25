@@ -264,6 +264,19 @@ const MISIONES = [
     ]
   },
   {
+    id: 'ceuta_urbano', extra: true, ceuta: true, moderno: true, estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tánger 2027: asalto urbano', dato: 'Ficción · un barrio fortificado junto al puerto, año 2027',
+    parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en un barrio junto al puerto y ha cerrado la calle con barricadas. Tu sección entra a pie con dos carros de combate detrás.',
+      'Primero el control de entrada. Después la calle: avanza de barricada en barricada y registra las casas marcadas, una a una. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
+    amp: 1.2, seed: 35.7, inicio: [0, 240], aliados: 10, carrosApoyo: 2,
+    bumps: [],
+    fases: [
+      { tipo: 'take', x: 0, z: 165, n: 10, pos: 'trinchera', nom: 'Rompe el control de entrada' },
+      { tipo: 'take', x: 0, z: 70, n: 20, pos: 'barrio', nom: 'Asalta la calle casa por casa' },
+      { tipo: 'take', x: 0, z: -60, n: 18, pos: 'barrio', contra: 5, nom: 'Toma el puesto de mando' }
+    ]
+  },
+  {
     id: 'ceuta_aire', extra: true, ceuta: true, moderno: true, estrellas: ['avion', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: combate aéreo', dato: 'Ficción · sobre el Estrecho, año 2027',
     parte: ['Ficción, año 2027. Tres F-16 enemigos entran hacia la plaza. Despegas con un caza de ala en delta para cortarles el paso.',
       'Pulsa GAS y el avión despega solo. Los cazas enemigos van marcados en rojo: CAÑÓN de cerca, o MISIL cuando tengas la cruz sobre uno. Si te tiran, vira fuerte. Después bate desde el aire la batería antiaérea, que es un objetivo militar sin población, y vuelve a tomar tierra.'],

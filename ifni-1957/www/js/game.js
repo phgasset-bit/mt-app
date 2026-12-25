@@ -2373,6 +2373,18 @@
     { const cen = !!G.m.centinela; let ni = 0, nd = 0, cerca = 99;
       if (cen) for (const e of G.sold) { if (e.team !== 'E' || e.muerto) continue; let r = Math.atan2(-(e.pos.x - P.pos.x), -(e.pos.z - P.pos.z)) - P.yaw; while (r > Math.PI) r -= 6.283; while (r < -Math.PI) r += 6.283; if (Math.abs(r) < 0.75) continue; if (r > 0) ni++; else nd++; cerca = Math.min(cerca, dist2D(e.pos, P.pos)); }
       { const bm = $('bMort'); if (bm.hidden === !!G.m.moderno) bm.hidden = !G.m.moderno; if (G.m.moderno && G.hudM !== G.mort + '|' + P.avion) { G.hudM = G.mort + '|' + P.avion; bm.innerHTML = 'MORTERO<br>' + (G.mort || 0); bm.classList.toggle('agotado', !(G.mort > 0)); $('bAvion').innerHTML = '✈ AÉREO<br>' + P.avion; } else if (!G.m.moderno && !G.hudM) { G.hudM = 'x'; $('bAvion').innerHTML = '✈<br>AVIÓN'; } }
+      { const hA = $('hudAire'), act = !!(G.cazasE && G.caza && !G.caza.suelo && !P.muerto); if (hA.hidden === act) hA.hidden = !act;
+        if (act) { // cajas de blanco sobre cada caza enemigo, rombo rojo cuando el misil lo tiene, y radar
+          const cj = hA.querySelectorAll('.caj'), W = app.clientWidth, Hh = app.clientHeight, lock = blancoMisil(), C = G.caza; cam.updateMatrixWorld();
+          G.cazasE.forEach((j, i) => { const c = cj[i]; if (!c) return; if (j.hp <= 0) { c.style.display = 'none'; return; }
+            _v.copy(j.pos).project(cam); const detras = _v.z > 1; let x = (_v.x + 1) / 2, y = (1 - _v.y) / 2; if (detras) { x = 1 - x; y = 1 - y; }
+            const fuera = detras || x < 0.04 || x > 0.96 || y < 0.08 || y > 0.92; if (fuera) { const ax = x - 0.5, ay = y - 0.5, k = 0.44 / Math.max(Math.abs(ax), Math.abs(ay), 0.001); x = 0.5 + ax * k * (detras ? 3 : 1); y = 0.5 + ay * k * (detras ? 3 : 1); x = clamp(x, 0.05, 0.95); y = clamp(y, 0.1, 0.9); }
+            c.style.display = 'block'; c.style.left = (x * W) + 'px'; c.style.top = (y * Hh) + 'px'; c.className = 'caj' + (fuera ? ' fuera' : j === lock ? ' lock' : ''); c.dataset.t = fuera ? '' : (j === lock ? 'MISIL · ' : '') + Math.round(j.pos.distanceTo(C.pos)) + ' m'; });
+          for (let i = G.cazasE.length; i < cj.length; i++) cj[i].style.display = 'none';
+          const g = $('radar').getContext('2d'); g.clearRect(0, 0, 192, 192); g.fillStyle = 'rgba(6,26,12,.55)'; g.beginPath(); g.arc(96, 96, 94, 0, 6.3); g.fill(); g.strokeStyle = 'rgba(87,255,138,.75)'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.arc(96, 96, 47, 0, 6.3); g.moveTo(96, 2); g.lineTo(96, 190); g.moveTo(2, 96); g.lineTo(190, 96); g.lineWidth = 1; g.stroke();
+          g.fillStyle = '#57ff8a'; g.beginPath(); g.moveTo(96, 86); g.lineTo(103, 104); g.lineTo(89, 104); g.fill();
+          const sy = Math.sin(C.yaw), cy = Math.cos(C.yaw); for (const j of G.cazasE) { if (j.hp <= 0) continue; const dx = j.pos.x - C.pos.x, dz = j.pos.z - C.pos.z, rx = dx * cy - dz * sy, rz = dx * sy + dz * cy, d = Math.hypot(rx, rz), k = Math.min(1, 700 / (d || 1)) * 94 / 700; g.fillStyle = j === lock ? '#ff3b30' : '#ff8a70'; g.beginPath(); g.arc(96 + rx * k, 96 + rz * k, 7, 0, 6.3); g.fill(); }
+        } }
       const I = $('cenI'), D = $('cenD'); I.hidden = !ni; D.hidden = !nd; if (ni) I.textContent = '◀ ' + ni; if (nd) D.textContent = nd + ' ▶'; I.classList.toggle('cerca', cerca < 25); D.classList.toggle('cerca', cerca < 25); }
     const a = ARMAS[P.arma];
     $('tVida').textContent = Math.ceil(P.vida); $('vida').firstElementChild.style.width = P.vida + '%';

@@ -37,6 +37,14 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #imp.ver{animation:imp .28s ease-out}
 .cen{position:absolute;top:38%;font:700 26px/1 system-ui,sans-serif;color:#ff5a4a;text-shadow:0 0 6px #000,0 0 2px #000;padding:8px 10px;background:rgba(40,8,6,.45);border-radius:8px}
 #cenI{left:10px}#cenD{right:10px}
+#hudAire{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#hudAire .caj{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:2px solid #57ff8a;box-shadow:0 0 6px rgba(87,255,138,.6);font:700 11px/1 system-ui,sans-serif;color:#57ff8a;text-shadow:0 0 3px #000;display:none;font-style:normal}
+#hudAire .caj::after{content:attr(data-t);position:absolute;top:48px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#hudAire .caj.lock{border-color:#ff3b30;color:#ff3b30;box-shadow:0 0 10px rgba(255,59,48,.9);transform:rotate(45deg) scale(.85)}
+#hudAire .caj.lock::after{transform:rotate(-45deg) translate(-8px,26px);top:30px}
+#hudAire .caj.fuera{width:0;height:0;margin:-9px 0 0 -9px;border:9px solid transparent;border-bottom-color:#ff3b30;box-shadow:none}
+#hudAire .caj.fuera::after{content:''}
+#radar{position:absolute;left:max(14px,env(safe-area-inset-left,0px));bottom:150px;width:96px;height:96px;opacity:.85}
 .cen.cerca{animation:blanca .4s steps(2) infinite;color:#ffd24a}
 @keyframes imp{0%{opacity:1;transform:rotate(45deg) scale(.55)}100%{opacity:0;transform:rotate(45deg) scale(1.3)}}
 #objetivo{position:absolute;top:8px;left:50%;transform:translateX(-50%);text-align:center;max-width:62%;
@@ -266,7 +274,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       </g>
       <g fill="#0b0b0b" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-size="5" text-anchor="start"><text x="10" y="15.5">4</text><text x="12" y="33.5">8</text><text x="14" y="55.5">12</text></g>
     </svg></div>
-    <div id="mira"><i></i><i></i><i></i><i></i></div><div id="imp"></div><div id="cenI" class="cen" hidden></div><div id="cenD" class="cen" hidden></div>
+    <div id="mira"><i></i><i></i><i></i><i></i></div><div id="imp"></div><div id="hudAire" hidden><i class="caj"></i><i class="caj"></i><i class="caj"></i><i class="caj"></i><canvas id="radar" width="192" height="192"></canvas></div><div id="cenI" class="cen" hidden></div><div id="cenD" class="cen" hidden></div>
     <div id="estado"><b id="tVida">100</b> salud · curas <span id="tCuras">2</span><div id="vida"><i></i></div><span id="sEsc">Escuadra: <span id="tEsc">5</span> · </span>Bajas enemigas: <span id="tBajas">0</span></div>
     <div id="objetivo"><span id="flecha">▲</span><span id="tObj"></span><small id="tObj2"></small></div>
     <div id="municion"><b id="tMun">5</b> / <span id="tRes">50</span><br><span id="tArma">Mauser 7,92</span><span id="sGran"> · granadas <span id="tGran">3</span></span></div>
@@ -334,7 +342,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 25-dic · explosiones nuevas y lanzacohetes</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 25-dic · visor de combate aéreo y radar</p>
     </div>
   </div>
 

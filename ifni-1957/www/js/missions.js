@@ -266,14 +266,14 @@ const MISIONES = [
   {
     id: 'ceuta_urbano', extra: true, ceuta: true, moderno: true, estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tánger 2027: asalto urbano', dato: 'Ficción · un barrio fortificado junto al puerto, año 2027',
     parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en un barrio junto al puerto y ha cerrado la calle con barricadas. Tu sección entra a pie con dos carros de combate detrás.',
-      'Primero el control de entrada. Después la calle: avanza de barricada en barricada y registra las casas marcadas, una a una. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
+      'Son tres tramos de la misma avenida, con la ciudad a los lados. Avanza de barricada en barricada y toma las casas marcadas, una a una: al acercarte se abre la puerta y puedes entrar. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
-    amp: 1.2, seed: 35.7, inicio: [0, 240], aliados: 10, carrosApoyo: 2,
+    amp: 1, seed: 35.7, inicio: [0, 246], aliados: 12, carrosApoyo: 2,
     bumps: [],
     fases: [
-      { tipo: 'take', x: 0, z: 165, n: 10, pos: 'trinchera', nom: 'Rompe el control de entrada' },
-      { tipo: 'take', x: 0, z: 70, n: 20, pos: 'barrio', nom: 'Asalta la calle casa por casa' },
-      { tipo: 'take', x: 0, z: -60, n: 18, pos: 'barrio', contra: 5, nom: 'Toma el puesto de mando' }
+      { tipo: 'take', x: 0, z: 150, n: 14, pos: 'barrio', nom: 'Entra en la ciudad: toma la primera calle' },
+      { tipo: 'take', x: 0, z: 50, n: 20, pos: 'barrio', nom: 'Asalta la avenida casa por casa' },
+      { tipo: 'take', x: 0, z: -50, n: 20, pos: 'barrio', contra: 5, nom: 'Toma el puesto de mando' }
     ]
   },
   {

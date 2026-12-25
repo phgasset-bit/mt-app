@@ -448,7 +448,7 @@ const World = (() => {
     if (m.mar) { const w = new C.Mesh(new C.PlaneGeometry(2600, 1000), new C.MeshPhongMaterial({ color: lin(noche ? 0x16303e : 0x2c6378), shininess: 80, specular: lin(0x99aabb), transparent: true, opacity: 0.94 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -1.1, 730); scn.add(w); }
 
     // zonas libres
-    const libres = m.fases.map(f => [f.x, f.z, f.poblado ? 36 : f.pos === 'barrio' ? 44 : m.caza && f.tipo === 'take' ? 66 : 16]).concat([[m.inicio[0], m.inicio[1], 10]]);
+    const libres = m.fases.map(f => [f.x, f.z, f.poblado ? 36 : f.pos === 'barrio' ? 86 : m.caza && f.tipo === 'take' ? 66 : 16]).concat([[m.inicio[0], m.inicio[1], 10]]);
     if (m.fuerte) libres.push([m.fuerte[0], m.fuerte[1], 26]);
     const libre = (x, z, r) => libres.every(l => (x - l[0]) ** 2 + (z - l[1]) ** 2 > (l[2] - (r || 0)) ** 2) && Math.abs(x - pathX(z)) > 4.5;
     const punto = (r) => { for (let t = 0; t < 20; t++) { const x = (R() - 0.5) * 300, z = 268 - R() * 540; if (libre(x, z, r)) return [x, z]; } return null; };
@@ -743,32 +743,62 @@ const World = (() => {
     for (let i = 0; i < 3; i++) { const [x, z] = P2((i - 1) * 3.5, 1); spots.push({ x, z, yaw: face + Math.PI, muro: false }); }
     return spots;
   }
-  // calle de ciudad: dos hileras de casas encaladas de dos alturas, barricadas de sacos cruzando la calzada
+  // calle de ciudad: dos hileras de casas encaladas, barricadas cruzando la calzada y manzanas enteras detrás.
+  // Las casas marcadas son huecas: muros, techo y una puerta con hoja que se abre para entrar a tomarlas.
   function barrio(scn, f, face, R) {
-    const spots = [], cal = [muro(0xf1ece0), muro(0xe6dcc6), muro(0xdcd3c0)], zoc = mat(0x8fa9bb), osc = mat(0x2a2620);
+    const spots = [], cal = [muro(0xf1ece0), muro(0xe6dcc6), muro(0xdcd3c0)], zoc = mat(0x8fa9bb), osc = mat(0x2a2620), suelo = mat(0x9a8f7c);
     const cs = Math.cos(face), sn = Math.sin(face), P2 = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
     let n = 0;
-    for (const lado of [-1, 1]) for (let k = 0; k < 7; k++) {
-      const lz = 31 - k * 10.4, wd = 8.6 + R() * 1.2, dp = 6.5 + R() * 1.5, alto = (k + (lado > 0 ? 1 : 0)) % 3 === 0 ? 3.6 + R() : 6 + R() * 2, [x, z] = P2(lado * (7.2 + dp / 2), lz), y = height(x, z);
+    for (const lado of [-1, 1]) for (let k = 0; k < 9; k++) {
+      const lz = 41.6 - k * 10.4, wd = 8.6 + R() * 1.2, dp = 6.5 + R() * 1.5, alto = (k + (lado > 0 ? 1 : 0)) % 3 === 0 ? 3.6 + R() : 6 + R() * 2, [x, z] = P2(lado * (7.2 + dp / 2), lz), y = height(x, z);
       const fc = face - lado * Math.PI / 2, s2 = Math.sin(fc), c2 = Math.cos(fc), fx = x + s2 * (dp / 2 + 0.03), fz = z + c2 * (dp / 2 + 0.03); // fachada a la calle
+      const L = (u, v) => [x + c2 * u + s2 * v, z - s2 * u + c2 * v], ud = -wd * 0.22, marcada = (k + (lado > 0 ? 1 : 0)) % 2 === 0 && k > 0, pared = cal[n % 3];
       grupoEd = [];
-      caja(wd, alto + 1.5, dp, cal[n % 3], x, y + alto / 2 - 0.75, z, fc, scn, true); caja(wd + 0.3, 0.45, dp + 0.3, cal[(n + 1) % 3], x, y + alto + 0.15, z, fc, scn, false);
-      caja(wd + 0.06, 0.9, dp + 0.06, zoc, x, y + 0.3, z, fc, scn, false); // zócalo azul
-      puerta(scn, fx - c2 * wd * 0.22, y, fz + s2 * wd * 0.22, fc, 1, 2, [0x3f7fb0, 0x2d6a55, 0x7a5a3c][n % 3]);
-      ventana(scn, fx + c2 * wd * 0.22, y + 1.6, fz - s2 * wd * 0.22, fc, 0.9, 1, 0x4f8fc0);
+      if (marcada) { // casa hueca
+        const g = 0.3, H0 = alto + 1.5, yc = y + alto / 2 - 0.75, mur = (u, v, w, d, h, yy) => { const [X, Z] = L(u, v); caja(w, h || H0, d, pared, X, yy == null ? yc : yy, Z, fc, scn, true); };
+        mur(0, -dp / 2 + g / 2, wd, g); mur(-wd / 2 + g / 2, 0, g, dp); mur(wd / 2 - g / 2, 0, g, dp);
+        const a0 = -wd / 2, a1 = ud - 0.75, b0 = ud + 0.75, b1 = wd / 2;
+        mur((a0 + a1) / 2, dp / 2 - g / 2, a1 - a0, g); mur((b0 + b1) / 2, dp / 2 - g / 2, b1 - b0, g); mur(ud, dp / 2 - g / 2, 1.5, g, H0 - 3.6, y + 2.1 + (H0 - 3.6) / 2 - 0.02);
+        { const [X, Z] = L(0, 0); caja(wd - 0.1, 0.2, dp - 0.1, cal[(n + 1) % 3], X, y + 2.95, Z, fc, scn, true); caja(wd - 0.5, 0.06, dp - 0.5, suelo, X, y + 0.03, Z, fc, scn, false); }
+        for (const [u, v] of [[wd * 0.28, -dp * 0.25], [-wd * 0.3, -dp * 0.3]]) { const [X, Z] = L(u, v); caja(1.3, 0.8, 0.8, osc, X, y + 0.4, Z, fc + u, scn, true); } // muebles: algo de cobertura dentro
+        for (let t = -wd / 2 + 0.4; t <= wd / 2 - 0.39; t += 0.8) { let [X, Z] = L(t, -dp / 2 + 0.2); addCircle(X, Z, 0.45); if (Math.abs(t - ud) > 1.15) { [X, Z] = L(t, dp / 2 - 0.2); addCircle(X, Z, 0.45); } }
+        for (let t = -dp / 2 + 0.4; t <= dp / 2 - 0.39; t += 0.8) for (const u of [-wd / 2 + 0.2, wd / 2 - 0.2]) { const [X, Z] = L(u, t); addCircle(X, Z, 0.45); }
+        const [hx, hz] = L(ud - 0.72, dp / 2 - 0.05), eje = new C.Group(); eje.position.set(hx, y, hz); eje.rotation.y = fc; scn.add(eje); // hoja de la puerta, con la bisagra a un lado
+        const hoja = new C.Mesh(new C.BoxGeometry(1.44, 2.08, 0.08), matT([0x3f7fb0, 0x2d6a55, 0x7a5a3c][n % 3], 'puerta')); hoja.position.set(0.72, 1.04, 0); hoja.castShadow = true; eje.add(hoja);
+        const [dx, dz] = L(ud, dp / 2 + 1.9), i1 = L(ud + 2.2, -dp * 0.12), i2 = L(ud + 0.6, -dp * 0.3), c1 = L(ud - 0.3, dp * 0.1), c2b = L(ud + 0.3, -dp * 0.05);
+        (f._casas = f._casas || []).push({ x, z, px: dx, pz: dz, alto, eje, dentro: [i1, i2], civ: [c1, c2b] });
+      } else {
+        caja(wd, alto + 1.5, dp, pared, x, y + alto / 2 - 0.75, z, fc, scn, true);
+        puerta(scn, fx + c2 * ud, y, fz - s2 * ud, fc, 1, 2, [0x3f7fb0, 0x2d6a55, 0x7a5a3c][n % 3]);
+        for (const u of [-0.27, 0.27]) addCircle(x + c2 * wd * u, z - s2 * wd * u, dp * 0.52);
+        if (k > 0) spots.push({ x: fx + s2 * 1.1 + c2 * wd * 0.4, z: fz + c2 * 1.1 - s2 * wd * 0.4, yaw: face + Math.PI, muro: false });
+      }
+      caja(wd + 0.3, 0.45, dp + 0.3, cal[(n + 1) % 3], x, y + alto + 0.15, z, fc, scn, false);
+      { const [X, Z] = L(0, dp / 2 + 0.02), [X2, Z2] = L(0, -dp / 2 - 0.02); caja(wd + 0.06, 0.9, 0.08, zoc, X, y + 0.3, Z, fc, scn, false); caja(wd + 0.06, 0.9, 0.08, zoc, X2, y + 0.3, Z2, fc, scn, false); } // zócalo azul
+      ventana(scn, fx + c2 * wd * 0.24, y + 1.6, fz - s2 * wd * 0.24, fc, 0.9, 1, 0x4f8fc0);
       if (alto > 5) for (const u of [-0.28, 0.05, 0.3]) ventana(scn, fx + c2 * wd * u, y + 4.3, fz - s2 * wd * u, fc, 0.8, 1.1, 0x4f8fc0);
-      if (n % 4 === 1) caja(2.6, 0.08, 1.5, mat([0xa84432, 0x3d6a8a][n % 2]), fx + s2 * 0.75 + c2 * wd * 0.22, y + 2.5, fz + c2 * 0.75 - s2 * wd * 0.22, fc, scn, false); // toldo
+      if (n % 4 === 1) caja(2.6, 0.08, 1.5, mat([0xa84432, 0x3d6a8a][n % 2]), fx + s2 * 0.75 + c2 * wd * 0.24, y + 2.5, fz + c2 * 0.75 - s2 * wd * 0.24, fc, scn, false); // toldo
       edificio(x, z, Math.max(wd, dp) * 0.6, 3);
-      for (const u of [-0.27, 0.27]) addCircle(x + c2 * wd * u, z - s2 * wd * u, dp * 0.52);
-      if ((k + (lado > 0 ? 1 : 0)) % 2 === 0 && k > 0) (f._casas = f._casas || []).push({ x, z, px: fx - c2 * wd * 0.22 + s2 * 1.7, pz: fz + s2 * wd * 0.22 + c2 * 1.7, alto });
-      else if (k > 0) spots.push({ x: fx + s2 * 1.1 + c2 * wd * 0.4, z: fz + c2 * 1.1 - s2 * wd * 0.4, yaw: face + Math.PI, muro: false });
       n++;
     }
-    for (const [lz, lx0] of [[16, -2.5], [-3, 2.5], [-22, -2], [-34, 0]]) { // barricadas: dejan paso por un lado
+    for (const [lz, lx0] of [[27, -2.5], [8, 2.5], [-12, -2], [-31, 2], [-44, 0]]) { // barricadas: dejan paso por un lado
       const [x, z] = P2(lx0, lz); muroPiedra(scn, x, z, 7.5, 1.15, 0.8, face, R);
       for (const u of [-2.4, 0, 2.4]) { const [sx, sz] = P2(lx0 + u, lz - 1.3); spots.push({ x: sx, z: sz, yaw: face + Math.PI, muro: true }); }
     }
-    for (const [lx, lz] of [[-4, 6], [4.5, -12], [-4.5, -28]]) { const [x, z] = P2(lx, lz), y = height(x, z); caja(1.5, 1.1, 1.1, osc, x, y + 0.45, z, face + lx, scn, true); addCircle(x, z, 0.9); } // cajones en la calzada
+    for (const [lx, lz] of [[-4, 17], [4.5, -2], [-4.5, -22], [4, -38]]) { const [x, z] = P2(lx, lz), y = height(x, z); caja(1.5, 1.1, 1.1, osc, x, y + 0.45, z, face + lx, scn, true); addCircle(x, z, 0.9); } // cajones en la calzada
+    // el resto de la ciudad: manzanas detrás de las dos hileras, cada vez más altas, fundidas en dos mallas
+    const cuerpos = [[], []], huecos = [], m4 = new C.Matrix4(), unidad = new C.BoxGeometry(1, 1, 1), Q = new C.Quaternion().setFromAxisAngle(new C.Vector3(0, 1, 0), face);
+    const pon = (lista, w, h, d, X, Y, Z) => lista.push([unidad, m4.clone().compose(new C.Vector3(X, Y, Z), Q, new C.Vector3(w, h, d))]);
+    for (const lado of [-1, 1]) for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) {
+      const lat = lado * (27 + r * 15 + R() * 2), lz = 43 - k * 14.3 + (r % 2) * 3, w = 10.5 + R() * 2.5, d = 10 + R() * 3, h = 5 + R() * 3 + r * (2 + R() * 2.5), [X, Z] = P2(lat, lz), y = height(X, Z);
+      if (Math.abs(X) > 146) continue;
+      pon(cuerpos[(r + k) % 2], w, h + 2, d, X, y + h / 2 - 1, Z); pon(cuerpos[(r + k + 1) % 2], w + 0.4, 0.5, d + 0.4, X, y + h + 0.2, Z);
+      const cara = -lado * (w / 2 + 0.03), [wx, wz] = [cs * cara, -sn * cara];
+      for (let pz = 0; pz * 3 + 2 < h; pz++) for (const u of [-0.3, 0, 0.3]) pon(huecos, 0.12, 1.1, 0.9, X + wx + sn * d * u, y + 1.7 + pz * 3, Z + wz + cs * d * u);
+      addCircle(X, Z, Math.min(w, d) * 0.55); if (r === 0) bloqueInvisible(scn, w, h + 2, d, X, y + h / 2 - 1, Z, face);
+    }
+    cuerpos.forEach((l, i) => { if (!l.length) return; const m = new C.Mesh(fusion(l), mat(i ? 0xe4dac4 : 0xefe9db)); m.castShadow = true; m.receiveShadow = true; scn.add(m); });
+    if (huecos.length) scn.add(new C.Mesh(fusion(huecos), mat(0x2f5f86)));
     return spots;
   }
   // línea de trinchera con sacos terreros en zigzag

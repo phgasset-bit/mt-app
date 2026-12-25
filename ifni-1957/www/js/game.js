@@ -1317,7 +1317,7 @@
     });
   }
   function registrarCasa(c, derribada) {
-    c.hecho = true; scene.remove(c.mk);
+    c.hecho = true; scene.remove(c.mk); if (c.eje && !derribada) { c.abre = 0.01; Snd.cerrojo(); }
     const ax = c.px - c.x, az = c.pz - c.z, d = Math.hypot(ax, az) || 1, ux = ax / d, uz = az / d;
     if (derribada) {
       if (c.tipo === 'civ') { G.civiles = (G.civiles || 0) + 2; aviso('Había civiles en la casa derribada', 4); }
@@ -1325,16 +1325,16 @@
       return;
     }
     if (c.tipo === 'ins') {
-      for (let k = 0; k < 2; k++) { const s = crearSoldado('E', c.px + uz * (k ? 1.2 : -1.2), c.pz - ux * (k ? 1.2 : -1.2), k + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: true, muro: false, t: rnd(3, 5), apunta: rnd(0.7, 1.1), spotYaw: 0 }); s.yaw = Math.atan2(-(P.pos.x - s.pos.x), -(P.pos.z - s.pos.z)); }
-      voz('enemigo', null, 1); cartel('¡INSURGENTES!'); aviso('¡Salen armados de la casa!', 2.5);
+      for (let k = 0; k < 2; k++) { const q = c.dentro ? c.dentro[k] : [c.px + uz * (k ? 1.2 : -1.2), c.pz - ux * (k ? 1.2 : -1.2)]; const s = crearSoldado('E', q[0], q[1], k + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: true, muro: false, t: rnd(3, 5), apunta: rnd(0.7, 1.1), spotYaw: 0 }); s.yaw = Math.atan2(-(P.pos.x - s.pos.x), -(P.pos.z - s.pos.z)); }
+      voz('enemigo', null, 1); if (c.dentro) { cartel('¡DENTRO HAY SOLDADOS!'); aviso('Están dentro: entra por la puerta y toma la casa, o tira una granada', 3.5); } else { cartel('¡INSURGENTES!'); aviso('¡Salen armados de la casa!', 2.5); }
     } else if (c.tipo === 'civ') {
-      for (let k = 0; k < 2; k++) { const s = crearSoldado('C', c.px + uz * (k ? 0.9 : -0.9), c.pz - ux * (k ? 0.9 : -0.9), k * 3 + 2 + G.sold.length, { civil: true, vida: 40, dest: { x: c.px + ux * rnd(4, 7) + uz * (k ? 3 : -3), z: c.pz + uz * rnd(4, 7) - ux * (k ? 3 : -3) } }); s.arma.visible = false; s.yaw = Math.atan2(-ux, -uz) + Math.PI; }
+      for (let k = 0; k < 2; k++) { const q = c.civ ? c.civ[k] : [c.px + uz * (k ? 0.9 : -0.9), c.pz - ux * (k ? 0.9 : -0.9)]; const s = crearSoldado('C', q[0], q[1], k * 3 + 2 + G.sold.length, { civil: true, vida: 40, dest: { x: c.px + ux * rnd(4, 7) + uz * (k ? 3 : -3), z: c.pz + uz * rnd(4, 7) - ux * (k ? 3 : -3) } }); s.arma.visible = false; s.yaw = Math.atan2(-ux, -uz) + Math.PI; }
       aviso('Civiles: salen con las manos en alto. ¡No dispares!', 3.5);
-    } else aviso('Casa vacía', 1.8);
+    } else aviso(c.eje ? 'Casa vacía: despejada' : 'Casa vacía', 1.8);
   }
   function actualizaCasas() {
     if (!G_casas) return 0; let pend = 0; const alc = G.carro ? 8 : 3.4;
-    for (const c of G_casas) { if (c.hecho) continue; if (!P.muerto && !G.vuelo && Math.hypot(c.px - P.pos.x, c.pz - P.pos.z) < alc) registrarCasa(c); else pend++; }
+    for (const c of G_casas) { if (c.abre && c.abre < 1.9) { c.abre = Math.min(1.9, c.abre + 0.07); if (c.y0 == null) c.y0 = c.eje.rotation.y; c.eje.rotation.y = c.y0 + c.abre; } if (c.hecho) continue; if (!P.muerto && !G.vuelo && Math.hypot(c.px - P.pos.x, c.pz - P.pos.z) < alc) registrarCasa(c); else pend++; }
     return pend;
   }
   function legionario(k, extra) { // el k-ésimo legionario de tu escuadra, con su empleo

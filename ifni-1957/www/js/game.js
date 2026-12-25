@@ -149,6 +149,15 @@
       pieza(B(0.042, 0.1, 0.28), mNegro, 0, -0.012, 0.43, g); pieza(B(0.046, 0.115, 0.02), mNegro2, 0, -0.015, 0.575, g);
       for (let i = 0; i < 5; i++) pieza(B(0.055, 0.012, 0.018), mNegro2, 0, 0.012, -0.24 - i * 0.045, g); { const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.016, 20, 1, true), new THREE.MeshPhongMaterial({ color: lin(0x3a3c40), shininess: 35, side: THREE.DoubleSide, fog: false })); tubo.rotation.x = Math.PI / 2; tubo.position.set(0, 0.112, 0.02); g.add(tubo); pieza(B(0.012, 0.022, 0.05), mNegro2, 0, 0.082, 0.02, g); miraY = 0.112; } // visor: un aro hueco por el que se mira pieza(B(0.052, 0.02, 0.1), mNegro2, 0, 0.02, 0.12, g);
       muzz = -0.72; izq = -0.34;
+    } else if (id === 'c90') { // lanzacohetes de hombro: tubo, cabeza de guerra asomando y alza de marco
+      const oliva = new THREE.MeshPhongMaterial({ color: lin(0x4b5231), map: T.pintura, bumpMap: T.pintura, bumpScale: 0.0008, shininess: 22, specular: lin(0x3a3a30), fog: false }), cabeza = new THREE.MeshPhongMaterial({ color: lin(0x7c7a2c), map: T.pintura, shininess: 30, specular: lin(0x55552a), fog: false });
+      const con = (r1, r2, l, mat, z) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, l, 16).rotateX(Math.PI / 2), mat); m.position.set(0, 0, z); g.add(m); return m; };
+      con(0.042, 0.042, 0.78, oliva, 0.1); con(0.05, 0.05, 0.05, mNegro, -0.29); con(0.05, 0.05, 0.04, mNegro, 0.2); con(0.07, 0.045, 0.12, mNegro, 0.55); // tubo, abrazaderas y tobera trasera
+      con(0.03, 0.03, 0.12, mNegro, -0.35); con(0.055, 0.03, 0.07, cabeza, -0.445); con(0.055, 0.055, 0.2, cabeza, -0.58); con(0.03, 0.055, 0.09, cabeza, -0.725); con(0.014, 0.03, 0.09, oliva, -0.815); con(0.02, 0.014, 0.03, mMetal, -0.875); // cohete cargado
+      pieza(B(0.03, 0.11, 0.045), mNegro2, 0, -0.095, -0.02, g, -0.15); pieza(B(0.03, 0.09, 0.04), mNegro2, 0, -0.085, 0.2, g, -0.1); pieza(B(0.012, 0.05, 0.05), mMetal, 0, -0.07, 0.04, g);
+      for (const l of [-1, 1]) pieza(B(0.006, 0.085, 0.006), mMetal, l * 0.016, 0.085, -0.22, g); pieza(B(0.038, 0.006, 0.006), mMetal, 0, 0.128, -0.22, g); pieza(B(0.05, 0.022, 0.03), mMetal, 0, 0.05, -0.22, g); // punto de mira de marco
+      g.children.forEach(o => { o.position.z -= 0.3; });
+      muzz = -1.2; izq = -0.45; miraY = 0.1;
     } else if (id === 'fao') {
       pieza(Cy(0.018, 0.7, 10), mMetal, 0, 0.03, -0.6, g);
       pieza(Cy(0.03, 0.3, 12), mMetal2, 0, 0.03, -0.1, g);
@@ -267,8 +276,8 @@
 
   function equiparArmas() {
     modelos.forEach(m => vm.remove(m.g));
-    const hoy = !!(G && G.m.moderno), E = Progreso.P.equipo, ids = hoy ? ['g36', 'mg4'] : [E.p].concat(E.s && E.s !== E.p ? [E.s] : []);
-    ARMAS = ids.map(id => { const a = Object.assign({ id }, hoy ? (id === 'mg4' ? { nom: 'Ametralladora ligera 5,56', tipo: 'fao', carg: 100, res: 400, cad: 0.075, dmg: 62, disp: 0.045, dispM: 0.016, rec: 3.6, auto: true, retro: 0.011 } : { nom: 'Fusil de asalto 5,56', tipo: 'z45', carg: 30, res: 300, cad: 0.095, dmg: 68, disp: 0.026, dispM: 0.007, rec: 1.9, auto: true, retro: 0.012 }) : Progreso.armaStats(id)); a.res = Math.round(a.res * (AJ.dif >= 1.5 ? 0.6 : 1)); a.res0 = a.res; a.mun = a.carg; return a; });
+    const hoy = !!(G && G.m.moderno), E = Progreso.P.equipo, ids = hoy ? ['g36', 'mg4', 'c90'] : [E.p].concat(E.s && E.s !== E.p ? [E.s] : []);
+    ARMAS = ids.map(id => { const a = Object.assign({ id }, hoy ? (id === 'c90' ? { nom: 'Lanzacohetes contracarro', tipo: 'mauser', carg: 1, res: 5, cad: 0.9, dmg: 0, disp: 0.012, dispM: 0.004, rec: 3.2, auto: false, retro: 0.02, cohete: true } : id === 'mg4' ? { nom: 'Ametralladora ligera 5,56', tipo: 'fao', carg: 100, res: 400, cad: 0.075, dmg: 62, disp: 0.045, dispM: 0.016, rec: 3.6, auto: true, retro: 0.011 } : { nom: 'Fusil de asalto 5,56', tipo: 'z45', carg: 30, res: 300, cad: 0.095, dmg: 68, disp: 0.026, dispM: 0.007, rec: 1.9, auto: true, retro: 0.012 }) : Progreso.armaStats(id)); a.res = Math.round(a.res * (AJ.dif >= 1.5 ? 0.6 : 1)); a.res0 = a.res; a.mun = a.carg; return a; });
     modelos = ids.map(id => { const m = modeloArma(id); m.g.visible = false; vm.add(m.g); return m; });
     construyeBrazos(modelos[0].izq, E.tat);
   }
@@ -350,7 +359,19 @@
     for (let i = charcos.length - 1; i >= 0; i--) { const c = charcos[i]; c.t += dt; const k = Math.min(1, c.t / 5); c.m.scale.setScalar(0.15 + (c.tam - 0.15) * (1 - (1 - k) * (1 - k))); if (k >= 1) charcos.splice(i, 1); }
   }
   const fuegos = [];
+  const ascuas = [], matAscua = new THREE.MeshBasicMaterial({ color: lin(0xffb040), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  function lanzaAscuas(p, n, fuerza) { // chispas y metralla incandescente que salen despedidas y caen
+    if (AJ.calidad === 'baja') n = Math.ceil(n / 2);
+    for (let i = 0; i < n && ascuas.length < 160; i++) { const m = new THREE.Mesh(geoTraza, matAscua); m.scale.set(rnd(0.7, 1.4), rnd(0.7, 1.4), rnd(0.08, 0.26)); m.position.copy(p); scene.add(m); const a = rnd(0, 6.28), e = rnd(0.15, 1.45), v = fuerza * rnd(0.5, 1.2); ascuas.push({ m, v: new V3(Math.cos(a) * Math.cos(e) * v, Math.sin(e) * v, Math.sin(a) * Math.cos(e) * v), t: rnd(0.7, 1.6) }); }
+  }
+  function bolaDeFuego(p, r) { // núcleo blanco, llamas amarillas y naranjas que se abren, y el rojo oscuro que queda
+    particula(p.clone().add(new V3(0, r * 0.25, 0)), 0xfffbe0, r * 1.6, 0.22, 1.4, 0, true);
+    for (let i = 0; i < 7; i++) particula(p.clone().add(new V3(rnd(-r, r) * 0.45, rnd(0.1, 0.7) * r, rnd(-r, r) * 0.45)), i % 2 ? 0xffd060 : 0xff8a20, r * rnd(0.6, 1.1), rnd(0.3, 0.6), 1.7, r * 0.5, true);
+    for (let i = 0; i < 5; i++) particula(p.clone().add(new V3(rnd(-r, r) * 0.6, rnd(0.3, 1.1) * r, rnd(-r, r) * 0.6)), 0xc8401a, r * rnd(0.5, 0.9), rnd(0.6, 1.1), 1.5, r * 0.7, true);
+    for (let i = 0; i < 6; i++) particula(p.clone().add(new V3(rnd(-r, r) * 0.5, rnd(0.4, 1.3) * r, rnd(-r, r) * 0.5)), 0x1c1815, r * rnd(0.6, 1.1), rnd(1.4, 2.8), 2.2, r * 0.55);
+  }
   function explosionGrande(p) {
+    bolaDeFuego(p, 7); lanzaAscuas(p.clone().add(new V3(0, 1, 0)), 46, 26);
     fuegos.push({ p: p.clone(), t: 9, n: 0 });
     particula(p.clone().add(new V3(0, 2, 0)), 0xfff0b0, 16, 0.35, 1.6, 0, true);
     for (let i = 0; i < 6; i++) particula(p.clone().add(new V3(rnd(-4, 4), rnd(1, 5), rnd(-4, 4))), 0xff9a30, rnd(5, 9), rnd(0.35, 0.7), 1.5, 3, true);
@@ -361,6 +382,7 @@
     c.position.set(p.x, H(p.x, p.z) + 0.04, p.z); c.scale.setScalar(13); c.rotation.y = Math.random() * 6; scene.add(c);
   }
   function explosionFx(p) {
+    bolaDeFuego(p, 2.6); lanzaAscuas(p.clone().add(new V3(0, 0.6, 0)), 16, 15);
     particula(p.clone().add(new V3(0, 1, 0)), 0xffd890, 6, 0.28, 2, 0, true);
     for (let i = 0; i < 12; i++) particula(p.clone().add(new V3(rnd(-2, 2), rnd(0, 2), rnd(-2, 2))), i < 4 ? 0x3a3128 : 0x9a8668, rnd(2, 4), rnd(1.8, 3.4), 2.2, rnd(0.5, 2.2));
   }
@@ -370,6 +392,7 @@
       if (k >= 1) { scene.remove(e.sp); e.sp.material.dispose(); efectos.splice(i, 1); continue; }
       e.sp.scale.setScalar(e.tam * (1 + e.crece * k)); e.sp.material.opacity = (1 - k) * (e.adit ? 1 : 0.8); e.sp.position.y += e.vy * dt;
     }
+    for (let i = ascuas.length - 1; i >= 0; i--) { const a = ascuas[i]; a.t -= dt; a.v.y -= 16 * dt; a.m.position.addScaledVector(a.v, dt); _v.copy(a.m.position).add(a.v); a.m.lookAt(_v); if (a.t <= 0 || a.m.position.y < H(a.m.position.x, a.m.position.z)) { scene.remove(a.m); ascuas.splice(i, 1); } }
     for (let i = trazas.length - 1; i >= 0; i--) {
       const t = trazas[i]; t.t += dt * 320; t.m.position.addScaledVector(t.dir, dt * 320);
       if (t.t >= t.L) { scene.remove(t.m); trazas.splice(i, 1); }
@@ -484,6 +507,18 @@
       return;
     }
     a.mun--; G.cool = a.cad; G.tiros++;
+    if (a.cohete) { // cohete contracarro: sale con rebufo y estalla donde apuntas
+      cam.updateMatrixWorld(); dirCamara(_d, P.mira ? a.dispM : a.disp); cam.getWorldPosition(_o);
+      const r = trazar(_o, _d, 320, 'L'); let tI = r.t; for (const c of tanquesVivos()) { _v.set(c.pos.x - _o.x, c.pos.y + 1.4 - _o.y, c.pos.z - _o.z); const k = _v.dot(_d); if (k > 4 && k < tI && _v.addScaledVector(_d, -k).length() < 3) tI = k; }
+      const fin = _o.clone().addScaledVector(_d, tI), b = _o.clone().addScaledVector(_d, 1.2), m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(4, 4, 2.2); m.position.copy(b); m.lookAt(fin); scene.add(m);
+      G.proy.push({ tipo: 'obus', m, v: _d.clone().multiplyScalar(150), t: Math.max(0.05, (tI - 1.2) / 150), fin, jug: true, r: 8.5, l: 4, solo: true, estela: true });
+      Snd.disparo('canon', 0, 0); Snd.silbido(0); G.temblor = Math.max(G.temblor, 0.7); P.retroceso += a.retro;
+      for (let i = 0; i < 7; i++) particula(_o.clone().addScaledVector(_d, -0.8 - i * 0.5).add(new V3(rnd(-0.3, 0.3), rnd(-0.2, 0.3), rnd(-0.3, 0.3))), 0xcfc6b4, rnd(1.2, 2.4), rnd(1, 2), 2.4, 0.4); // rebufo
+      particula(b, 0xffe2a0, 2.2, 0.12, 1.5, 0, true); modelos[P.arma].g.children.forEach(o => { if (o.position.z < -0.62 && o.position.x === 0 && o.position.y === 0) o.visible = false; }); G.coheteVisto = false;
+      for (const s of G.sold) if (s.team === 'E' && !s.muerto && dist2D(s.pos, P.pos) < 160) s.alerta = true;
+      if (a.mun <= 0 && a.res > 0) recargar();
+      return;
+    }
     Snd.disparo(a.tipo); if (a.id === 'mauser') Snd.cerrojo();
     fogonazo.visible = true; fogonazo.material.rotation = Math.random() * 6; luzDisparo.intensity = 2.2; G.flashT = 0.05;
     P.retroceso += a.retro;
@@ -1283,7 +1318,7 @@
     return Object.assign({ hueco: k, cad: rnd(2.2, 3.4) * (1 - 0.08 * r), nombre: m.n, idEsc: k < E.length ? k : undefined, rangoEsc: r, vida: 100 + 15 * r }, extra || {});
   }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
-  function limpiarEscena() { vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
+  function limpiarEscena() { ascuas.length = 0; vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
   function construir(m) {
     limpiarEscena(); scene = new THREE.Scene(); World.build(m, scene); scene.add(cam);
     const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, depthTest: false, transparent: true, sizeAttenuation: false, fog: false }));
@@ -2180,6 +2215,7 @@
     if (G.nido) return armaNido(dt);
     if (G.salto && G.salto.fase !== 'suelo' && G.salto.fase !== 'campana') { if (disparando || G.pedido > 0) { G.pedido = 0; saltar(); } return; }
     const a = ARMAS[P.arma];
+    if (a.cohete && a.mun > 0 && !G.coheteVisto) { G.coheteVisto = true; modelos[P.arma].g.children.forEach(o => { o.visible = true; }); }
     G.cool -= dt;
     if (G.recT > 0) { G.recT -= dt; if (G.recT <= 0) { G.recT = 0; terminaRecarga(); } }
     cam.updateMatrixWorld(); cam.getWorldPosition(_o); _f.set(0, 0, -1).applyQuaternion(cam.quaternion);
@@ -2201,7 +2237,7 @@
         if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); Snd.explosion(dist2D(p.fin, P.pos) * 0.5, panDe(p.fin)); if (dist2D(p.fin, P.pos) < 4.5) { herir(P, 80, p.de, false, false, 'contracarro'); G.temblor = 1; } }
         continue;
       }
-      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, 11, 5, true); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 4.2 ? 2 : 1, p.jug); } } continue; }
+      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.estela && Math.random() < dt * 45) particula(p.m.position.clone(), 0xd8d0c0, 0.8, 0.9, 1.8, 0.2); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, p.r || 11, p.l || 5, true, !!p.solo); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 4.2 ? 2 : 1, p.jug); } } continue; }
       if (p.tipo === 'misil') { const j = p.obj; _v.copy(j.pos).sub(p.m.position); const L = _v.length(); p.m.lookAt(j.pos); p.m.position.addScaledVector(_v, Math.min(1, 230 * dt / (L || 1))); if (Math.random() < dt * 40) particula(p.m.position.clone(), 0xe8e0d0, 1.2, 0.9, 1.6, 0.2); if (j.hp <= 0 || p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); } else if (L < 9) { scene.remove(p.m); G.proy.splice(i, 1); derribarCazaE(j, true); } continue; }
       if (p.tipo === 'obusE') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); polvo(p.fin, 2, 1); const dj = dist2D(p.fin, P.pos); Snd.explosion(dj * 0.5, panDe(p.fin)); G.temblor = Math.max(G.temblor, clamp(1.2 - dj / 30, 0, 1)); if (dj < 5.5) herir(P, dj < 2.5 ? 55 : 30, p.de, false, false, 'contracarro'); } continue; }
       p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);

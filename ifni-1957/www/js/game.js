@@ -403,6 +403,7 @@
     for (let i = 0; i < 12; i++) particula(p.clone().add(new V3(rnd(-2, 2), rnd(0, 2), rnd(-2, 2))), i < 4 ? 0x3a3128 : 0x9a8668, rnd(2, 4), rnd(1.8, 3.4), 2.2, rnd(0.5, 2.2));
   }
   function actualizaEfectos(dt) {
+    if (trozos.length) actualizaTrozos(dt);
     for (let i = efectos.length - 1; i >= 0; i--) {
       const e = efectos[i]; e.t += dt; const k = e.t / e.vida;
       if (k >= 1) { scene.remove(e.sp); e.sp.material.dispose(); efectos.splice(i, 1); continue; }
@@ -581,8 +582,33 @@
     m.position.copy(_o).addScaledVector(_d, 0.5); scene.add(m);
     G.proy.push({ tipo: 'granada', m, v: _d.clone().multiplyScalar(17).add(new V3(0, 4.5, 0)), t: 3.2, jug: true });
   }
+  // trozos de edificio que caen y se quedan en el suelo como escombro
+  const trozos = [], geoTrozo = new THREE.BoxGeometry(1, 1, 1);
+  function cae(m, cx, cz, retraso) {
+    const g = m.geometry.parameters || { width: m.scale.x, height: m.scale.y, depth: m.scale.z }, w = g.width, h = g.height, d = g.depth, mn = Math.min(w, h, d);
+    m.rotation.order = 'YXZ'; const dx = m.position.x - cx, dz = m.position.z - cz, dd = Math.hypot(dx, dz) || 1, sg = Math.random() < 0.5 ? -1 : 1;
+    const rx = mn === d ? sg * Math.PI / 2 : 0, rz = mn === w && mn !== d ? sg * Math.PI / 2 : 0;
+    trozos.push({ m, v: new V3(dx / dd * rnd(1, 3.2), rnd(0, 2.5), dz / dd * rnd(1, 3.2)), y0: m.position.y, x0: m.rotation.x, z0: m.rotation.z, rx: rx + rnd(-0.22, 0.22), rz: rz + rnd(-0.22, 0.22), mn, t: retraso || 0 });
+    if (m.material && m.material.color) { m.material = m.material.clone(); m.material.color.multiplyScalar(0.72); }
+  }
+  function actualizaTrozos(dt) {
+    for (let i = trozos.length - 1; i >= 0; i--) { const q = trozos[i], m = q.m;
+      if (q.t > 0) { q.t -= dt; continue; }
+      q.v.y -= 16 * dt; m.position.addScaledVector(q.v, dt);
+      const ys = H(m.position.x, m.position.z) + q.mn / 2 + 0.05, k = clamp((q.y0 - m.position.y) / Math.max(0.6, q.y0 - ys), 0, 1);
+      m.rotation.x = q.x0 + (q.rx - q.x0) * k; m.rotation.z = q.z0 + (q.rz - q.z0) * k;
+      if (m.position.y <= ys) { m.position.y = ys; m.rotation.x = q.rx; m.rotation.z = q.rz; m.updateMatrixWorld(); trozos.splice(i, 1); if (dist2D(m.position, P.pos) < 90) { particula(new V3(m.position.x, ys + 0.4, m.position.z), 0xb39a78, rnd(2.5, 4.5), rnd(1.6, 3), 2.2, 0.5); if (Math.random() < 0.35) Snd.explosion(dist2D(m.position, P.pos) * 2.2 + 30, panDe(m.position)); } }
+    }
+  }
+  const escombro = [];
   function derrumbes(caidos) { // edificios y blancos que se vienen abajo
     for (const c of caidos) {
+      if (c.piezas) c.piezas.forEach((m, i) => cae(m, c.x, c.z, Math.min(0.9, i * 0.035) + rnd(0, 0.15)));
+      if (c.masa) { // la manzana alcanzada suelta cascotes grandes que se quedan en la calle
+        const ax = P.pos.x - c.x, az = P.pos.z - c.z, ad = Math.hypot(ax, az) || 1;
+        for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(geoTrozo, World.mat([0xd9cdb4, 0xc9b48f, 0x9a8f7c, 0xe2d6bd][i % 4])); m.scale.set(rnd(1.1, 2.7), rnd(0.3, 1.1), rnd(1, 2.3)); m.position.set(c.x + rnd(-2.6, 2.6), c.y + rnd(0.5, 8), c.z + rnd(-2.6, 2.6)); m.rotation.y = rnd(0, 6.28); m.castShadow = true; scene.add(m); cae(m, c.x - ax / ad * 3, c.z - az / ad * 3, rnd(0, 0.5)); escombro.push(m); }
+        while (escombro.length > 150) scene.remove(escombro.shift());
+      }
       const q = new V3(c.x, c.y, c.z);
       for (let i = 0; i < 12; i++) particula(q.clone().add(new V3(rnd(-c.r, c.r), rnd(0, c.alto * 0.7), rnd(-c.r, c.r))), i % 3 ? 0xb39a78 : 0x5a4c3c, rnd(3, 6.5), rnd(2.5, 5), 2.2, rnd(0.6, 2.4));
       for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(geoGota, World.mat(0x8f7350)); m.scale.set(rnd(8, 22), rnd(6, 14), rnd(8, 22)); m.position.copy(q).add(new V3(rnd(-c.r, c.r) * 0.6, rnd(0.5, c.alto * 0.6), rnd(-c.r, c.r) * 0.6)); scene.add(m); gotas.push({ m, v: new V3(rnd(-7, 7), rnd(3, 12), rnd(-7, 7)), seco: true }); }
@@ -1409,7 +1435,7 @@
     return Object.assign({ hueco: k, cad: rnd(2.2, 3.4) * (1 - 0.08 * r), nombre: m.n, idEsc: k < E.length ? k : undefined, rangoEsc: r, vida: 100 + 15 * r }, extra || {});
   }
   const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
-  function limpiarEscena() { ascuas.length = 0; vuelos.length = 0; vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
+  function limpiarEscena() { trozos.length = 0; escombro.length = 0; ascuas.length = 0; vuelos.length = 0; vainas.length = 0; marcasBala.length = 0; fuegos.length = 0; gotas.length = 0; manchas.length = 0; charcos.length = 0; scene.traverse(o => { if (o.geometry && o.geometry.dispose && o.parent === scene && !o.isInstancedMesh) o.geometry.dispose(); }); efectos.length = 0; trazas.length = 0; }
   function construir(m) {
     limpiarEscena(); scene = new THREE.Scene(); World.build(m, scene); scene.add(cam);
     const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, depthTest: false, transparent: true, sizeAttenuation: false, fog: false }));

@@ -351,11 +351,11 @@ const World = (() => {
       // ruina: el cuerpo queda en un muñón renegrido y lo demás desaparece
       const alto = c.geometry.parameters.height || 3, base = c.position.y - alto / 2;
       c.scale.y = 0.22; c.position.y = base + alto * 0.11 + 0.5; c.material.color.multiplyScalar(0.5); c.rotation.z = 0.06; c.updateMatrixWorld();
-      for (let i = 1; i < e.p.length; i++) { e.p[i].visible = false; const k = blockers.indexOf(e.p[i]); if (k >= 0) blockers.splice(k, 1); }
+      const piezas = []; for (let i = 1; i < e.p.length; i++) { const q = e.p[i], k = blockers.indexOf(q); if (k >= 0) blockers.splice(k, 1); if (q.isMesh && q.geometry.parameters && q.geometry.parameters.width) piezas.push(q); else q.visible = false; } // muros, techo y forjados caen a trozos; lo menudo desaparece bajo el polvo
       for (let i = pisos.length - 1; i >= 0; i--) if (Math.hypot(pisos[i].x - e.x, pisos[i].z - e.z) < 1.5) pisos.splice(i, 1); // sin escalera ni piso alto
-      caidos.push({ x: e.x, y: base + 1, z: e.z, r: e.r, alto, blanco: !!e.blanco });
+      caidos.push({ x: e.x, y: base + 1, z: e.z, r: e.r, alto, blanco: !!e.blanco, piezas });
     }
-    if (MP && MP.brecha && radio >= 10 && MP.brecha(p, radio * 0.42)) caidos.push({ x: p.x, y: MP.y0 + 2, z: p.z, r: 2.5, alto: 7, blanco: false });
+    if (MP && MP.brecha && radio >= 10 && MP.brecha(p, radio * 0.42)) caidos.push({ x: p.x, y: MP.y0 + 2, z: p.z, r: 2.5, alto: 7, blanco: false, masa: true });
     return caidos;
   }
   // blancos del campamento enemigo, grandes y visibles desde el aire: jaimas, depósitos y camiones

@@ -606,8 +606,17 @@
     }
   }
   const escombro = [];
+  function sinSuelo(s, dt) { // nadie se queda en el aire: fuera del piso alto, del balcón o de la azotea se cae a la calle
+    if (!s.elev) return;
+    const h = H(s.pos.x, s.pos.z);
+    const apoyo = s.cayo ? false : s.tejado ? Math.hypot(s.pos.x - s.tejado[0], s.pos.z - s.tejado[1]) < 2.4 : World.piso(s.pos.x, s.pos.z, h + s.elev + 0.3, h) > h + 1;
+    if (apoyo) return;
+    s.cayo = true; s.vCae = (s.vCae || 0) + 18 * dt; s.elev = Math.max(0, s.elev - s.vCae * dt);
+    if (!s.elev) { s.vCae = 0; s.cayo = false; s.tejado = null; polvo(s.pos, 2, 0.4); if (!s.muerto) herir(s, 45, s.pos); }
+  }
   function derrumbes(caidos) { // edificios y blancos que se vienen abajo
     for (const c of caidos) {
+      if (G && G.sold) for (const s of G.sold) if (s.elev && Math.hypot(s.pos.x - c.x, s.pos.z - c.z) < (c.r || 4) + 2) s.cayo = true;
       if (c.piezas) c.piezas.forEach((m, i) => cae(m, c.x, c.z, Math.min(0.9, i * 0.035) + rnd(0, 0.15)));
       if (c.masa) { // la manzana alcanzada suelta cascotes grandes que se quedan en la calle
         const ax = P.pos.x - c.x, az = P.pos.z - c.z, ad = Math.hypot(ax, az) || 1;
@@ -1193,7 +1202,7 @@
       s.legL.rotation.x = 0.25; s.legR.rotation.x = 0.1; s.rodL.rotation.x = -0.3; s.rodR.rotation.x = -0.2; s.armL.rotation.x = 2.6; s.armR.rotation.x = 2.6; s.armL.rotation.z = 0.3; s.armR.rotation.z = -0.3;
       s.g.position.copy(s.pos); s.g.rotation.y = s.yaw; return;
     }
-    if (s.muerto) { if (s.muertoT < 1) { s.muertoT += dt * 1.7; const k = Math.min(1, s.muertoT), e = k * k * (1 + 0.12 * Math.sin(k * 9.4) * (1 - k)); if (s.caida === 2) { s.g.rotation.z = s.caidaLado * e * 1.5; s.g.rotation.x = e * 0.2; } else s.g.rotation.x = (s.caida ? -1 : 1) * e * 1.5; s.legL.rotation.x = e * 0.7 * (s.caida === 1 ? -0.3 : 1); s.rodL.rotation.x = -e * 1.1; s.rodR.rotation.x = -e * 0.4; s.cabeza.rotation.x = e * 0.4; s.g.position.y = s.pos.y + (s.caida === 2 ? 0.2 : 0.12) * k; } else if ((s.muertoT += dt) > 30 && s.g.parent) scene.remove(s.g); return; }
+    if (s.muerto) { if (s.elev) { sinSuelo(s, dt); s.pos.y = H(s.pos.x, s.pos.z) + s.elev; s.g.position.y = s.pos.y + 0.12; } if (s.muertoT < 1) { s.muertoT += dt * 1.7; const k = Math.min(1, s.muertoT), e = k * k * (1 + 0.12 * Math.sin(k * 9.4) * (1 - k)); if (s.caida === 2) { s.g.rotation.z = s.caidaLado * e * 1.5; s.g.rotation.x = e * 0.2; } else s.g.rotation.x = (s.caida ? -1 : 1) * e * 1.5; s.legL.rotation.x = e * 0.7 * (s.caida === 1 ? -0.3 : 1); s.rodL.rotation.x = -e * 1.1; s.rodR.rotation.x = -e * 0.4; s.cabeza.rotation.x = e * 0.4; s.g.position.y = s.pos.y + (s.caida === 2 ? 0.2 : 0.12) * k; } else if ((s.muertoT += dt) > 30 && s.g.parent) scene.remove(s.g); return; }
     s.visT -= dt;
     if (s.visT <= 0 && s.civil) s.visT = 9;
     if (s.visT <= 0) { s.visT = rnd(0.45, 0.85); s.obj = elegirObjetivo(s); if (s.obj && s.team === 'E' && !s.alerta) { s.alerta = true; s.apunta = rnd(0.6, 1.2); } }
@@ -1204,7 +1213,7 @@
       if (!s.brillo) { s.brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.fogon, color: 0xfff4d0, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false })); s.brillo.scale.set(0.024, 0.024, 1); s.brillo.position.y = 1.55; s.brillo.renderOrder = 8; s.g.add(s.brillo); }
       s.brillo.visible = s.estado === 'asomado' && Math.sin(G.t * 8 + s.anim) > 0.1;
     }
-    s.pos.y = H(s.pos.x, s.pos.z) + (s.elev || 0);
+    sinSuelo(s, dt); s.pos.y = H(s.pos.x, s.pos.z) + (s.elev || 0);
     s.lejos = dist2D(s.pos, P.pos) > 110;
     const baj = pose(s, dt);
     s.g.position.set(s.pos.x, s.pos.y - baj, s.pos.z); s.g.rotation.y = s.yaw;
@@ -1381,7 +1390,7 @@
     const n = fc.filter(c => !c.opc).length || fc.length, tipos = ['ins', 'civ']; while (tipos.length < n) tipos.push(Math.random() < 0.45 ? 'ins' : Math.random() < 0.6 ? 'civ' : 'vacia');
     tipos.sort(() => Math.random() - 0.5);
     if (f.pos === 'barrio') { // tiradores en las azoteas bajas y, desde el segundo tramo, un blindado al fondo de la avenida
-      let nz = 0; for (const c of f._casas) if (c.azotea && nz < 4 && Math.random() < 0.8) { const q = c.azotea, s = crearSoldado('E', q[0], q[1], nz + 11 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: false, muro: true, t: rnd(2, 5), apunta: rnd(0.8, 1.2), spotYaw: 0 }); s.elev = c.yAzo - H(q[0], q[1]); s.pos.y = c.yAzo; nz++; }
+      let nz = 0; for (const c of f._casas) if (c.azotea && nz < 4 && Math.random() < 0.8) { const q = c.azotea, s = crearSoldado('E', q[0], q[1], nz + 11 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: false, muro: true, t: rnd(2, 5), apunta: rnd(0.8, 1.2), spotYaw: 0 }); s.elev = c.yAzo - H(q[0], q[1]); s.tejado = [q[0], q[1]]; s.pos.y = c.yAzo; nz++; }
       if (G.faseI > 0) crearCarrosE({ x: f.x, z: f.z, n: 1, cerca: true, cara: f.cara }, true);
       G.refT = 14; G.refN = 0;
     }

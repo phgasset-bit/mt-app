@@ -440,6 +440,7 @@
 
   // ---------- soldados ----------
   function crearSoldado(team, x, z, k, extra) {
+    if (G.m.mapa && !(extra && extra.elev)) { const q = World.libreCerca(x, z); if (q) { x = q[0]; z = q[1]; } }
     const m = World.soldado(team, k, extra && extra.av);
     const s = Object.assign({ team, ...m, pos: new V3(x, H(x, z), z), yaw: 0, vida: team === 'L' ? 100 : 60, muerto: false, agach: false, estado: 'idle', t: rnd(0, 2), tirT: rnd(1, 3), visT: rnd(0, 0.8), obj: null, alerta: false, anim: Math.random() * 6, mueve: false, dest: null, cad: rnd(2.6, 4.2), muertoT: 0, rafaga: 0, apunta: 0, ciclo: Math.random() * 4, polvoT: 0 }, extra || {});
     if (G.m.moderno && !s.civil) { s.tipoArma = 'fao'; if (team === 'L' && k % 2 === 0) s.mg = true; }
@@ -836,7 +837,7 @@
   function crearCarrosE(f, mas) {
     if (!mas || !G.tanques) G.tanques = [];
     for (let i = 0; i < f.n; i++) {
-      const c = World.carro(0xb39a68), x = f.cerca ? f.x : clamp(f.x + (i - (f.n - 1) / 2) * 30 + rnd(-6, 6) + (mas ? rnd(-40, 40) : 0), -140, 140), z = f.cerca ? f.z - 50 : mas ? f.z - rnd(170, 200) : f.z + rnd(-22, 22); scene.add(c.g);
+      const c = World.carro(0xb39a68), x = f.cerca ? f.x - 50 * Math.sin(f.cara || 0) : clamp(f.x + (i - (f.n - 1) / 2) * 30 + rnd(-6, 6) + (mas ? rnd(-40, 40) : 0), -140, 140), z = f.cerca ? f.z - 50 * Math.cos(f.cara || 0) : mas ? f.z - rnd(170, 200) : f.z + rnd(-22, 22); scene.add(c.g);
       const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xff4030, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.y = 4.2; c.g.add(mk);
       G.tanques.push(Object.assign(c, { pos: new V3(x, H(x, z), z), yaw: Math.PI, vel: 0, hp: mas ? 2 : 3, muerto: false, team: 'E', t: (mas ? rnd(14, 20) : rnd(5, 9)) + i * 1.5, mk, polvoT: 0, para: f.cerca ? 70 : mas ? rnd(75, 100) : rnd(95, 135), lento: !!mas }));
       c.g.position.copy(c.pos); c.g.rotation.y = Math.PI;
@@ -1314,7 +1315,7 @@
     tipos.sort(() => Math.random() - 0.5);
     if (f.pos === 'barrio') { // tiradores en las azoteas bajas y, desde el segundo tramo, un blindado al fondo de la avenida
       let nz = 0; for (const c of f._casas) if (c.azotea && nz < 4 && Math.random() < 0.8) { const q = c.azotea, s = crearSoldado('E', q[0], q[1], nz + 11 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: false, muro: true, t: rnd(2, 5), apunta: rnd(0.8, 1.2), spotYaw: 0 }); s.elev = c.yAzo - H(q[0], q[1]); s.pos.y = c.yAzo; nz++; }
-      if (G.faseI > 0) crearCarrosE({ x: f.x, z: f.z, n: 1, cerca: true }, true);
+      if (G.faseI > 0) crearCarrosE({ x: f.x, z: f.z, n: 1, cerca: true, cara: f.cara }, true);
       G.refT = 14; G.refN = 0;
     }
     let ti = 0; const marca = c => { const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xffffff, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.set(c.px, H(c.px, c.pz) + 3.4, c.pz); scene.add(mk); return mk; };
@@ -1595,7 +1596,7 @@
       if (n.length && n.length <= 2 && (dObj < 20 || aliCerca)) { G.desborde += dt; if (G.desborde > 8) { for (const s of n) { s.estado = 'huye'; s.dest = { x: s.pos.x + rnd(-30, 30), z: s.pos.z - 150 }; s.fase = -1; } aviso('Los últimos defensores huyen', 2.5); } } else G.desborde = 0;
       if (f.pos === 'barrio' && n.length) { // mientras dura el asalto llegan refuerzos por la travesía y por el fondo de la avenida
         G.refT -= dt; if (G.refT <= 0 && n.length < (AJ.calidad === 'baja' ? 16 : 24) && G.refN < 30) { G.refT = rnd(7, 11); const lado = Math.random() < 0.5 ? -1 : 1, fondo = Math.random() < 0.35;
-          for (let k = 0; k < 5; k++, G.refN++) { const s = crearSoldado('E', fondo ? f.x + rnd(-4, 4) : f.x + lado * rnd(15, 19), fondo ? f.z - 47 - k * 1.5 : f.z + rnd(-3, 3), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: clamp(P.pos.x, f.x - 5, f.x + 5) + rnd(-3, 3), z: P.pos.z - rnd(8, 16) }, vel: rnd(3.2, 4.2), t: rnd(2, 5) }); if (k === 0) s.tipoArma = 'fao'; }
+          for (let k = 0; k < 5; k++, G.refN++) { const sn = Math.sin(f.cara || 0), cs = Math.cos(f.cara || 0), la = fondo ? rnd(-4, 4) : lado * rnd(15, 19), al = fondo ? -47 - k * 1.5 : rnd(-3, 3); const s = crearSoldado('E', f.x + la * cs + al * sn, f.z - la * sn + al * cs, k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: P.pos.x + rnd(-3, 3), z: P.pos.z + rnd(-3, 3) }, vel: rnd(3.2, 4.2), t: rnd(2, 5) }); if (k === 0) s.tipoArma = 'fao'; }
           if (G.refN % 10 === 5) aviso(fondo ? 'Refuerzos enemigos por el fondo de la avenida' : 'Refuerzos enemigos por la travesía de la ' + (lado < 0 ? 'izquierda' : 'derecha'), 2.5); } }
       const pendCasas = G.caza ? 0 : actualizaCasas();
       const blancosQ = G.caza ? World.blancosVivos(f) : 0;
@@ -2469,7 +2470,7 @@
     if (G.anillo) { const da = Math.hypot(G.anillo.position.x - P.pos.x, G.anillo.position.z - P.pos.z); G.anillo.material.opacity = da < 1.3 ? 0.25 : 0.55 + Math.sin(G.t * 5) * 0.3; }
     if (f) {
       const dx = f.x - P.pos.x, dz = f.z - P.pos.z, d = Math.hypot(dx, dz);
-      $('tObj').textContent = f.tipo === 'nido' || f.tipo === 'tiradores' || f.tipo === 'carga' ? f.nom : f.nom + ' · ' + Math.round(d) + ' m'; $('tObj2').textContent = (G.obj2 || '') + (G.camiones ? ' · convoy ' + Math.ceil(G.convoy) + ' %' : '');
+      $('tObj').textContent = f.tipo === 'nido' || f.tipo === 'tiradores' || f.tipo === 'carga' ? f.nom : f.nom + ' · ' + Math.round(d) + ' m'; $('tObj2').textContent = (G.m.mapa ? (c => c ? c + ' · ' : '')(World.calle(P.pos.x, P.pos.z)) : '') + (G.obj2 || '') + (G.camiones ? ' · convoy ' + Math.ceil(G.convoy) + ' %' : '');
       $('flecha').style.transform = 'rotate(' + (-(Math.atan2(-dx, -dz) - P.yaw)) + 'rad)';
       G.marca.visible = d > 12 && f.tipo !== 'tiradores' && f.tipo !== 'carga'; G.marca.position.set(f.x, H(f.x, f.z) + 7, f.z);
     } else G.marca.visible = false;

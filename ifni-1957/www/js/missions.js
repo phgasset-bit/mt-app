@@ -264,16 +264,18 @@ const MISIONES = [
     ]
   },
   {
-    id: 'ceuta_urbano', extra: true, ceuta: true, moderno: true, estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tánger 2027: asalto urbano', dato: 'Ficción · un barrio fortificado junto al puerto, año 2027',
-    parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en un barrio junto al puerto y ha cerrado la calle con barricadas. Tu sección entra a pie con dos carros de combate detrás.',
-      'Son tres tramos de la misma avenida, con la ciudad a los lados. Avanza de barricada en barricada y toma las casas marcadas, una a una: acércate a la puerta, pulsa ABRIR y entra. Las de dos alturas tienen escalera al fondo y puede haber gente arriba. Las demás casas también se abren. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
-    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
-    amp: 1, seed: 35.7, inicio: [0, 246], aliados: 14, carrosApoyo: 2,
+    id: 'ceuta_urbano', extra: true, ceuta: true, moderno: true, estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tánger 2027: asalto urbano', dato: 'Ficción · del Zoco Grande al puerto por la medina, año 2027',
+    parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en la medina. Tu sección entra por el Zoco Grande con dos carros detrás y baja hasta el puerto por la Rue Siaghine y el Zoco Chico. El trazado de calles y plazas es el real.',
+      'Cinco objetivos: el Zoco Grande, dos tramos de la Rue Siaghine, el Zoco Chico y la bajada al puerto. Avanza de barricada en barricada y toma las casas marcadas, una a una: acércate a la puerta, pulsa ABRIR y entra. Las de dos alturas tienen escalera al fondo y puede haber gente arriba. Las demás casas también se abren. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército. Plano de calles: © colaboradores de OpenStreetMap (ODbL).',
+    amp: 0.06, seed: 35.7, inicio: [78, 240], aliados: 14, carrosApoyo: 2, mapa: 'tanger',
     bumps: [],
     fases: [
-      { tipo: 'take', x: 0, z: 150, n: 24, pos: 'barrio', contra: 10, nom: 'Entra en la ciudad: toma la primera calle' },
-      { tipo: 'take', x: 0, z: 50, n: 30, pos: 'barrio', contra: 12, nom: 'Asalta la avenida casa por casa' },
-      { tipo: 'take', x: 0, z: -50, n: 32, pos: 'barrio', contra: 14, nom: 'Toma el puesto de mando' }
+      { tipo: 'take', x: 45, z: 190, n: 20, pos: 'trinchera', nom: 'Cruza el Zoco Grande hasta la puerta de Bab Al Fahs' },
+      { tipo: 'take', x: -10.5, z: 124, cara: 0.274, n: 26, pos: 'barrio', contra: 8, nom: 'Rue Siaghine: primer tramo, casa por casa' },
+      { tipo: 'take', x: -35.5, z: 35, cara: 0.274, n: 28, pos: 'barrio', contra: 10, nom: 'Rue Siaghine: hasta el Zoco Chico' },
+      { tipo: 'take', x: -60, z: -45, n: 24, pos: 'trinchera', contra: 12, nom: 'Toma el Zoco Chico' },
+      { tipo: 'take', x: -46.5, z: -118, cara: 0, n: 30, pos: 'barrio', contra: 14, nom: 'Baja por la calle de la Marina hasta el puerto' }
     ]
   },
   {

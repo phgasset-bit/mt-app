@@ -30,7 +30,7 @@ const World = (() => {
     if (!M) return 0;
     let h = (fbm(x * 0.011 + 50, z * 0.011 + 50) - 0.5) * 2 * M.amp + (fbm(x * 0.05, z * 0.05) - 0.5) * M.amp * 0.22;
     const side = Math.abs(x);
-    if (side > 110) h += (Math.min(side, 430) - 110) * (M.desierto ? 0.04 : 0.22); // las laderas dejan de subir lejos del valle
+    const lad = M.mapa ? 185 : 110; if (side > lad) h += (Math.min(side, 430) - lad) * (M.desierto ? 0.04 : 0.22); // las laderas dejan de subir lejos del valle
     for (let i = 0; i < M.bumps.length; i++) {
       const b = M.bumps[i], dx = x - b[0], dz = z - b[1];
       h += b[3] * Math.exp(-(dx * dx + dz * dz) / (b[2] * b[2] * 0.5));

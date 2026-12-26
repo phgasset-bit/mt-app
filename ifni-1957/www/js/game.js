@@ -2450,19 +2450,19 @@
   function camTercera(dt) { // coloca la cámara detrás del hombro derecho; si no cabe, se acerca o vuelve a los ojos
     let quiere = tercera() && !P.mira ? 1 : 0, L = 0;
     if (quiere) {
-      const cp = Math.cos(P.pitch), fx = -Math.sin(P.yaw) * cp, fy = Math.sin(P.pitch), fz = -Math.cos(P.yaw) * cp, lado = AJ.zurdo ? -0.95 : 0.95;
-      _tq.set(Math.cos(P.yaw) * lado - fx * 2.9, 0.42 - fy * 2.9, -Math.sin(P.yaw) * lado - fz * 2.9); L = _tq.length(); _tq.divideScalar(L);
+      const pc = clamp(P.pitch, -0.9, 0.5) * 0.45, cp = Math.cos(pc), fx = -Math.sin(P.yaw) * cp, fy = Math.sin(pc), fz = -Math.cos(P.yaw) * cp, lado = AJ.zurdo ? -0.62 : 0.62; // la cámara orbita poco en vertical: el legionario queda siempre cerca y entero
+      _tq.set(Math.cos(P.yaw) * lado - fx * 1.75, 0.2 - fy * 1.75, -Math.sin(P.yaw) * lado - fz * 1.75); L = _tq.length(); _tq.divideScalar(L);
       const libre = World.obstaculo(cam.position, _tq, L + 0.35) - 0.35; if (libre < L) L = libre;
       const suelo = H(cam.position.x + _tq.x * L, cam.position.z + _tq.z * L) + 0.35; if (cam.position.y + _tq.y * L < suelo && _tq.y < 0) L = Math.min(L, Math.max(0, (cam.position.y - suelo) / -_tq.y));
-      if (L < 1.15) quiere = 0;
+      if (L < 0.95) quiere = 0;
     }
     G.tp = (G.tp || 0) + (quiere - (G.tp || 0)) * Math.min(1, dt * 9); G.tpL = quiere ? (G.tpL == null ? L : G.tpL + (L - G.tpL) * Math.min(1, dt * (L < G.tpL ? 30 : 6))) : G.tpL;
     const ver = G.tp > 0.4;
     if (yo) { yo.g.visible = ver && !P.muerto; if (yo.g.visible || G.tp > 0.02) {
       yo.pos.copy(P.pos); yo.yaw = P.yaw; yo.agach = P.agach; yo.mueve = P.mov > 0.15; yo.velAnim = P.corriendo ? 5.2 : 3.2; yo.obj = yo.mueve && P.corriendo ? null : P;
       if (yo.armas) { const a = ARMAS[P.arma] || {}, t = a.cohete ? 2 : /metrall|MG|Alfa|FAO/i.test(a.nom || '') ? 1 : 0; yo.armas.fus.forEach(o => o.visible = t === 0); yo.armas.mgG.visible = t === 1; yo.armas.rpG.visible = t === 2; }
-      const baj = pose(yo, dt); yo.g.position.set(P.pos.x, P.pos.y - baj, P.pos.z); yo.g.rotation.y = P.yaw; if (yo.torso && !yo.mueve) yo.torso.rotation.x += clamp(P.pitch, -0.6, 0.6) * 0.45; } }
-    if (G.tp > 0.01 && G.tpL > 0) { cam.position.x += _tq.x * G.tpL * G.tp; cam.position.y += _tq.y * G.tpL * G.tp; cam.position.z += _tq.z * G.tpL * G.tp; }
+      yo.torso.rotation.x -= yo.inc || 0; const baj = pose(yo, dt); yo.g.position.set(P.pos.x, P.pos.y - baj, P.pos.z); yo.g.rotation.y = P.yaw; yo.inc = clamp(P.pitch, -0.7, 0.7) * 0.22; yo.torso.rotation.x += yo.inc; } } // el tronco acompaña un poco a la mirada, sin acumularse
+    if (G.tp > 0.01 && G.tpL > 0 && quiere) G.tpD = _tq.clone(); if (G.tp > 0.01 && G.tpL > 0 && G.tpD) { _tq.copy(G.tpD); cam.position.x += _tq.x * G.tpL * G.tp; cam.position.y += _tq.y * G.tpL * G.tp; cam.position.z += _tq.z * G.tpL * G.tp; }
     return ver;
   }
   // ---------- cobertura: pegado a una esquina, un muro o una barricada se recibe menos fuego; con MIRA se asoma solo ----------

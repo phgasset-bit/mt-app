@@ -65,7 +65,7 @@ const World = (() => {
   const mpAlt = (x, z) => { const i = Math.floor((x - MP.x0) / MP.c), j = Math.floor((z - MP.z0) / MP.c); return i < 0 || j < 0 || i >= MP.nx || j >= MP.nz ? 0 : MP.alt[i * MP.nz + j]; };
   function mpColisiona(p, r) {
     const c = MP.c, i0 = Math.floor((p.x - MP.x0) / c), j0 = Math.floor((p.z - MP.z0) / c);
-    for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) {
+    const n = Math.ceil(r / c); for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
       if (i < 0 || j < 0 || i >= MP.nx || j >= MP.nz || !MP.alt[i * MP.nz + j]) continue;
       const ax = MP.x0 + i * c, az = MP.z0 + j * c, qx = Math.max(ax, Math.min(p.x, ax + c)), qz = Math.max(az, Math.min(p.z, az + c)), dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
@@ -352,6 +352,7 @@ const World = (() => {
       const alto = c.geometry.parameters.height || 3, base = c.position.y - alto / 2;
       c.scale.y = 0.22; c.position.y = base + alto * 0.11 + 0.5; c.material.color.multiplyScalar(0.5); c.rotation.z = 0.06; c.updateMatrixWorld();
       for (let i = 1; i < e.p.length; i++) { e.p[i].visible = false; const k = blockers.indexOf(e.p[i]); if (k >= 0) blockers.splice(k, 1); }
+      for (let i = pisos.length - 1; i >= 0; i--) if (Math.hypot(pisos[i].x - e.x, pisos[i].z - e.z) < 1.5) pisos.splice(i, 1); // sin escalera ni piso alto
       caidos.push({ x: e.x, y: base + 1, z: e.z, r: e.r, alto, blanco: !!e.blanco });
     }
     return caidos;
@@ -889,7 +890,7 @@ const World = (() => {
         { const [X, Z] = L(-wd * 0.3, dp * 0.12); caja(1.3, 0.8, 0.8, osc, X, y + 0.4, Z, fc + n, scn, true); addCircle(X, Z, 0.6); } // un mueble para cubrirse
         for (let t = -wd / 2 + 0.4; t <= wd / 2 - 0.39; t += 0.8) { let [X, Z] = L(t, -dp / 2 + 0.2); addCircle(X, Z, 0.45); if (Math.abs(t - ud) > 1.15) { [X, Z] = L(t, dp / 2 - 0.2); addCircle(X, Z, 0.45); } }
         for (let t = -dp / 2 + 0.4; t <= dp / 2 - 0.39; t += 0.8) for (const u of [-wd / 2 + 0.2, wd / 2 - 0.2]) { const [X, Z] = L(u, t); addCircle(X, Z, 0.45); }
-        const [hx, hz] = L(ud - 0.72, dp / 2 - 0.05), eje = new C.Group(); eje.position.set(hx, y, hz); eje.rotation.y = fc; scn.add(eje); // hoja de la puerta, con la bisagra a un lado
+        const [hx, hz] = L(ud - 0.72, dp / 2 - 0.05), eje = new C.Group(); eje.position.set(hx, y, hz); eje.rotation.y = fc; scn.add(eje); grupoEd.push(eje); // hoja de la puerta, con la bisagra a un lado
         const hoja = new C.Mesh(new C.BoxGeometry(1.44, 2.08, 0.08), matT([0x3f7fb0, 0x2d6a55, 0x7a5a3c][n % 3], 'puerta')); hoja.position.set(0.72, 1.04, 0); hoja.castShadow = true; eje.add(hoja);
         const [dx, dz] = L(ud, dp / 2 + 1.5), pc = L(ud, dp / 2 - 0.15);
         (f._casas = f._casas || []).push({ x, z, px: dx, pz: dz, alto, eje, opc: !marcada, pc, nx: s2, nz: c2, dentro: [L(ud + 2.4, 0.3), L(ud + 1, -dp * 0.12)], civ: [L(ud - 0.3, dp * 0.1), L(ud + 0.3, -dp * 0.05)], arriba: dos ? [L(-wd * 0.25, dp * 0.2), L(wd * 0.22, dp * 0.05)] : null, yArr: y + 3.05, azotea: dos ? null : L(wd * 0.15, dp / 2 - 0.9), yAzo: y + alto + 0.4 });
@@ -898,6 +899,7 @@ const World = (() => {
       caja(wd + 0.3, 0.45, dp + 0.3, cal[(n + 1) % cal.length], x, y + alto + 0.15, z, fc, scn, false);
       ventana(scn, fx + c2 * wd * 0.24, y + 1.6, fz - s2 * wd * 0.24, fc, 0.9, 1, 0x4f8fc0);
       if (n % 4 === 1) caja(2.6, 0.08, 1.5, mat([0xa84432, 0x3d6a8a][n % 2]), fx + s2 * 0.75 + c2 * wd * 0.24, y + 2.5, fz + c2 * 0.75 - s2 * wd * 0.24, fc, scn, false); // toldo
+      mob.forEach((l, i) => { if (!l.length) return; const mm = new C.Mesh(fusion(l), mat([0x6a5038, 0x9a3b2e, 0x3d6a8a, 0xd8ceb4][i])); mm.castShadow = true; mm.receiveShadow = true; scn.add(mm); grupoEd.push(mm); l.length = 0; }); // los muebles son de su casa: caen con ella
       edificio(x, z, Math.max(wd, dp) * 0.6, 3);
       n++;
     }

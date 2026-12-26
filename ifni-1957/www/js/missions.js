@@ -248,7 +248,8 @@ const MISIONES = [
     bumps: [[0, 60, 200, -2], [-110, -30, 60, 6], [115, 20, 60, 6], [0, -160, 70, 5]],
     fases: [
       { tipo: 'carros', x: 0, z: 20, n: 4, nom: 'Destruye los carros enemigos' },
-      { tipo: 'take', x: 0, z: -160, n: 14, pos: 'trinchera', nom: 'Bate la posición de lanzadores' }
+      { tipo: 'take', x: 0, z: -70, n: 14, pos: 'aldea', nom: 'Bate las casas fortificadas del cruce' },
+      { tipo: 'take', x: 0, z: -175, n: 14, pos: 'trinchera', nom: 'Bate la posición de lanzadores' }
     ]
   },
   {

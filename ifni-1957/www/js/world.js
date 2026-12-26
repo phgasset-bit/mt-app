@@ -53,7 +53,9 @@ const World = (() => {
   const pisos = [];
   function piso(x, z, y, h) {
     for (const c of pisos) { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > 8 || Math.abs(dz) > 8) continue;
-      const u = c.c2 * dx - c.s2 * dz, v = c.s2 * dx + c.c2 * dz; if (Math.abs(u) > c.wd / 2 || Math.abs(v) > c.dp / 2) continue;
+      const u = c.c2 * dx - c.s2 * dz, v = c.s2 * dx + c.c2 * dz; if (Math.abs(u) > c.wd / 2) continue;
+      if (v > c.dp / 2 - 0.2 && v < c.dp / 2 + 1.35 && y > c.y + 1.7) return c.y + 3.05; // balcón
+      if (Math.abs(v) > c.dp / 2) continue;
       if (v < -c.dp / 2 + 1.55 && u <= c.u0 && u >= c.u1) return Math.max(h, c.y + (c.u0 - u) / (c.u0 - c.u1) * 3.05);
       return y > c.y + 1.7 ? c.y + 3.05 : h; }
     return h;
@@ -768,13 +770,14 @@ const World = (() => {
         const g = 0.3, H0 = alto + 1.5, yc = y + alto / 2 - 0.75, dos = alto > 5, u0 = wd / 2 - 1, u1 = u0 - 4.8, mur = (u, v, w, d, h, yy, m) => { const [X, Z] = L(u, v); return caja(w, h || H0, d, m || pared, X, yy == null ? yc : yy, Z, fc, scn, true); };
         mur(0, -dp / 2 + g / 2, wd, g); mur(-wd / 2 + g / 2, 0, g, dp); mur(wd / 2 - g / 2, 0, g, dp);
         const a0 = -wd / 2, a1 = ud - 0.75, b0 = ud + 0.75, b1 = wd / 2, tch = cal[(n + 1) % 3];
-        const vf = dp / 2 - g / 2, vent = [-0.28 * wd, 0.05 * wd, 0.3 * wd];
-        if (dos) { // fachada con tres ventanas abiertas en el piso alto: se dispara a la calle desde ellas
-          mur((a0 + a1) / 2, vf, a1 - a0, g, 5.4, y + 1.2); mur((b0 + b1) / 2, vf, b1 - b0, g, 5.4, y + 1.2); mur(ud, vf, 1.5, g, 1.82, y + 2.99);
-          const cortes = [a0, vent[0] - 0.55, vent[0] + 0.55, vent[1] - 0.55, vent[1] + 0.55, vent[2] - 0.55, vent[2] + 0.55, b1];
-          for (let q = 0; q < 8; q += 2) mur((cortes[q] + cortes[q + 1]) / 2, vf, cortes[q + 1] - cortes[q], g, 1.25, y + 4.5);
+        const vf = dp / 2 - g / 2, vent = [-0.25 * wd, 0.25 * wd];
+        if (dos) { // fachada con dos ventanales abiertos en el piso alto: se dispara a la calle desde ellas
+          mur((a0 + a1) / 2, vf, a1 - a0, g, 5.4, y + 1.2); mur((b0 + b1) / 2, vf, b1 - b0, g, 5.4, y + 1.2); mur(ud, vf, 1.5, g, 0.97, y + 2.565);
+          mur(0, dp / 2 + 0.65, wd, 1.3, 0.15, y + 2.97, tch); mur(0, dp / 2 + 1.25, wd, 0.1, 0.9, y + 3.5, tch); mur(-wd / 2 + 0.05, dp / 2 + 0.65, 0.1, 1.3, 0.9, y + 3.5, tch); mur(wd / 2 - 0.05, dp / 2 + 0.65, 0.1, 1.3, 0.9, y + 3.5, tch); // balcón corrido con antepecho: se sale por encima de la puerta
+          const cortes = [a0, vent[0] - 1.15, vent[0] + 1.15, vent[1] - 1.15, vent[1] + 1.15, b1];
+          for (let q = 0; q < 6; q += 2) mur((cortes[q] + cortes[q + 1]) / 2, vf, cortes[q + 1] - cortes[q], g, 1.25, y + 4.5);
           mur(0, vf, wd, g, alto - 5.1, y + 5.1 + (alto - 5.1) / 2);
-          for (const u of vent) for (const sx of [-0.6, 0.6]) { const [X, Z] = L(u + sx, dp / 2 + 0.04); caja(0.1, 1.3, 0.1, mat(0x3f7fb0), X, y + 4.5, Z, fc, scn, false); } // jambas azules
+          for (const u of vent) for (const sx of [-1.2, 1.2]) { const [X, Z] = L(u + sx, dp / 2 + 0.04); caja(0.1, 1.3, 0.1, mat(0x3f7fb0), X, y + 4.5, Z, fc, scn, false); } // jambas azules
         } else { mur((a0 + a1) / 2, vf, a1 - a0, g); mur((b0 + b1) / 2, vf, b1 - b0, g); mur(ud, vf, 1.5, g, H0 - 3.6, y + 2.1 + (H0 - 3.6) / 2 - 0.02); }
         { // muebles, fundidos en cuatro mallas por tramo: 0 madera, 1 rojo, 2 azul, 3 crema
           const Qf = new C.Quaternion().setFromAxisAngle(EY, fc), mb = (i, u, v, w, h, d, yb) => { const [X, Z] = L(u, v); mob[i].push([U1, M4.clone().compose(new C.Vector3(X, y + (yb || 0) + h / 2, Z), Qf, new C.Vector3(w, h, d))]); };

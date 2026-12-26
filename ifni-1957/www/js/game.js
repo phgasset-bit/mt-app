@@ -1340,7 +1340,7 @@
     if (c.tipo === 'ins') {
       for (let k = 0; k < 2; k++) { const q = c.dentro ? c.dentro[k] : [c.px + uz * (k ? 1.2 : -1.2), c.pz - ux * (k ? 1.2 : -1.2)]; const s = crearSoldado('E', q[0], q[1], k + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: true, muro: false, t: rnd(3, 5), apunta: rnd(0.7, 1.1), spotYaw: 0 }); s.yaw = Math.atan2(-(P.pos.x - s.pos.x), -(P.pos.z - s.pos.z)); }
       if (c.arriba) for (let k = 0; k < 2; k++) { const q = c.arriba[k], s = crearSoldado('E', q[0], q[1], k + 7 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: true, muro: false, t: rnd(3, 5), apunta: rnd(0.7, 1.1), spotYaw: 0 }); s.elev = c.yArr - H(q[0], q[1]); s.pos.y = c.yArr; s.arribaDe = c; }
-      voz('enemigo', null, 1); if (c.dentro) { cartel('¡DENTRO HAY SOLDADOS!'); aviso(c.arriba ? 'Están dentro, abajo y en el piso de arriba: entra y sube por la escalera del fondo' : 'Están dentro: entra por la puerta y toma la casa, o tira una granada', 4); } else { cartel('¡INSURGENTES!'); aviso('¡Salen armados de la casa!', 2.5); }
+      voz('enemigo', null, 1); if (c.dentro) { cartel('¡DENTRO HAY SOLDADOS!'); aviso(c.arriba ? 'Están dentro, abajo y en el piso de arriba: entra y sube por la escalera del fondo. Arriba hay balcón a la calle' : 'Están dentro: entra por la puerta y toma la casa, o tira una granada', 4); } else { cartel('¡INSURGENTES!'); aviso('¡Salen armados de la casa!', 2.5); }
     } else if (c.tipo === 'civ') {
       for (let k = 0; k < 2; k++) { const q = c.civ ? c.civ[k] : [c.px + uz * (k ? 0.9 : -0.9), c.pz - ux * (k ? 0.9 : -0.9)]; const s = crearSoldado('C', q[0], q[1], k * 3 + 2 + G.sold.length, { civil: true, vida: 40, dest: { x: c.px + ux * rnd(4, 7) + uz * (k ? 3 : -3), z: c.pz + uz * rnd(4, 7) - ux * (k ? 3 : -3) } }); s.arma.visible = false; s.yaw = Math.atan2(-ux, -uz) + Math.PI; }
       aviso('Civiles: salen con las manos en alto. ¡No dispares!', 3.5);
@@ -1353,12 +1353,14 @@
     if (!G_casas) { if (!bp.hidden) bp.hidden = true; return 0; } let pend = 0; const alc = G.carro ? 8 : 3.4;
     for (const c of G_casas) {
       if (c.abre && c.abre < 1.9) { c.abre = Math.min(1.9, c.abre + 0.07); if (c.y0 == null) c.y0 = c.eje.rotation.y; c.eje.rotation.y = c.y0 + c.abre; }
+      const alto = c.arriba && P.pos.y > c.yArr - 0.6;
+      if (alto) { const ex = P.pos.x - c.pc[0], ez = P.pos.z - c.pc[1], k = ex * c.nx + ez * c.nz; if (k > 1.05 && k < 1.9 && Math.abs(ex * c.nz - ez * c.nx) < 6) { P.pos.x -= c.nx * (k - 1.05); P.pos.z -= c.nz * (k - 1.05); } } // antepecho del balcón
       if (c.hecho) continue;
       const d = Math.hypot(c.px - P.pos.x, c.pz - P.pos.z);
       if (c.eje && !G.carro) { // puerta cerrada: no se pasa; la abre el jugador con el botón o empujándola un momento
-        if (d < 3.4 && !P.muerto && !G.vuelo && (!casaCerca || d < casaCerca._d)) { casaCerca = c; c._d = d; }
+        if (d < 3.4 && !alto && !P.muerto && !G.vuelo && (!casaCerca || d < casaCerca._d)) { casaCerca = c; c._d = d; }
         const ex = P.pos.x - c.pc[0], ez = P.pos.z - c.pc[1], k = ex * c.nx + ez * c.nz;
-        if (Math.abs(ex * c.nz - ez * c.nx) < 0.9 && k < 0.95 && k > -1) { if (k < 0.75) { P.pos.x += c.nx * (0.75 - k); P.pos.z += c.nz * (0.75 - k); } c.emp = (c.emp || 0) + 1; if (c.emp > 22 && !P.muerto) { registrarCasa(c); continue; } } else if (c.emp) c.emp = 0;
+        if (!alto && Math.abs(ex * c.nz - ez * c.nx) < 0.9 && k < 0.95 && k > -1) { if (k < 0.75) { P.pos.x += c.nx * (0.75 - k); P.pos.z += c.nz * (0.75 - k); } c.emp = (c.emp || 0) + 1; if (c.emp > 22 && !P.muerto) { registrarCasa(c); continue; } } else if (c.emp) c.emp = 0;
         if (c.cuenta) pend++;
       } else if (!P.muerto && !G.vuelo && d < alc) registrarCasa(c); else if (c.cuenta) pend++;
     }
@@ -1397,7 +1399,7 @@
     Snd.narrar(null);
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
-    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : m.carrosApoyo ? 0.13 : 0.4; }
+    if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : m.carrosApoyo ? 0.07 : 0.4; }
     if (m.carrosApoyo && !m.carro) G.carros = [-1, 1].map(lado => { const a = World.carro(0x4f5638); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 4, 0, m.inicio[1] + 10 + (lado > 0 ? 9 : 0)), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0, apoyo: true }); });
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
@@ -1592,9 +1594,9 @@
       const aliCerca = G.sold.some(s => s.team === 'L' && !s.muerto && Math.hypot(s.pos.x - f.x, s.pos.z - f.z) < 16);
       if (n.length && n.length <= 2 && (dObj < 20 || aliCerca)) { G.desborde += dt; if (G.desborde > 8) { for (const s of n) { s.estado = 'huye'; s.dest = { x: s.pos.x + rnd(-30, 30), z: s.pos.z - 150 }; s.fase = -1; } aviso('Los últimos defensores huyen', 2.5); } } else G.desborde = 0;
       if (f.pos === 'barrio' && n.length) { // mientras dura el asalto llegan refuerzos por la travesía y por el fondo de la avenida
-        G.refT -= dt; if (G.refT <= 0 && n.length < 14 && G.refN < 14) { G.refT = rnd(9, 14); const lado = Math.random() < 0.5 ? -1 : 1, fondo = Math.random() < 0.35;
-          for (let k = 0; k < 3; k++, G.refN++) { const s = crearSoldado('E', fondo ? f.x + rnd(-4, 4) : f.x + lado * rnd(15, 19), fondo ? f.z - 47 - k * 1.5 : f.z + rnd(-3, 3), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: clamp(P.pos.x, f.x - 5, f.x + 5) + rnd(-3, 3), z: P.pos.z - rnd(8, 16) }, vel: rnd(3.2, 4.2), t: rnd(2, 5) }); if (k === 0) s.tipoArma = 'fao'; }
-          aviso(fondo ? 'Refuerzos enemigos por el fondo de la avenida' : 'Refuerzos enemigos por la travesía de la ' + (lado < 0 ? 'izquierda' : 'derecha'), 2.5); } }
+        G.refT -= dt; if (G.refT <= 0 && n.length < (AJ.calidad === 'baja' ? 16 : 24) && G.refN < 30) { G.refT = rnd(7, 11); const lado = Math.random() < 0.5 ? -1 : 1, fondo = Math.random() < 0.35;
+          for (let k = 0; k < 5; k++, G.refN++) { const s = crearSoldado('E', fondo ? f.x + rnd(-4, 4) : f.x + lado * rnd(15, 19), fondo ? f.z - 47 - k * 1.5 : f.z + rnd(-3, 3), k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: clamp(P.pos.x, f.x - 5, f.x + 5) + rnd(-3, 3), z: P.pos.z - rnd(8, 16) }, vel: rnd(3.2, 4.2), t: rnd(2, 5) }); if (k === 0) s.tipoArma = 'fao'; }
+          if (G.refN % 10 === 5) aviso(fondo ? 'Refuerzos enemigos por el fondo de la avenida' : 'Refuerzos enemigos por la travesía de la ' + (lado < 0 ? 'izquierda' : 'derecha'), 2.5); } }
       const pendCasas = G.caza ? 0 : actualizaCasas();
       const blancosQ = G.caza ? World.blancosVivos(f) : 0;
       G.obj2 = G.caza ? 'Blancos por destruir: ' + blancosQ + ' · tiradores: ' + n.length : (n.length ? 'Enemigos en la posición: ' + n.length : pendCasas ? 'Registra las casas' : 'Ocupa la posición') + (pendCasas ? ' · casas por registrar: ' + pendCasas : '');

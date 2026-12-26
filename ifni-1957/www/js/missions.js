@@ -268,12 +268,12 @@ const MISIONES = [
     parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en un barrio junto al puerto y ha cerrado la calle con barricadas. Tu sección entra a pie con dos carros de combate detrás.',
       'Son tres tramos de la misma avenida, con la ciudad a los lados. Avanza de barricada en barricada y toma las casas marcadas, una a una: acércate a la puerta, pulsa ABRIR y entra. Las de dos alturas tienen escalera al fondo y puede haber gente arriba. Las demás casas también se abren. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
-    amp: 1, seed: 35.7, inicio: [0, 246], aliados: 12, carrosApoyo: 2,
+    amp: 1, seed: 35.7, inicio: [0, 246], aliados: 14, carrosApoyo: 2,
     bumps: [],
     fases: [
-      { tipo: 'take', x: 0, z: 150, n: 14, pos: 'barrio', contra: 6, nom: 'Entra en la ciudad: toma la primera calle' },
-      { tipo: 'take', x: 0, z: 50, n: 20, pos: 'barrio', contra: 8, nom: 'Asalta la avenida casa por casa' },
-      { tipo: 'take', x: 0, z: -50, n: 20, pos: 'barrio', contra: 8, nom: 'Toma el puesto de mando' }
+      { tipo: 'take', x: 0, z: 150, n: 24, pos: 'barrio', contra: 10, nom: 'Entra en la ciudad: toma la primera calle' },
+      { tipo: 'take', x: 0, z: 50, n: 30, pos: 'barrio', contra: 12, nom: 'Asalta la avenida casa por casa' },
+      { tipo: 'take', x: 0, z: -50, n: 32, pos: 'barrio', contra: 14, nom: 'Toma el puesto de mando' }
     ]
   },
   {

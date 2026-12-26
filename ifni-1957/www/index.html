@@ -112,7 +112,7 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bPausa{right:max(20px,env(safe-area-inset-right,0px));top:8px;width:44px;height:44px;border-radius:6px;font-size:18px}
 #bOrden{left:max(20px,env(safe-area-inset-left,0px));top:194px;width:66px;height:54px;border-radius:14px;font-size:10px;line-height:1.15;border-color:var(--arena)}
 .zurdo #bOrden{left:auto;right:max(20px,env(safe-area-inset-right,0px))}
-#bVista{left:calc(max(20px,env(safe-area-inset-left,0px)) + 76px);top:197px;width:50px;height:50px;font-size:10px;line-height:1.1}
+#bVista{left:calc(max(20px,env(safe-area-inset-left,0px)) + 76px);top:194px;width:56px;height:56px;font-size:11px;line-height:1.1;z-index:31;border-color:#7fc4e8;color:#bfe4f6;background:rgba(8,30,44,.72)}
 #cub{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);background:rgba(18,36,10,.72);border:1px solid #9fd27a;color:#c9f0a8;font-size:12px;padding:3px 10px;border-radius:10px;pointer-events:none;white-space:nowrap}
 #bVista.on{border-color:var(--gualda);color:var(--gualda)}
 .zurdo #bVista{left:auto;right:calc(max(20px,env(safe-area-inset-right,0px)) + 76px)}
@@ -375,7 +375,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic P · Tánger vestido, vista en tercera persona y coberturas</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic Q · botón VISTA azul y opción en Ajustes</p>
     </div>
   </div>
 
@@ -445,6 +445,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <p class="nota" id="aMov"></p>
       <label class="ajuste" for="aAuto">Disparo automático al apuntar a un enemigo <input id="aAuto" type="checkbox"></label>
       <label class="ajuste" for="aZurdo">Mandos para zurdos <input id="aZurdo" type="checkbox"></label>
+      <label class="ajuste" for="aTercera">Vista en tercera persona (a pie) <input id="aTercera" type="checkbox"></label>
       <label class="ajuste" for="aCal">Gráficos <select id="aCal"><option value="alta">Alta calidad</option><option value="baja">Rendimiento (móviles modestos)</option></select></label>
       <p class="nota" id="aDiag"></p>
       <label class="ajuste" for="aDif">Dificultad <select id="aDif"><option value="0.6">Recluta</option><option value="1">Legionario</option><option value="1.5">Veterano</option></select></label>

@@ -2717,7 +2717,7 @@
   function abrirAjustes(desde) {
     ajDesde = desde; $(desde).hidden = true; $('ajustes').hidden = false;
     $('aDiag').textContent = Nativo.anuncios ? 'Anuncios de Google: ' + (Nativo.ultimoError ? 'último aviso → ' + Nativo.ultimoError : 'sin errores') + (Nativo.CONFIG.pruebas ? ' · modo de prueba' : '') : 'Anuncios y compras simulados (versión web)';
-    $('aSens').value = AJ.sens; $('aVol').value = AJ.vol; $('aAuto').checked = AJ.auto; $('aInv').checked = AJ.invVuelo; $('aZurdo').checked = AJ.zurdo; $('aDif').value = String(AJ.dif); $('aCal').value = AJ.calidad;
+    $('aSens').value = AJ.sens; $('aVol').value = AJ.vol; $('aAuto').checked = AJ.auto; $('aInv').checked = AJ.invVuelo; $('aZurdo').checked = AJ.zurdo; $('aTercera').checked = !!AJ.tercera; $('aDif').value = String(AJ.dif); $('aCal').value = AJ.calidad;
     $('aGiro').value = AJ.giro; $('aGiroS').value = AJ.giroSens; $('aVolante').checked = AJ.volante; $('aGesto').checked = AJ.gesto;
     $('aMov').textContent = MOV.giro ? 'Giroscopio detectado.' : MOV.grav ? 'Este teléfono no tiene giroscopio: solo funcionará ladearlo.' : 'Sensores de movimiento no detectados todavía (en la versión web dentro de Claude están bloqueados; en la app de Android sí funcionan).';
   }
@@ -2729,6 +2729,7 @@
   $('aVol').oninput = e => { AJ.vol = +e.target.value; Snd.setVol(AJ.vol); };
   $('aAuto').onchange = e => AJ.auto = e.target.checked;
   $('aInv').onchange = e => AJ.invVuelo = e.target.checked;
+  $('aTercera').onchange = e => { AJ.tercera = e.target.checked; uiVista(); };
   $('aZurdo').onchange = e => { AJ.zurdo = e.target.checked; app.classList.toggle('zurdo', AJ.zurdo); };
   $('aDif').onchange = e => { AJ.dif = +e.target.value; ayuda = null; };
   $('aCal').onchange = e => { AJ.calidad = e.target.value; AJ.calAuto = false; aplicaCalidad(); redim(); };

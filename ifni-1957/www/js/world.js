@@ -366,6 +366,24 @@ const World = (() => {
     const lona = mat(0xd8cba6), lona2 = mat(0x8a7a5c), madera = mat(0x6b5236), bidon = mat(0x4b5a3a), osc = mat(0x23262a), verde = mat(0x5a5f3c);
     const cs = Math.cos(face), sn = Math.sin(face), P2 = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
     const pon = (x, z, r, vida) => { edificio(x, z, r, vida); edificios[edificios.length - 1].blanco = f; edificios[edificios.length - 1].alto = 3; addCircle(x, z, r * 0.7); };
+    if (f.base) { // base aérea militar: hangares, torre de control, depósitos de combustible, radar y cazas aparcados
+      const horm = mat(0x9a978c), chapa = mat(0x6f7a6a), chapa2 = mat(0x59624f), blanco = mat(0xdedbd0), gris = mat(0x4a4e52), rojoB = mat(0x8a3a2c), asf = mat(0x3c3d3f), cristal = mat(0x2a3c48);
+      { const [x, z] = P2(0, -34), y = height(x, z); caja(70, 3, 62, asf, x, y - 1.05, z, face, scn, false); for (let k = -3; k <= 3; k++) { const q = P2(k * 9, -34); caja(1.2, 0.14, 5, blanco, q[0], y + 0.45, q[1], face, scn, false); } } // plataforma
+      [[-22, -52], [6, -54]].forEach(([lx, lz]) => { const [x, z] = P2(lx, lz), y = height(x, z); grupoEd = []; // hangares
+        caja(22, 7, 16, chapa, x, y + 3.5, z, face, scn, true); const t = new C.Mesh(new C.CylinderGeometry(8, 8, 22, 14, 1, false, 0, Math.PI), chapa2); t.rotation.set(0, face, Math.PI / 2, 'YXZ'); t.scale.set(0.45, 1, 1); t.position.set(x, y + 7, z); t.castShadow = true; scn.add(t); grupoEd.push(t);
+        caja(14, 5.4, 0.3, gris, x + sn * 8.05, y + 2.7, z + cs * 8.05, face, scn, false); pon(x, z, 11, 2); });
+      { const [x, z] = P2(30, -44), y = height(x, z); grupoEd = []; // torre de control
+        caja(5, 13, 5, horm, x, y + 6.5, z, face, scn, true); caja(7.4, 2.6, 7.4, cristal, x, y + 14.3, z, face, scn, false); caja(8, 0.4, 8, horm, x, y + 15.8, z, face, scn, false); caja(0.2, 4, 0.2, gris, x, y + 18, z, 0, scn, false); pon(x, z, 4.5, 2); }
+      [[-30, -18], [-22, -14], [-14, -18]].forEach(([lx, lz]) => { const [x, z] = P2(lx, lz), y = height(x, z); grupoEd = []; // depósitos de combustible
+        const c = new C.Mesh(new C.CylinderGeometry(3.6, 3.6, 6, 16), blanco); c.position.set(x, y + 3, z); c.castShadow = true; scn.add(c); blockers.push(c); grupoEd.push(c);
+        const b = new C.Mesh(new C.CylinderGeometry(3.65, 3.65, 0.7, 16), rojoB); b.position.set(x, y + 4.4, z); scn.add(b); grupoEd.push(b); pon(x, z, 4, 1); });
+      { const [x, z] = P2(32, -16), y = height(x, z); grupoEd = []; // radar
+        caja(4, 3, 4, chapa2, x, y + 1.5, z, face, scn, true); caja(0.5, 5, 0.5, gris, x, y + 5.5, z, 0, scn, false); const d = new C.Mesh(new C.SphereGeometry(3.4, 14, 8, 0, Math.PI * 2, 0, 0.9), blanco); d.rotation.set(1.9, face + 0.6, 0, 'YXZ'); d.position.set(x, y + 9.4, z); d.castShadow = true; scn.add(d); grupoEd.push(d); pon(x, z, 3.6, 1); }
+      [[-6, -26], [10, -28]].forEach(([lx, lz]) => { const [x, z] = P2(lx, lz), y = height(x, z); grupoEd = []; // cazas aparcados
+        caja(1.5, 1.5, 12, gris, x, y + 1.9, z, face, scn, true); caja(9, 0.25, 4.6, gris, x - sn * 1.5, y + 1.8, z - cs * 1.5, face, scn, false); caja(0.25, 2.6, 2.4, gris, x - sn * 4.6, y + 3.4, z - cs * 4.6, face, scn, false); caja(0.9, 0.7, 2.2, cristal, x + sn * 2.6, y + 2.8, z + cs * 2.6, face, scn, false);
+        for (const k of [-1, 1]) caja(0.18, 1.2, 0.18, osc, x + cs * k * 1.6 - sn * 1.5, y + 0.6, z - sn * k * 1.6 - cs * 1.5, 0, scn, false); pon(x, z, 5.5, 1); });
+      return;
+    }
     [[-30, -18], [-11, -30], [11, -32], [30, -20]].forEach(([lx, lz], i) => { // jaimas grandes
       const [x, z] = P2(lx, lz), y = height(x, z); grupoEd = [];
       const t = new C.Mesh(new C.ConeGeometry(7.5, 5.6, 4), i % 2 ? lona : lona2); t.position.set(x, y + 2.8, z); t.rotation.y = face + Math.PI / 4; t.castShadow = true; scn.add(t); blockers.push(t); grupoEd.push(t);

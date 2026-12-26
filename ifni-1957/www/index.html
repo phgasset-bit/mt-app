@@ -112,6 +112,10 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bPausa{right:max(20px,env(safe-area-inset-right,0px));top:8px;width:44px;height:44px;border-radius:6px;font-size:18px}
 #bOrden{left:max(20px,env(safe-area-inset-left,0px));top:194px;width:66px;height:54px;border-radius:14px;font-size:10px;line-height:1.15;border-color:var(--arena)}
 .zurdo #bOrden{left:auto;right:max(20px,env(safe-area-inset-right,0px))}
+#bVista{left:calc(max(20px,env(safe-area-inset-left,0px)) + 76px);top:197px;width:50px;height:50px;font-size:10px;line-height:1.1}
+#cub{position:absolute;left:50%;bottom:27%;transform:translateX(-50%);background:rgba(18,36,10,.72);border:1px solid #9fd27a;color:#c9f0a8;font-size:12px;padding:3px 10px;border-radius:10px;pointer-events:none;white-space:nowrap}
+#bVista.on{border-color:var(--gualda);color:var(--gualda)}
+.zurdo #bVista{left:auto;right:calc(max(20px,env(safe-area-inset-right,0px)) + 76px)}
 .mken.jefe i{border-top-color:#f2b90f}.mken.jefe small{color:#ffe08a;width:110px;left:-55px}
 .mken.herido i{border-top-color:#39c46a}.mken.herido small{color:#b9ffd0}.mken.herido.borde i{border-top-color:transparent;border-left-color:#39c46a}
 .mis.diaria{border-color:var(--gualda)}
@@ -272,12 +276,13 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
 .mken.borde i{left:-9px;top:-9px;border:9px solid transparent;border-left:16px solid #e3342f;border-right:0}
 #parche{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.25) 12%,rgba(0,0,0,0) 24%)}
 @media (max-width:800px),(max-height:380px){
-#objetivo{max-width:calc(100vw - 450px);min-width:140px;left:calc(50% - 12px);font-size:12px;padding:3px 8px}#objetivo small{font-size:10px}
+#objetivo{max-width:calc(100vw - 450px);min-width:140px;left:calc(50% - 12px);font-size:12px;padding:3px 8px}.zurdo #objetivo{left:calc(50% + 12px)}#objetivo small{font-size:10px}
 #estado{font-size:12px;padding:3px 8px}#estado b{font-size:17px}#municion{font-size:11px;padding:3px 8px;max-width:150px}#municion b{font-size:19px}
 #bAvion{width:54px;height:54px;top:72px;font-size:10px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
 #bMort{width:54px;height:42px;top:131px;font-size:9px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
 #bCura{width:46px;height:46px;top:74px}
 #bAgach{bottom:136px}
+.zurdo #bViva{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 70px)}.zurdo #bArma{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 132px)}
 }
 </style>
 </head>
@@ -302,7 +307,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
     <div id="estado"><b id="tVida">100</b> salud · curas <span id="tCuras">2</span><div id="vida"><i></i></div><span id="sEsc">Escuadra: <span id="tEsc">5</span> · </span>Bajas enemigas: <span id="tBajas">0</span></div>
     <div id="objetivo"><span id="flecha">▲</span><span id="tObj"></span><small id="tObj2"></small></div>
     <div id="municion"><b id="tMun">5</b> / <span id="tRes">50</span><br><span id="tArma">Mauser 7,92</span><span id="sGran"> · granadas <span id="tGran">3</span></span></div>
-    <div id="grito"></div><div id="aviso"></div>
+    <div id="grito"></div><div id="aviso"></div><div id="cub" hidden></div>
   </div>
 
   <div id="etapa" class="capa panel" hidden>
@@ -319,6 +324,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
     <button class="bt" id="bArma" type="button">ARMA</button>
     <button class="bt" id="bRpg" type="button" hidden>RPG</button>
     <button class="bt" id="bOrden" type="button">ORDEN<br>AUTO</button>
+    <button class="bt" id="bVista" type="button" aria-label="Cambiar entre primera y tercera persona">VISTA</button>
     <button class="bt" id="fuego2" type="button">FUEGO</button>
     <button class="bt" id="bPausa" type="button" aria-label="Pausa">II</button>
     <button class="bt" id="bCura" type="button">CURA</button>
@@ -369,7 +375,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic O · nadie se queda flotando en el aire</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic P · Tánger vestido, vista en tercera persona y coberturas</p>
     </div>
   </div>
 

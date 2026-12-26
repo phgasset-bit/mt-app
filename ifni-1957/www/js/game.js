@@ -1310,8 +1310,8 @@
   // casa a casa: cada casa del aduar hay que registrarla; dentro puede haber insurgentes, civiles o nadie
   let G_casas = null;
   function prepararCasas(f) {
-    G_casas = null; if (!f._casas || !f._casas.length) return;
-    const n = f._casas.filter(c => !c.opc).length || f._casas.length, tipos = ['ins', 'civ']; while (tipos.length < n) tipos.push(Math.random() < 0.45 ? 'ins' : Math.random() < 0.6 ? 'civ' : 'vacia');
+    G_casas = null; const urb = G.m.fases.some(o => o.pos === 'barrio' && o._casas && o._casas.length), fc = f._casas || []; if (!fc.length && !urb) return;
+    const n = fc.filter(c => !c.opc).length || fc.length, tipos = ['ins', 'civ']; while (tipos.length < n) tipos.push(Math.random() < 0.45 ? 'ins' : Math.random() < 0.6 ? 'civ' : 'vacia');
     tipos.sort(() => Math.random() - 0.5);
     if (f.pos === 'barrio') { // tiradores en las azoteas bajas y, desde el segundo tramo, un blindado al fondo de la avenida
       let nz = 0; for (const c of f._casas) if (c.azotea && nz < 4 && Math.random() < 0.8) { const q = c.azotea, s = crearSoldado('E', q[0], q[1], nz + 11 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: false, muro: true, t: rnd(2, 5), apunta: rnd(0.8, 1.2), spotYaw: 0 }); s.elev = c.yAzo - H(q[0], q[1]); s.pos.y = c.yAzo; nz++; }
@@ -1321,7 +1321,7 @@
     let ti = 0; const marca = c => { const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xffffff, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.set(c.px, H(c.px, c.pz) + 3.4, c.pz); scene.add(mk); return mk; };
     const azar = () => { const r = Math.random(); return r < 0.4 ? 'ins' : r < 0.55 ? 'civ' : 'vacia'; };
     // en la ciudad todas las puertas de todos los tramos se pueden abrir siempre; solo cuentan para el objetivo las marcadas del tramo en curso
-    const todas = f.pos === 'barrio' ? G.m.fases.filter(o => o.pos === 'barrio' && o._casas).reduce((a, o) => a.concat(o._casas.map(c => [c, o === f])), []) : f._casas.map(c => [c, true]);
+    const todas = urb ? G.m.fases.filter(o => o.pos === 'barrio' && o._casas).reduce((a, o) => a.concat(o._casas.map(c => [c, o === f])), []) : fc.map(c => [c, true]);
     G.casasE = G.casasE || new Map();
     G_casas = todas.map(([c, mia]) => {
       let e = G.casasE.get(c); const cuenta = mia && !c.opc;
@@ -1486,7 +1486,7 @@
       }
       if (G.columna) { scene.remove(G.columna); G.columna = null; }
       if (G.caza) { const c = new THREE.Mesh(new THREE.CylinderGeometry(5, 2.5, 120, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false })); const ax = f.x - G.m.inicio[0], az = f.z - G.m.inicio[1], d = Math.hypot(ax, az) || 1; c.position.set(f.x + ax / d * 34, H(f.x, f.z) + 60, f.z + az / d * 34); scene.add(c); G.columna = c; }
-      prepararCasas(f); if (G_casas) setTimeout(() => G && G.fase === f && aviso(G.m.moderno ? 'Acércate a una puerta y pulsa ABRIR PUERTA, o empújala andando contra ella. Las casas marcadas hay que tomarlas todas: dentro puede haber soldados o civiles. A los civiles, ni tocarlos' : 'Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
+      prepararCasas(f); if (G_casas && f._casas && f._casas.length) setTimeout(() => G && G.fase === f && aviso(G.m.moderno ? 'Acércate a una puerta y pulsa ABRIR PUERTA, o empújala andando contra ella. Las casas marcadas hay que tomarlas todas: dentro puede haber soldados o civiles. A los civiles, ni tocarlos' : 'Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
       aviso(f.nom, 3);
       if (G.faseI > 0 && !G.caza) { Snd.corneta('ataque'); setTimeout(() => G && voz('adelante', '¡ADELANTE, LEGIONARIOS!'), 1700); }
     } else if (f.tipo === 'tiradores') { // tiradores escogidos a mucha distancia: hay que buscarlos con la mira

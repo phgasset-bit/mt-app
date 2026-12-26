@@ -268,7 +268,7 @@ const MISIONES = [
     parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en la medina. Tu sección entra por el Zoco Grande con dos carros detrás y baja hasta el puerto por la Rue Siaghine y el Zoco Chico. El trazado de calles y plazas es el real.',
       'Cinco objetivos: el Zoco Grande, dos tramos de la Rue Siaghine, el Zoco Chico y la bajada al puerto. Avanza de barricada en barricada y toma las casas marcadas, una a una: acércate a la puerta, pulsa ABRIR y entra. Las de dos alturas tienen escalera al fondo y puede haber gente arriba. Las demás casas también se abren. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército. Plano de calles: © colaboradores de OpenStreetMap (ODbL).',
-    amp: 0.06, seed: 35.7, inicio: [78, 240], aliados: 14, carrosApoyo: 2, mapa: 'tanger',
+    amp: 0.06, seed: 35.7, inicio: [78, 240], aliados: 14, carrosApoyo: 2, mapa: 'tanger', puerto: [-46.5, -165],
     bumps: [],
     fases: [
       { tipo: 'take', x: 45, z: 190, n: 20, pos: 'trinchera', nom: 'Cruza el Zoco Grande hasta la puerta de Bab Al Fahs' },

@@ -786,6 +786,7 @@ const World = (() => {
       const x = T.x0 + (i + 0.5) * c, z = T.z0 + (j + 0.5) * c; let lb = libre(i, j);
       if (!lb) for (const p of pasillos) { const dx = x - p.x, dz = z - p.z, lat = dx * p.cs - dz * p.sn, al = dx * p.sn + dz * p.cs; if (Math.abs(lat) < 18.5 && Math.abs(al) < 49) { lb = 1; break; } }
       if (!lb && Math.hypot(x - m.inicio[0], z - m.inicio[1]) < 14) lb = 1;
+      if (!lb && m.puerto && x > m.puerto[0] - 21 && x < m.puerto[0] + 21 && z < m.puerto[1]) lb = 1; // explanada que baja al muelle
       if (!lb) lot[i * nz + j] = 1;
     }
     const ed = (i, j) => i >= 0 && j >= 0 && i < nx && j < nz && lot[i * nz + j] > 0, blo = (i, j) => ed(i, j) && ed(i + 1, j) && ed(i, j + 1) && ed(i + 1, j + 1);
@@ -797,7 +798,7 @@ const World = (() => {
     for (let k = 0; k < nx * nz; k++) if (!alt[k]) lot[k] = 0;
     MP = { c, x0: T.x0, z0: T.z0, nx, nz, alt, y0, calles: T.calles.concat(T.puertas) };
     // enlucidos de medina: blancos y cremas, con ocres, rosas y azules entre medias
-    const PAL = [0xf1ece0, 0xe9dfc8, 0xe2d2ae, 0xd9b98a, 0xe6c4b0, 0xc9d8e2, 0xefe6d2, 0xd2c3a2].map(v => new C.Color(lin(v))), MAD = [0x3f7fb0, 0x2d6a55, 0x7a5a3c, 0x8a3a2c, 0x2f5f86].map(v => new C.Color(lin(v))), VID = new C.Color(lin(0x22323e));
+    const PAL = [0xf1ece0, 0xe9dfc8, 0xe2d2ae, 0xd9b98a, 0xe6c4b0, 0xc9d8e2, 0xefe6d2, 0xd2c3a2].map(v => new C.Color(lin(v))), MAD = [0x3f7fb0, 0x2d6a55, 0x7a5a3c, 0x8a3a2c, 0x2f5f86].map(v => new C.Color(lin(v))), VID = new C.Color(lin(0x22323e)); const PER = [0x8c9094, 0x7d858a, 0x9a978c, 0x5c6165].map(v => new C.Color(lin(v)));
     const P = [], N = [], U = [], K = [], P2 = [], N2 = [], K2 = [];
     const quad = (A, Nn, Kk, a, b, c2, d, n, col) => { for (const q of [a, b, c2, a, c2, d]) { A.push(q[0], q[1], q[2]); Nn.push(n[0], n[1], n[2]); Kk.push(col.r, col.g, col.b); } };
     const A = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 0 : alt[i * nz + j];
@@ -811,10 +812,33 @@ const World = (() => {
         const u0 = (e0[0] + e0[1]) / 9, u1 = (e1[0] + e1[1]) / 9, v0 = b ? 0.45 : 0.02; U.push(u0, v0, u1, v0, u1, 0.98, u0, v0, u1, 0.98, u0, 0.98);
         if (b) continue; // fachada a la calle: puerta o ventana abajo, ventanas en cada piso
         const mx = (e0[0] + e1[0]) / 2 + n[0] * 0.04, mz = (e0[1] + e1[1]) / 2 + n[2] * 0.04, tx = (e1[0] - e0[0]) / c, tz = (e1[1] - e0[1]) / c, r0 = h3(i * 3 + di, j * 3 + dj, 5);
-        const hueco = (w, y1, y2, col2) => quad(P2, N2, K2, [mx - tx * w / 2, y1, mz - tz * w / 2], [mx + tx * w / 2, y1, mz + tz * w / 2], [mx + tx * w / 2, y2, mz + tz * w / 2], [mx - tx * w / 2, y2, mz - tz * w / 2], n, col2);
-        if (r0 < 0.3) hueco(1.05, y0 + 0.55, y0 + 2.65, MAD[Math.floor(r0 * 16.6)]); else if (r0 < 0.6) hueco(0.85, y0 + 1.7, y0 + 2.8, VID);
+        const hueco = (w, y1, y2, col2, o) => quad(P2, N2, K2, [mx - tx * w / 2, y1, mz - tz * w / 2], [mx + tx * w / 2, y1, mz + tz * w / 2], [mx + tx * w / 2, y2, mz + tz * w / 2], [mx - tx * w / 2, y2, mz - tz * w / 2], n, col2);
+        if (r0 < 0.3) { hueco(1.7, y0 + 0.6, y0 + 2.9, PER[Math.floor(r0 * 10)]); for (let q = 1; q < 6; q++) hueco(1.7, y0 + 0.6 + q * 0.38, y0 + 0.64 + q * 0.38, PER[3]); } // cierre metálico de tienda, echado: no es una puerta que se abra else if (r0 < 0.6) hueco(0.85, y0 + 1.7, y0 + 2.8, VID);
         for (let k = 1; y0 + 1.5 + k * 3 + 1.3 < yt; k++) if (h3(i + k * 7, j - k * 3, 6 + di + dj * 2) < 0.62) { hueco(0.85, y0 + 1.6 + k * 3, y0 + 2.8 + k * 3, VID); if (h3(i, j, k + 9) < 0.3) { const cm = MAD[Math.floor(h3(i, j, k) * 5)]; for (const sd of [-1, 1]) quad(P2, N2, K2, [mx + tx * sd * 0.47 - tx * 0.06, y0 + 1.55 + k * 3, mz + tz * sd * 0.47 - tz * 0.06], [mx + tx * sd * 0.47 + tx * 0.06, y0 + 1.55 + k * 3, mz + tz * sd * 0.47 + tz * 0.06], [mx + tx * sd * 0.47 + tx * 0.06, y0 + 2.85 + k * 3, mz + tz * sd * 0.47 + tz * 0.06], [mx + tx * sd * 0.47 - tx * 0.06, y0 + 2.85 + k * 3, mz + tz * sd * 0.47 - tz * 0.06], n, cm); } }
       }
+    }
+    // puertas de la muralla, donde las sitúa el plano: arco de piedra con almenas cruzando la calle
+    const pie = muro(0xd6c096), pie2 = muro(0xc2ab82), osc = mat(0x2a2620);
+    for (const q of T.puertas) {
+      let gx = q[0], gz = q[1]; if (mpAlt(gx, gz)) { const l = libreCerca(gx, gz); if (!l) continue; gx = l[0]; gz = l[1]; }
+      const run = (dx, dz) => { let k = 0; while (k < 12 && !mpAlt(gx + dx * (k + 1) * 0.5, gz + dz * (k + 1) * 0.5)) k++; return k * 0.5; };
+      const xa = run(-1, 0), xb = run(1, 0), za = run(0, -1), zb = run(0, 1), enX = xa + xb < za + zb; // el arco cruza el lado estrecho
+      const w = Math.max(3, Math.min(11, enX ? xa + xb : za + zb)), cx = enX ? gx + (xb - xa) / 2 : gx, cz = enX ? gz : gz + (zb - za) / 2, ry = enX ? 0 : Math.PI / 2, yb = y0 + 0.6;
+      const L = (u) => enX ? [cx + u, cz] : [cx, cz + u];
+      for (const sd of [-1, 1]) { const pq = L(sd * (w / 2 + 0.7)); caja(1.9, 7.4, 2.6, pie, pq[0], yb + 3.7, pq[1], ry, scn, true); addCircle(pq[0], pq[1], 1.2); caja(2.2, 0.5, 2.9, pie2, pq[0], yb + 7.6, pq[1], ry, scn, false); const iq = L(sd * (w / 2 - 0.25)); caja(0.5, 0.9, 2.3, pie2, iq[0], yb + 4.3, iq[1], ry, scn, false); }
+      caja(w + 3.4, 2.6, 2.4, pie, cx, yb + 6.1, cz, ry, scn, true); caja(w - 0.6, 0.7, 2.5, pie2, cx, yb + 4.75, cz, ry, scn, false); caja(w + 3.8, 0.35, 2.8, pie2, cx, yb + 7.5, cz, ry, scn, false);
+      for (let u = -(w + 3) / 2; u <= (w + 3) / 2 + 0.01; u += 1.1) { const mq = L(u); caja(0.6, 0.75, 2.4, pie, mq[0], yb + 8.0, mq[1], ry, scn, false); }
+    }
+    // el puerto al fondo: muelle, mar, un carguero atracado y dos grúas que asoman por encima de las azoteas
+    if (m.puerto) {
+      const px = m.puerto[0], pz = T.z0 - 4, horm = mat(0x8d8a82), casco = mat(0x2c3a46), rojo = mat(0x7a2a22), blanco = mat(0xe6e4dc), grua = mat(0xc9a227), gris = mat(0x55595c);
+      const mar = new C.Mesh(new C.PlaneGeometry(1400, 520), new C.MeshPhongMaterial({ color: lin(0x2c6378), shininess: 80, specular: lin(0x99aabb) })); mar.rotation.x = -Math.PI / 2; mar.position.set(px, y0 + 0.5, pz - 262); scn.add(mar);
+      caja(420, 1.5, 6, horm, px, y0 + 0.75, pz + 1, 0, scn, true); bloqueInvisible(scn, 420, 6, 1, px, y0 + 3, pz - 1.5, 0); // cantil del muelle
+      for (let k = -4; k <= 4; k++) caja(0.5, 0.7, 0.5, gris, px + k * 9, y0 + 1.85, pz + 2.6, 0, scn, false); // norays
+      const bx = px + 6, bz = pz - 13; caja(62, 5, 10, casco, bx, y0 + 2.6, bz, 0, scn, true); caja(62.2, 1.1, 10.2, rojo, bx, y0 + 0.9, bz, 0, scn, false); caja(9, 7, 8.4, blanco, bx - 22, y0 + 8.6, bz, 0, scn, false); caja(10, 0.5, 9.4, gris, bx - 22, y0 + 12.3, bz, 0, scn, false); caja(2.4, 3.6, 2.4, rojo, bx - 23, y0 + 14.3, bz, 0, scn, false);
+      for (let k = 0; k < 4; k++) caja(7.5, 2.4 + (k % 2) * 2.4, 7, mat([0x8a3a2c, 0x2f5f86, 0x4d6b3a, 0xb07a2a][k]), bx - 8 + k * 9, y0 + 6.3 + (k % 2) * 1.2, bz, 0, scn, false); // contenedores en cubierta
+      for (const gx of [px - 62, px + 58]) { for (const [a, c2] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) caja(0.9, 24, 0.9, grua, gx + a, y0 + 13, pz + 5 + c2, 0, scn, false); caja(10, 1.2, 8, grua, gx, y0 + 25, pz + 5, 0, scn, false); caja(1.2, 1.4, 34, grua, gx, y0 + 27, pz - 5, 0, scn, false); caja(3, 2.6, 3.4, blanco, gx, y0 + 24, pz - 1, 0, scn, false); caja(0.2, 9, 0.2, gris, gx, y0 + 22, pz - 17, 0, scn, false); }
+      for (let k = 0; k < 5; k++) caja(6, 2.5, 2.5, mat([0x8a3a2c, 0x2f5f86, 0x4d6b3a, 0xb07a2a, 0x6a6f74][k]), px - 16 + (k % 3) * 2.7 - 12, y0 + 1.85 + Math.floor(k / 3) * 2.5, pz + 9, Math.PI / 2, scn, true); // contenedores en el muelle
     }
     const geo = (p, n, k, u) => { const g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new C.Float32BufferAttribute(n, 3)); g.setAttribute('color', new C.Float32BufferAttribute(k, 3)); if (u) g.setAttribute('uv', new C.Float32BufferAttribute(u, 2)); return g; };
     const masa = new C.Mesh(geo(P, N, K, U), new C.MeshLambertMaterial({ vertexColors: true, map: tex().adobe })); masa.castShadow = true; masa.receiveShadow = true; scn.add(masa);

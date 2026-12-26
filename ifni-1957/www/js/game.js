@@ -859,7 +859,7 @@
     const c = carroCerca; if (!c) return;
     G.carros.splice(G.carros.indexOf(c), 1); P.pos.x = c.pos.x; P.pos.z = c.pos.z; P.agach = false; P.mira = false; disparando = false;
     G.carro = Object.assign(c, { vel: 0, rec: 0, obuses: c.obuses == null ? 30 : c.obuses, mgT: 0, n: 0, polvoT: 0, cab: 0, bal: 0, retro: 0 }); uiCarro(); Snd.cerrojo();
-    aviso('Mandas el carro: joystick para conducir, CAÑÓN y AMETR. Tres cañonazos derriban una casa: si dentro hay civiles, cuentan en tu contra. BAJAR para seguir a pie', 7);
+    aviso('Mandas el carro: joystick para conducir, CAÑÓN y AMETR. Dos cañonazos derriban una casa y cada uno abre brecha en una manzana: si dentro hay civiles, cuentan en tu contra. BAJAR para seguir a pie', 7);
   }
   function actualizaBotonCarro() {
     const bc = $('bCarro'); carroCerca = null; let ver = false;
@@ -2085,7 +2085,7 @@
     Snd.disparo('canon', 0, 0); G.temblor = Math.max(G.temblor, 0.8);
     particula(b, 0xffe2a0, 3.2, 0.14, 1.5, 0, true); for (let i = 0; i < 5; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2.2), 2, 0.6);
     const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(4, 4, 3); m.position.copy(b); m.lookAt(obj); scene.add(m);
-    G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(260), t: L / 260, fin: obj, jug: true });
+    G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(260), t: L / 260, fin: obj, jug: true, r: 12 }); // dos cañonazos derriban una casa
     for (const s of G.sold) if (s.team === 'E' && !s.muerto && dist2D(s.pos, P.pos) < 200) s.alerta = true;
   }
   function armaCarro(dt) {

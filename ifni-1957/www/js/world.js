@@ -355,6 +355,7 @@ const World = (() => {
       for (let i = pisos.length - 1; i >= 0; i--) if (Math.hypot(pisos[i].x - e.x, pisos[i].z - e.z) < 1.5) pisos.splice(i, 1); // sin escalera ni piso alto
       caidos.push({ x: e.x, y: base + 1, z: e.z, r: e.r, alto, blanco: !!e.blanco });
     }
+    if (MP && MP.brecha && radio >= 10 && MP.brecha(p, radio * 0.42)) caidos.push({ x: p.x, y: MP.y0 + 2, z: p.z, r: 2.5, alto: 7, blanco: false });
     return caidos;
   }
   // blancos del campamento enemigo, grandes y visibles desde el aire: jaimas, depósitos y camiones
@@ -799,7 +800,8 @@ const World = (() => {
     for (let k = 0; k < nx * nz; k++) if (!alt[k]) lot[k] = 0;
     MP = { c, x0: T.x0, z0: T.z0, nx, nz, alt, y0, calles: T.calles.concat(T.puertas) };
     // enlucidos de medina: blancos y cremas, con ocres, rosas y azules entre medias
-    const PAL = [0xf1ece0, 0xe9dfc8, 0xe2d2ae, 0xd9b98a, 0xe6c4b0, 0xc9d8e2, 0xefe6d2, 0xd2c3a2].map(v => new C.Color(lin(v))), MAD = [0x3f7fb0, 0x2d6a55, 0x7a5a3c, 0x8a3a2c, 0x2f5f86].map(v => new C.Color(lin(v))), VID = new C.Color(lin(0x22323e)); const PER = [0x8c9094, 0x7d858a, 0x9a978c, 0x5c6165].map(v => new C.Color(lin(v)));
+    const PAL = [0xf1ece0, 0xe9dfc8, 0xe2d2ae, 0xd9b98a, 0xe6c4b0, 0xc9d8e2, 0xefe6d2, 0xd2c3a2, 0x6f665a].map(v => new C.Color(lin(v))), MAD = [0x3f7fb0, 0x2d6a55, 0x7a5a3c, 0x8a3a2c, 0x2f5f86].map(v => new C.Color(lin(v))), VID = new C.Color(lin(0x22323e)); const PER = [0x8c9094, 0x7d858a, 0x9a978c, 0x5c6165].map(v => new C.Color(lin(v)));
+    const malla = (primera) => {
     const P = [], N = [], U = [], K = [], P2 = [], N2 = [], K2 = [];
     const quad = (A, Nn, Kk, a, b, c2, d, n, col) => { for (const q of [a, b, c2, a, c2, d]) { A.push(q[0], q[1], q[2]); Nn.push(n[0], n[1], n[2]); Kk.push(col.r, col.g, col.b); } };
     const A = (i, j) => i < 0 || j < 0 || i >= nx || j >= nz ? 0 : alt[i * nz + j];
@@ -818,6 +820,7 @@ const World = (() => {
         for (let k = 1; y0 + 1.5 + k * 3 + 1.3 < yt; k++) if (h3(i + k * 7, j - k * 3, 6 + di + dj * 2) < 0.62) { hueco(0.85, y0 + 1.6 + k * 3, y0 + 2.8 + k * 3, VID); if (h3(i, j, k + 9) < 0.3) { const cm = MAD[Math.floor(h3(i, j, k) * 5)]; for (const sd of [-1, 1]) quad(P2, N2, K2, [mx + tx * sd * 0.47 - tx * 0.06, y0 + 1.55 + k * 3, mz + tz * sd * 0.47 - tz * 0.06], [mx + tx * sd * 0.47 + tx * 0.06, y0 + 1.55 + k * 3, mz + tz * sd * 0.47 + tz * 0.06], [mx + tx * sd * 0.47 + tx * 0.06, y0 + 2.85 + k * 3, mz + tz * sd * 0.47 + tz * 0.06], [mx + tx * sd * 0.47 - tx * 0.06, y0 + 2.85 + k * 3, mz + tz * sd * 0.47 - tz * 0.06], n, cm); } }
       }
     }
+    if (primera) {
     // puertas de la muralla, donde las sitúa el plano: arco de piedra con almenas cruzando la calle
     const pie = muro(0xd6c096), pie2 = muro(0xc2ab82), osc = mat(0x2a2620);
     for (const q of T.puertas) {
@@ -841,9 +844,17 @@ const World = (() => {
       for (const gx of [px - 62, px + 58]) { for (const [a, c2] of [[-4, -3], [4, -3], [-4, 3], [4, 3]]) caja(0.9, 24, 0.9, grua, gx + a, y0 + 13, pz + 5 + c2, 0, scn, false); caja(10, 1.2, 8, grua, gx, y0 + 25, pz + 5, 0, scn, false); caja(1.2, 1.4, 34, grua, gx, y0 + 27, pz - 5, 0, scn, false); caja(3, 2.6, 3.4, blanco, gx, y0 + 24, pz - 1, 0, scn, false); caja(0.2, 9, 0.2, gris, gx, y0 + 22, pz - 17, 0, scn, false); }
       for (let k = 0; k < 5; k++) caja(6, 2.5, 2.5, mat([0x8a3a2c, 0x2f5f86, 0x4d6b3a, 0xb07a2a, 0x6a6f74][k]), px - 16 + (k % 3) * 2.7 - 12, y0 + 1.85 + Math.floor(k / 3) * 2.5, pz + 9, Math.PI / 2, scn, true); // contenedores en el muelle
     }
+    }
     const geo = (p, n, k, u) => { const g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new C.Float32BufferAttribute(n, 3)); g.setAttribute('color', new C.Float32BufferAttribute(k, 3)); if (u) g.setAttribute('uv', new C.Float32BufferAttribute(u, 2)); return g; };
-    const masa = new C.Mesh(geo(P, N, K, U), new C.MeshLambertMaterial({ vertexColors: true, map: tex().adobe })); masa.castShadow = true; masa.receiveShadow = true; scn.add(masa);
-    scn.add(new C.Mesh(geo(P2, N2, K2), new C.MeshLambertMaterial({ vertexColors: true })));
+    for (const o of MP.mallas || []) { scn.remove(o); o.geometry.dispose(); }
+    const masa = new C.Mesh(geo(P, N, K, U), MP.mat1 || (MP.mat1 = new C.MeshLambertMaterial({ vertexColors: true, map: tex().adobe }))); masa.castShadow = true; masa.receiveShadow = true; scn.add(masa);
+    const hue = new C.Mesh(geo(P2, N2, K2), MP.mat2 || (MP.mat2 = new C.MeshLambertMaterial({ vertexColors: true }))); scn.add(hue); MP.mallas = [masa, hue];
+    };
+    malla(true);
+    // un cañonazo o una bomba abren brecha en la manzana: las celdas alcanzadas quedan en escombro
+    MP.brecha = (p, r) => { let n = 0; const i0 = Math.floor((p.x - r - T.x0) / c), i1 = Math.floor((p.x + r - T.x0) / c), j0 = Math.floor((p.z - r - T.z0) / c), j1 = Math.floor((p.z + r - T.z0) / c);
+      for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) for (let j = Math.max(0, j0); j <= Math.min(nz - 1, j1); j++) { const k = i * nz + j; if (alt[k] > 1.7 && Math.hypot(T.x0 + (i + 0.5) * c - p.x, T.z0 + (j + 0.5) * c - p.z) <= r) { alt[k] = 0.9 + h3(i, j, 4) * 0.7; lot[k] = 8; n++; } }
+      if (n) malla(false); return n; };
   }
   // calle de ciudad: dos hileras de casas encaladas, barricadas cruzando la calzada y manzanas enteras detrás.
   // Las casas marcadas son huecas: muros, techo y una puerta con hoja que se abre para entrar a tomarlas.

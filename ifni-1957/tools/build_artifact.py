@@ -10,6 +10,9 @@ s = s.replace('<script src="lib/three.min.js"></script>', '<script src="https://
 for m in re.findall(r'<script src="js/([a-z]+)\.js"></script>', s):
     s = s.replace(f'<script src="js/{m}.js"></script>', '<script>\n' + (www / 'js' / f'{m}.js').read_text() + '\n</script>')
 assert 'src="js/' not in s, 'quedan scripts sin incrustar'
+# solo en esta versión web de pruebas: todas las campañas abiertas (el APK no lleva esta marca)
+s = s.replace('<script src="https://cdnjs', '<script>window.IFNI_PRUEBAS = true;</script>\n<script src="https://cdnjs', 1); assert 'IFNI_PRUEBAS = true' in s
+s = s.replace('>Versión ', '>PRUEBAS · campañas abiertas · Versión ', 1)
 (dist / 'index.html').write_text(s)
 if (dist / 'audio').exists(): shutil.rmtree(dist / 'audio')
 shutil.copytree(www / 'audio', dist / 'audio')

@@ -73,7 +73,7 @@ const Progreso = (() => {
   }
 
   // ---------- premios por estrellas acumuladas ----------
-  const PREMIOS_ESTRELLAS = [{ n: 10, pts: 3000, oro: 5 }, { n: 20, pts: 6000, oro: 10 }, { n: 30, pts: 9000, oro: 15 }, { n: 45, pts: 15000, oro: 30 }];
+  const PREMIOS_ESTRELLAS = [{ n: 10, pts: 3000, oro: 5 }, { n: 20, pts: 6000, oro: 10 }, { n: 30, pts: 9000, oro: 15 }, { n: 39, pts: 15000, oro: 30 }];
   function estrellasTotal() { return Object.values(P.estrellas || {}).reduce((a, b) => a + b, 0); }
   function cobraEstrellas() {
     const total = estrellasTotal(), dados = [];

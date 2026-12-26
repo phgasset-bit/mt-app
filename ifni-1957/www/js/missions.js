@@ -80,13 +80,15 @@ const MISIONES = [
   {
     id: 'tiugsa', estrellas: ['nadie', 'cabezas:4', 'tiempo'], tit: 'Operación Gento: Tiugsa', dato: 'Camino de Tiugsa · diciembre de 1957',
     parte: ['Después de Tiliuin y Telata quedan otros puestos cercados. La Bandera Paracaidista marcha a liberar Tiugsa.',
-      'A pocos kilómetros del puesto la pista entra en un barranco. Sal de la emboscada, desaloja a los que dominan las alturas y entra en Tiugsa.'],
+      'A pocos kilómetros del puesto la pista entra en un barranco. Sal de la emboscada, desaloja a los que dominan las alturas, calla a los tiradores que baten la pista, rompe la línea que cerca el puesto y entra en Tiugsa.'],
     historia: 'En la operación Gento, a primeros de diciembre de 1957, la I Bandera Paracaidista con un tabor de Tiradores de Ifni marchó a liberar Tiugsa, y la II Bandera Paracaidista el puesto de Tenín de Amel-lu. Los detalles de esta misión son una recreación libre.',
     amp: 8, seed: 23.9, inicio: [0, 235], aliados: 6, avion: 1, fuerte: [0, -170],
     bumps: [[-70, 130, 45, 11], [80, 120, 50, 10], [-30, 20, 40, 13], [0, -170, 55, 5]],
     fases: [
       { tipo: 'ambush', x: 0, z: 125, n: 10, nom: 'Sal de la emboscada del barranco' },
       { tipo: 'take', x: -30, z: 20, n: 10, pos: 'rocas', contra: 4, nom: 'Desaloja las alturas' },
+      { tipo: 'tiradores', x: 25, z: -45, n: 4, nom: 'Calla a los tiradores que baten la pista' },
+      { tipo: 'take', x: 0, z: -112, n: 12, pos: 'trinchera', contra: 5, nom: 'Rompe el cerco de Tiugsa' },
       { tipo: 'reach', x: 0, z: -156, nom: 'Entra en Tiugsa' }
     ]
   },
@@ -103,35 +105,6 @@ const MISIONES = [
       { tipo: 'tiradores', x: 0, z: 10, n: 4, nom: 'Abate a los tiradores de la cresta' },
       { tipo: 'ambush', x: 0, z: -80, n: 10, nom: 'Cruza el último barranco' },
       { tipo: 'reach', x: 0, z: -205, nom: 'Lleva la columna al llano' }
-    ]
-  },
-  {
-    id: 'repliegue', estrellas: ['nadie', 'cabezas:4', 'sinCurar'], tit: 'El repliegue', dato: 'De Tiliuin a Sidi Ifni · 5 de diciembre de 1957',
-    parte: ['La columna vuelve a la capital con la guarnición y los civiles rescatados. Tu sección va en retaguardia.',
-      'Abre paso, y cuando la columna cruce el collado, aguanta allí hasta que haya pasado el último hombre.'],
-    historia: 'La columna con los sitiados de Tiliuin y la VI Bandera llegó a Sidi Ifni el 5 de diciembre (alguna fuente da el 6). En toda la campaña la bandera tuvo 6 muertos y 49 heridos.',
-    amp: 9, seed: 6.1, inicio: [0, 230], aliados: 5, clima: 'atardecer',
-    bumps: [[70, 140, 45, 10], [-70, 40, 50, 11], [0, -60, 35, 7], [80, -140, 50, 9]],
-    fases: [
-      { tipo: 'ambush', x: 0, z: 140, n: 8, nom: 'Abre paso a la columna' },
-      { tipo: 'carga', x: 0, z: 60, n: 7, nom: 'Rechaza la carga' },
-      { tipo: 'hold', x: 0, z: -60, t: 120, cada: 11, n: 3, nom: 'Aguanta el collado' },
-      { tipo: 'reach', x: 0, z: -210, nom: 'Alcanza a la columna' }
-    ]
-  },
-  {
-    id: 'convoy', estrellas: ['convoy:70', 'nadie', 'tiempo'], tit: 'El convoy', dato: 'Pistas del interior de Ifni · diciembre de 1957',
-    parte: ['Los puestos del interior se evacúan uno a uno. Tres camiones con heridos, munición y agua vuelven a la capital por una pista de montaña.',
-      'Tu sección va a pie por delante. Los camiones solo avanzan cuando no hay fuego: limpia cada emboscada deprisa, porque mientras dure el tiroteo el convoy sufre.'],
-    historia: 'En diciembre de 1957 las columnas españolas socorrieron y evacuaron los puestos cercados del interior (Tiliuin, Telata, Tiugsa, Tenin...) y regresaron a Sidi Ifni por pistas batidas desde las alturas. Esta misión es una recreación libre de aquellas marchas.',
-    amp: 9, seed: 11.3, inicio: [0, 225], aliados: 6, convoy: true, avion: 1,
-    bumps: [[-70, 150, 45, 11], [75, 70, 50, 12], [-75, -20, 50, 11], [70, -110, 45, 12], [0, -200, 40, 5]],
-    fases: [
-      { tipo: 'ambush', x: 0, z: 140, n: 7, nom: 'Abre paso al convoy' },
-      { tipo: 'ambush', x: 0, z: 30, n: 9, nom: 'Cruza la vaguada' },
-      { tipo: 'tiradores', x: 0, z: -40, n: 5, nom: 'Abate a los tiradores que baten la pista' },
-      { tipo: 'ambush', x: 0, z: -90, n: 10, nom: 'Despeja el collado' },
-      { tipo: 'reach', x: 0, z: -205, nom: 'Lleva el convoy al llano' }
     ]
   },
   {
@@ -189,20 +162,6 @@ const MISIONES = [
     fases: [
       { tipo: 'take', x: -45, z: 120, n: 14, nom: 'Bate los puestos avanzados' },
       { tipo: 'take', x: 0, z: -150, n: 26, poblado: true, nom: 'Asalta el poblado de Tafudart' }
-    ]
-  },
-  {
-    id: 'buchon1', estrellas: ['caravana', 'avion', 'tiempo'], epilogo: true, tit: 'Buchones sobre la Saguia', dato: 'Aeródromo de El Aaiún · febrero de 1958',
-    parte: ['El 71 Escuadrón ha llegado a África con sus Hispano HA-1112 «Buchón». No hay aviación enemiga: vuestro trabajo es el ataque a tierra.',
-      'Pulsa GAS y el avión despega solo. En el aire, el joystick hacia arriba sube y hacia los lados gira. Bate las dos posiciones que frenan a la columna y vuelve a tomar tierra: cañones de 20 mm con CAÑÓN y cohetes de 80 mm con COHETE. Entre una y otra saldrá un convoy de camiones: cázalo antes de que escape. No bajes demasiado sobre el enemigo: sus ametralladoras tiran a todo lo que vuela.'],
-    historia: 'El 71 Escuadrón, con cazas Hispano Aviación HA-1112-M1L «Buchón», salió hacia África el 30 de enero de 1958 y operó desde Gando y El Aaiún. Sin aviación enemiga, los Buchones se emplearon en ataque a tierra con sus cañones de 20 mm y cohetes de 80 mm.',
-    desierto: true, amp: 2, seed: 12.4, inicio: [120, 250], aliados: 0, caza: true, pista: { x: 120, z0: 255, z1: 40 },
-    bumps: [[-60, 40, 45, 6], [-20, -170, 55, 7], [120, 150, 90, -2]],
-    fases: [
-      { tipo: 'take', x: -60, z: 40, n: 9, pos: 'trinchera', nom: 'Destruye el campamento de la trinchera' },
-      { tipo: 'caravana', x: -135, z: 170, de: [-135, 170], a: [-95, -250], n: 5, nom: 'Convoy enemigo en marcha: destruye los camiones antes de que escapen' },
-      { tipo: 'take', x: -20, z: -170, n: 11, pos: 'rocas', nom: 'Destruye el campamento de los peñascos' },
-      { tipo: 'aterriza', x: 120, z: 240, nom: 'Vuelve al aeródromo y toma tierra' }
     ]
   },
   {
@@ -309,19 +268,11 @@ const CAMPANAS = [
   },
   {
     id: 'puestos', tit: 'Los puestos del interior', dato: 'Territorio de Ifni · 23 de noviembre - diciembre de 1957', sargento: 'Teniente de la Bandera Paracaidista',
-    etapas: ['telata', 'tiugsa', 'tenin'],
+    etapas: ['telata', 'tiugsa', 'tenin', 'cotas'],
     informe: ['Atentos. Tiliuin no era el único puesto cercado. Telata, Tiugsa, Tenín y otros llevan días aguantando con poca agua y menos munición.',
-      'Tres tiempos. Primero, la madrugada en que atacaron Telata, con la guarnición. Después marchamos con la Bandera Paracaidista a liberar Tiugsa. Y por último sacamos de Tenín a la guarnición, a los heridos y a las familias.',
+      'Cuatro tiempos. Primero, la madrugada en que atacaron Telata, con la guarnición. Después marchamos con la Bandera Paracaidista a liberar Tiugsa. Luego sacamos de Tenín a la guarnición, a los heridos y a las familias. Y ya de vuelta en la capital, ensanchamos el perímetro tomando las cotas que la dominan.',
       'En la columna van mujeres y niños. Los camiones solo avanzan sin fuego: cuanto antes limpiéis cada emboscada, antes salimos de allí.'],
-    ordenes: ['Aguantar el ataque, callar a los tiradores y rechazar el asalto', 'Salir de la emboscada, desalojar las alturas y entrar en Tiugsa', 'Escoltar la columna de evacuados hasta el llano']
-  },
-  {
-    id: 'repliegue', tit: 'El camino de vuelta', dato: 'De Tiliuin a Sidi Ifni · diciembre de 1957 - febrero de 1958', sargento: 'Sargento Mendizábal',
-    etapas: ['repliegue', 'convoy', 'cotas'],
-    informe: ['Tiliuin está evacuado y volado. Ahora toca lo más difícil: volver. La columna lleva a la guarnición, a los heridos y a los civiles por pistas que el enemigo bate desde las alturas.',
-      'Tres tiempos. Primero cubrimos la retaguardia de la columna, de emboscada en emboscada, hasta el collado. Después escoltamos el convoy de camiones: solo avanzan cuando no hay fuego. Y ya en la capital, ensanchamos el perímetro tomando las cotas que la dominan.',
-      'Os cargarán a corta distancia y os tirarán desde lejos el mismo día. Munición hay la justa: recoged la de los caídos.'],
-    ordenes: ['Cubrir la retaguardia, rechazar la carga y aguantar el collado', 'Escoltar los tres camiones hasta el llano sin que los destruyan', 'Tomar la trinchera, el aduar fortificado y la cota principal']
+    ordenes: ['Aguantar el ataque, callar a los tiradores y rechazar el asalto', 'Salir de la emboscada, desalojar las alturas, romper el cerco y entrar en Tiugsa', 'Escoltar la columna de evacuados hasta el llano', 'De vuelta en la capital: tomar la trinchera, el aduar fortificado y la cota principal']
   },
   {
     id: 'sahara', tit: 'Sáhara: Edchera y los carros de combate', dato: 'Saguia el Hamra · enero - febrero de 1958', sargento: 'Sargento Ortega',
@@ -333,10 +284,10 @@ const CAMPANAS = [
   },
   {
     id: 'aire', tit: 'Alas sobre el Sáhara', dato: 'El Aaiún · febrero de 1958', sargento: 'Capitán jefe de patrulla',
-    etapas: ['buchon1', 'buchon2'],
+    etapas: ['buchon2'],
     informe: ['Señores, atentos. El 71 Escuadrón salió de la Península el 30 de enero con sus Buchones: célula de Messerschmitt, motor Merlin, dos cañones de veinte milímetros y ocho cohetes. Aquí no hay cazas enemigos. Nuestro trabajo es el ataque a tierra.',
-      'Dos salidas. En la primera despegamos de El Aaiún y batimos dos posiciones que frenan a la columna. En la segunda apoyamos el asalto a un poblado fortificado. Y después hay que volver y tomar tierra.',
+      'Una salida larga. Despegamos de El Aaiún, batimos los puestos avanzados y la trinchera que frenan a la columna, apoyamos el asalto a un poblado fortificado y cortamos el convoy enemigo que se retira. Y después hay que volver y tomar tierra.',
       'Entrad rasantes, tirad y salid. No os quedéis sobre el enemigo: tiran con todo lo que tienen y estos aviones ya no son jóvenes. Y ojo con el poblado, que hay civiles.'],
-    ordenes: ['Despegar, batir la trinchera y los peñascos, y aterrizar', 'Batir los puestos avanzados, la trinchera y el poblado, y aterrizar']
+    ordenes: ['Despegar, batir los puestos avanzados, la trinchera y el poblado, cortar el convoy y aterrizar']
   }
 ];

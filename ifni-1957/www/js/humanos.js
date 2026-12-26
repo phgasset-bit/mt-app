@@ -1,0 +1,180 @@
+// Modelos humanos esculpidos (tools/gen_humanos.py): carga, colores por material y montaje con esqueleto.
+const Humanos = (() => {
+  const C = THREE, lin = h => new C.Color(h).convertSRGBToLinear();
+  let man = null, bin = null, listo = false, promesa = null;
+  const geos = {};
+  // materiales del generador: 0 piel 1 camisa 2 pantalón 3 cuero 4 bota 5 polaina 6 pelo 7 labio 8 ojo 9 iris 10 metal
+  // 11 tela del gorrillo 12 borla 13 casco 14 turbante 15 chilaba 16 pupila
+  const BASE = [0xc8956c, 0x7f8256, 0x6c6e48, 0x4e351f, 0x1e1914, 0xa59c78, 0x1c1612, 0xa86a5c, 0xe8e2d6, 0x4a2e1a, 0xb8962e, 0x3c4a33, 0xb3261e, 0x535a3e, 0xe8e0cc, 0x8d7b62, 0x0a0806, 0xd8ccb0, 0x3a2e24, 0xa32020];
+  const PIEL = [0xe0b08a, 0xc8956c, 0xa87650, 0x7a5232];
+  const PELO = [0x1c1612, 0x4a3324, 0x8a6a3a, 0x9c9a94];
+  const UNIFORME = { caqui: [0x8a8058, 0x766e4c, 0x5a3f25], verde: [0x4f5c3c, 0x434f33, 0x3a2a1a], gala: [0x4f5c3c, 0x434f33, 0xf2f0e8] };
+
+  function cargar() {
+    if (promesa) return promesa;
+    // el binario va tal cual en la app; en la versión web publicada va en base64 como texto
+    const binario = () => fetch('modelos/humanos.bin').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+      .catch(() => fetch('modelos/humanos.b64.txt').then(r => r.text()).then(t => { const s = atob(t.trim()), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }));
+    promesa = Promise.all([fetch('modelos/humanos.json').then(r => r.json()), binario()])
+      .then(([m, b]) => { man = m; bin = b; listo = true; return true; })
+      .catch(() => { listo = false; return false; });
+    return promesa;
+  }
+  function base(nombre) {
+    if (geos[nombre]) return geos[nombre];
+    const e = man.mallas[nombre], g = new C.BufferGeometry();
+    g.setAttribute('position', new C.BufferAttribute(new Float32Array(bin, e.pos, e.v * 3), 3));
+    g.setAttribute('normal', new C.BufferAttribute(new Int8Array(bin, e.nor, e.v * 3), 3, true));
+    g.setAttribute('skinIndex', new C.BufferAttribute(new Uint8Array(bin, e.jnt, e.v * 4), 4));
+    // pesos a coma flotante y normalizados: con 8 bits la suma no da 1 y los vértices se desplazan
+    const w8 = new Uint8Array(bin, e.wgt, e.v * 4), w = new Float32Array(e.v * 4);
+    for (let i = 0; i < e.v; i++) { const s = w8[i * 4] + w8[i * 4 + 1] + w8[i * 4 + 2] + w8[i * 4 + 3] || 1; for (let k = 0; k < 4; k++) w[i * 4 + k] = w8[i * 4 + k] / s; }
+    g.setAttribute('skinWeight', new C.BufferAttribute(w, 4));
+    g.setIndex(new C.BufferAttribute(e.idx32 ? new Uint32Array(bin, e.idx, e.i) : new Uint16Array(bin, e.idx, e.i), 1));
+    g.userData.mat = new Uint8Array(bin, e.mat, e.v);
+    g.userData.mez = new Uint8Array(bin, e.mez, e.v);
+    g.computeBoundingSphere();
+    return geos[nombre] = g;
+  }
+  // paleta: objeto {indice de material: color hex}; el resto toma el color base
+  function geometria(nombre, paleta) {
+    const b = base(nombre), g = new C.BufferGeometry();
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, b.attributes[k]);
+    g.setIndex(b.index); g.boundingSphere = b.boundingSphere;
+    const m = b.userData.mat, mz = b.userData.mez, p = b.attributes.position.array, col = new Float32Array(m.length * 3), cache = {};
+    const piel = lin(paleta && paleta[0] != null ? paleta[0] : BASE[0]);
+    for (let i = 0; i < m.length; i++) {
+      const id = m[i]; const c = cache[id] || (cache[id] = lin(paleta && paleta[id] != null ? paleta[id] : BASE[id] != null ? BASE[id] : 0xff00ff));
+      // variación suave para que piel y tela no parezcan plástico
+      const n = 0.97 + 0.06 * (Math.sin(p[i * 3] * 41.7 + p[i * 3 + 1] * 27.3) * Math.sin(p[i * 3 + 2] * 33.1 + p[i * 3 + 1] * 19.9) * 0.5 + 0.5);
+      const k = id === 8 || id === 9 || id === 16 ? 1 : n, t = mz[i] / 255, s = piel;
+      col[i * 3] = (s.r + (c.r - s.r) * t) * k; col[i * 3 + 1] = (s.g + (c.g - s.g) * t) * k; col[i * 3 + 2] = (s.b + (c.b - s.b) * t) * k;
+    }
+    g.setAttribute('color', new C.BufferAttribute(col, 3));
+    // cuánto de tela tiene cada vértice (el resto es piel, pelo, cuero o metal): la trama y el polvo solo se pintan ahí
+    const tela = new Float32Array(m.length); for (let i = 0; i < m.length; i++) tela[i] = (TELA[m[i]] ? mz[i] / 255 : 0) * (paleta && paleta.camo && (m[i] === 1 || m[i] === 2 || m[i] === 5 || m[i] === 13) ? 2 : 1);
+    g.setAttribute('tela', new C.BufferAttribute(tela, 1));
+    return g;
+  }
+  const TELA = { 1: 1, 2: 1, 5: 1, 11: 1, 14: 1, 15: 1, 17: 1, 18: 1, 19: 1 };
+  let matPiel = null;
+  // material con detalle sin texturas: trama y desgaste de la tela, polvo del camino en botas y bajos, y luz de contorno
+  function material() {
+    if (matPiel) return matPiel;
+    matPiel = new C.MeshStandardMaterial({ vertexColors: true, skinning: true, roughness: 0.82, metalness: 0 });
+    matPiel.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tela;\nvarying float vTela;\nvarying vec3 vPosO;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTela = tela;\nvPosO = position;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying float vTela; varying vec3 vPosO;
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{ float g1 = n3(vPosO * 14.0), g2 = n3(vPosO * 55.0 + 3.1);
+  float desg = 0.84 + 0.2 * g1 + 0.1 * g2;                       // tela lavada y desigual
+  float trama = 0.95 + 0.05 * sin(vPosO.y * 900.0) * sin((vPosO.x + vPosO.z) * 900.0);
+  float camo = step(1.5, vTela), tl = min(vTela, 1.0);
+  diffuseColor.rgb *= mix(0.96 + 0.07 * g1, desg * trama, tl);
+  { vec3 q = floor(vPosO * 46.0); float c1 = n3(q * 0.19 + 2.0), c2 = n3(q * 0.43 + 9.0), osc = step(0.55, c1); // camuflaje pixelado árido
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.47, 0.4), camo * osc);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.22, 1.12), camo * (1.0 - osc) * step(0.6, c2)); }
+  float polvo = smoothstep(0.62, 0.02, vPosO.y) * (0.45 + 0.55 * g1); // polvo de la pista de rodillas para abajo
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.42, 0.26), polvo * 0.5); }`)
+        .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+{ float borde = pow(1.0 - saturate(dot(normalize(vViewPosition), normalize(vNormal))), 3.0); gl_FragColor.rgb += borde * 0.09 * vec3(1.0, 0.92, 0.78); }`);
+    };
+    return matPiel;
+  }
+  function esqueleto() {
+    const huesos = man.huesos.map(h => { const b = new C.Bone(); b.name = h.n; return b; });
+    man.huesos.forEach((h, i) => {
+      if (h.padre < 0) huesos[i].position.set(h.p[0], h.p[1], h.p[2]);
+      else { const q = man.huesos[h.padre].p; huesos[i].position.set(h.p[0] - q[0], h.p[1] - q[1], h.p[2] - q[2]); huesos[h.padre].add(huesos[i]); }
+    });
+    return huesos;
+  }
+  // monta un humano con varias piezas que comparten esqueleto
+  function crear(piezas, paleta) {
+    const g = new C.Group(), huesos = esqueleto();
+    g.add(huesos[0]); g.updateMatrixWorld(true);
+    const sk = new C.Skeleton(huesos), mallas = [];
+    for (const p of piezas) {
+      const m = new C.SkinnedMesh(geometria(p, paleta), material());
+      m.castShadow = true; m.receiveShadow = true; g.add(m); m.updateMatrixWorld(true); m.bind(sk); mallas.push(m);
+    }
+    const B = {}; huesos.forEach(b => B[b.name] = b);
+    if (piezas.some(p => /^(cabeza_|turbante_|moro_(turbante|gorro|capucha))/.test(p))) ponerOjos(B.cabeza, paleta && paleta.iris);
+    return { g, B, mallas, sk };
+  }
+  let geoOjo = null, matOjo = null, geoIris = null, geoPupila = null, matPupila = null; const matIris = {};
+  function ponerOjos(cabeza, iris) {
+    if (!geoOjo) {
+      geoOjo = new C.SphereGeometry(0.0112, 20, 14); matOjo = new C.MeshStandardMaterial({ color: lin(0xcfc6b8), roughness: 0.3 });
+      geoIris = new C.CircleGeometry(0.0066, 20); geoPupila = new C.CircleGeometry(0.003, 16); matPupila = new C.MeshStandardMaterial({ color: 0x050403, roughness: 0.2 });
+    }
+    const mi = matIris[iris || 0x4a2e1a] || (matIris[iris || 0x4a2e1a] = new C.MeshStandardMaterial({ color: lin(iris || 0x4a2e1a), roughness: 0.3 }));
+    for (const e of man.ojos) {
+      const o = local('cabeza', e), g = new C.Group(); g.position.copy(o); cabeza.add(g);
+      g.add(new C.Mesh(geoOjo, matOjo));
+      const i = new C.Mesh(geoIris, mi); i.position.z = -0.0106; i.rotation.y = Math.PI; g.add(i);
+      const p = new C.Mesh(geoPupila, matPupila); p.position.z = -0.011; p.rotation.y = Math.PI; g.add(p);
+    }
+  }
+  // posición de reposo de un hueso o junta, relativa a su hueso
+  function junta(nombre) { return man.juntas[nombre]; }
+  function local(hueso, p) { const h = man.huesos.find(x => x.n === hueso).p; return new C.Vector3(p[0] - h[0], p[1] - h[1], p[2] - h[2]); }
+
+  // soldados del combate: nivel medio de detalle; el bajo queda para calidad «rápida» o si el fichero no lo trae
+  let detalle = 'media';
+  function nivel(p) { const q = p.replace(/_baja$/, '_' + detalle); return man.mallas[q] ? q : p; }
+  const BARBAS = ['ninguna', 'bigote', 'corta', 'gastador'];
+  // 2027: uniforme árido actual, botas claras y casco para todos
+  function legionarioHoy(k) {
+    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3], 1: [0x8f8a66, 0x89845f, 0x948e6c][k % 3], 2: [0x86815c, 0x8c8762][k % 2], 3: 0x5c5640, 4: 0x8a7450, 5: 0x86815c, 13: 0x7b775a, 10: 0x2a2a2a, camo: true };
+    return crear(['cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', 'casco_baja'].map(nivel), paleta);
+  }
+  // 2027: combatientes irregulares con ropa de faena mezclada
+  function combatienteHoy(k) {
+    const r = (n, q) => (k * q + 5) % n;
+    const paleta = { 0: PIEL_MORO[r(5, 3)], 6: [0x1a120c, 0x2a1c12][k % 2], 1: [0x4a4f3a, 0x2e3030, 0x6b6450, 0x3c4654, 0x5a4a3a][r(5, 7)], 2: [0x3a3d30, 0x55503c, 0x2a2c2e, 0x4a4a44][r(4, 3)], 3: 0x2a2620, 4: 0x1c1a18, 5: [0x3a3d30, 0x55503c][k % 2], 13: 0x3e4234 };
+    const piezas = [k % 4 === 3 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + ['corta', 'gastador', 'bigote', 'ninguna'][r(4, 5)] + '_baja'];
+    if (k % 3 === 0) piezas.push('casco_baja');
+    return crear(piezas.map(nivel), paleta);
+  }
+  function legionario(k) {
+    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3] };
+    const piezas = [k % 3 === 2 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', k % 3 === 2 ? 'casco_baja' : 'gorrillo_baja'];
+    return crear(piezas.map(nivel), paleta);
+  }
+  // legionario de combate con el aspecto de un avatar concreto (el compañero que trae el jugador)
+  function legionarioDe(av) {
+    av = av || {}; const barba = BARBAS.includes(av.barba) ? av.barba : 'corta';
+    const piezas = [av.fisico === 'muycachas' ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + barba + '_baja'];
+    if (av.tocado === 'casco') piezas.push('casco_baja'); else if (av.tocado !== 'sin') piezas.push('gorrillo_baja');
+    return crear(piezas.map(nivel), paletaAvatar(av));
+  }
+  // combatientes marroquíes: atuendo, tocado, barba y colores variados en cada uno
+  const PIEL_MORO = [0x9c6c4a, 0x875a3a, 0xa87754, 0x7a4e30, 0xb08060];
+  const TUNICAS = [0x8d7b62, 0x6e6352, 0xbcae90, 0x5a5046, 0x9c8a6c, 0x7a6a50, 0xd6cbb0, 0x4a4238];
+  const TURBANTES = [0xece4d0, 0xd2c6a8, 0x6b5c45, 0x3d4a5a, 0xf2efe6, 0x8a7a5a];
+  const ZARAGUELLES = [0xd8ccb0, 0x5a5048, 0x8a7a60, 0xc8bc9a];
+  const CHALECOS = [0x3a2e24, 0x5a3a28, 0x2e3440, 0x4a3a2a];
+  const FAJAS = [0xa32020, 0x2a4a7a, 0xe0d8c0, 0x6a2a50, 0x7a5a20];
+  const TOCADOS = ['turbante', 'turbante', 'gorro', 'capucha'], BARBAS_MORO = ['corta', 'gastador', 'bigote'];
+  function enemigo(k) {
+    const r = (n, s) => (k * s + 7) % n;
+    const paleta = { 0: PIEL_MORO[r(5, 3)], 15: TUNICAS[r(8, 5)], 14: TURBANTES[r(6, 7)], 6: [0x1a120c, 0x2a1c12, 0x6a6a66][r(3, 11) === 2 && k % 4 === 0 ? 2 : r(2, 1)],
+      4: 0x6a5236, 17: ZARAGUELLES[r(4, 3)], 18: CHALECOS[r(4, 5)], 19: FAJAS[r(5, 2)], 3: 0x4b3a24 };
+    const cuerpo = k % 2 ? 'moro_faja' : 'moro_chilaba', tocado = TOCADOS[r(4, 3)], barba = BARBAS_MORO[r(3, 5)];
+    if (!man.mallas[cuerpo]) return crear(['cuerpo_moro_baja', 'turbante_corta_baja'], paleta);
+    return crear([cuerpo, 'moro_' + tocado + '_' + barba], paleta);
+  }
+  // paleta del avatar del jugador
+  function paletaAvatar(av) {
+    const u = UNIFORME[av.camisa] || UNIFORME.caqui;
+    return { 0: PIEL[av.piel] || PIEL[1], 6: PELO[av.pelo] || PELO[0], 1: u[0], 2: u[1], 3: u[2], 12: av.tocado === 'gala' ? 0xe8b923 : 0xb3261e };
+  }
+  return { set detalle(v) { detalle = v; }, cargar, crear, legionario, legionarioDe, legionarioHoy, combatienteHoy, enemigo, geometria, paletaAvatar, junta, local, PIEL, PELO, get listo() { return listo; }, get man() { return man; } };
+})();

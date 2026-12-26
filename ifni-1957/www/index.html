@@ -86,6 +86,17 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bArma{left:calc(max(20px,env(safe-area-inset-left,0px)) + 160px);top:126px;width:52px;height:52px;font-size:11px}
 #bRpg{left:calc(max(20px,env(safe-area-inset-left,0px)) + 222px);top:122px;width:60px;height:60px;font-size:15px;font-weight:700;border-color:#ff8a2a;color:#ffb06a;background:rgba(60,24,4,.72)}
 .zurdo #bRpg{left:auto;right:calc(max(20px,env(safe-area-inset-right,0px)) + 222px)}
+/* pantallas de móvil estrechas o bajas: botones más pequeños y juntos para que entren todos */
+@media (max-width:800px),(max-height:380px){
+#bViva{left:calc(max(14px,env(safe-area-inset-left,0px)) + 70px);top:112px;width:56px;height:56px;font-size:12px}
+#bArma{left:calc(max(14px,env(safe-area-inset-left,0px)) + 132px);top:116px;width:46px;height:46px;font-size:10px}
+#bRpg{left:calc(max(14px,env(safe-area-inset-left,0px)) + 184px);top:112px;width:54px;height:54px;font-size:14px}
+.zurdo #bRpg{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 184px)}
+#bFuego{width:78px;height:78px;bottom:50px}#bMira{width:54px;height:54px;right:calc(max(24px,env(safe-area-inset-right,0px)) + 92px);bottom:30px}
+#bRec{width:48px;height:48px;right:calc(max(24px,env(safe-area-inset-right,0px)) + 86px);bottom:98px}#bAgach{width:50px;height:50px;bottom:140px}
+#bCorre{width:46px;height:46px;right:calc(max(24px,env(safe-area-inset-right,0px)) + 140px);bottom:98px}
+#bGran{width:50px;height:50px;right:calc(max(24px,env(safe-area-inset-right,0px)) + 154px);bottom:30px}
+}
 #bCura{right:max(20px,env(safe-area-inset-right,0px));top:84px;width:52px;height:52px;font-size:11px}
 #bCuch.alerta{animation:blanca .28s steps(2) infinite;border-color:#ffd24a}
 @keyframes blanca{50%{background:rgba(200,40,30,.95);box-shadow:0 0 0 6px rgba(255,210,74,.35)}}
@@ -260,6 +271,14 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
 .mken.tira i{border-top-color:#ffd23f}
 .mken.borde i{left:-9px;top:-9px;border:9px solid transparent;border-left:16px solid #e3342f;border-right:0}
 #parche{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.25) 12%,rgba(0,0,0,0) 24%)}
+@media (max-width:800px),(max-height:380px){
+#objetivo{max-width:calc(100vw - 450px);min-width:140px;left:calc(50% - 12px);font-size:12px;padding:3px 8px}#objetivo small{font-size:10px}
+#estado{font-size:12px;padding:3px 8px}#estado b{font-size:17px}#municion{font-size:11px;padding:3px 8px;max-width:150px}#municion b{font-size:19px}
+#bAvion{width:54px;height:54px;top:72px;font-size:10px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
+#bMort{width:54px;height:42px;top:131px;font-size:9px;right:calc(max(20px,env(safe-area-inset-right,0px)) + 54px)}
+#bCura{width:46px;height:46px;top:74px}
+#bAgach{bottom:136px}
+}
 </style>
 </head>
 <body>
@@ -350,7 +369,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic L · base aérea enemiga en el combate aéreo</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic M · botones ajustados a pantalla de móvil</p>
     </div>
   </div>
 

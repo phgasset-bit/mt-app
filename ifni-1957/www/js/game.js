@@ -1317,15 +1317,20 @@
       if (G.faseI > 0) crearCarrosE({ x: f.x, z: f.z, n: 1, cerca: true }, true);
       G.refT = 14; G.refN = 0;
     }
-    let ti = 0;
-    G_casas = f._casas.map(c => {
-      if (c.opc) { const r = Math.random(); return Object.assign({}, c, { tipo: r < 0.4 ? 'ins' : r < 0.55 ? 'civ' : 'vacia', hecho: false, mk: null }); } // sin marca: no cuentan para el objetivo, pero pueden estar ocupadas
-      const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xffffff, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.set(c.px, H(c.px, c.pz) + 3.4, c.pz); scene.add(mk);
-      return Object.assign({}, c, { tipo: tipos[ti++], hecho: false, mk });
+    let ti = 0; const marca = c => { const mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.marca, color: 0xffffff, depthTest: false, transparent: true, sizeAttenuation: false, fog: false })); mk.scale.set(0.026, 0.026, 1); mk.renderOrder = 9; mk.position.set(c.px, H(c.px, c.pz) + 3.4, c.pz); scene.add(mk); return mk; };
+    const azar = () => { const r = Math.random(); return r < 0.4 ? 'ins' : r < 0.55 ? 'civ' : 'vacia'; };
+    // en la ciudad todas las puertas de todos los tramos se pueden abrir siempre; solo cuentan para el objetivo las marcadas del tramo en curso
+    const todas = f.pos === 'barrio' ? G.m.fases.filter(o => o.pos === 'barrio' && o._casas).reduce((a, o) => a.concat(o._casas.map(c => [c, o === f])), []) : f._casas.map(c => [c, true]);
+    G.casasE = G.casasE || new Map();
+    G_casas = todas.map(([c, mia]) => {
+      let e = G.casasE.get(c); const cuenta = mia && !c.opc;
+      if (!e) { e = Object.assign({}, c, { tipo: cuenta ? tipos[ti++] : azar(), hecho: false, mk: null }); G.casasE.set(c, e); }
+      e.cuenta = cuenta && !e.hecho; if (e.cuenta && !e.mk) e.mk = marca(c);
+      return e;
     });
   }
   function registrarCasa(c, derribada) {
-    c.hecho = true; if (c.mk) scene.remove(c.mk); if (c.eje && !derribada) { c.abre = 0.01; Snd.cerrojo(); }
+    c.hecho = true; c.cuenta = false; if (c.mk) scene.remove(c.mk); if (c.eje && !derribada) { c.abre = 0.01; Snd.cerrojo(); }
     const ax = c.px - c.x, az = c.pz - c.z, d = Math.hypot(ax, az) || 1, ux = ax / d, uz = az / d;
     if (derribada) {
       if (c.tipo === 'civ') { G.civiles = (G.civiles || 0) + 2; aviso('Había civiles en la casa derribada', 4); }
@@ -1350,11 +1355,12 @@
       if (c.abre && c.abre < 1.9) { c.abre = Math.min(1.9, c.abre + 0.07); if (c.y0 == null) c.y0 = c.eje.rotation.y; c.eje.rotation.y = c.y0 + c.abre; }
       if (c.hecho) continue;
       const d = Math.hypot(c.px - P.pos.x, c.pz - P.pos.z);
-      if (c.eje && !G.carro) { // puerta cerrada: no se pasa, y la abre el jugador
-        if (d < 3 && !P.muerto && !G.vuelo && (!casaCerca || d < casaCerca._d)) { casaCerca = c; c._d = d; }
-        const ex = P.pos.x - c.pc[0], ez = P.pos.z - c.pc[1], k = ex * c.nx + ez * c.nz; if (Math.abs(ex * c.nz - ez * c.nx) < 0.9 && k < 0.75 && k > -1) { P.pos.x += c.nx * (0.75 - k); P.pos.z += c.nz * (0.75 - k); }
-        if (!c.opc) pend++;
-      } else if (!P.muerto && !G.vuelo && d < alc) registrarCasa(c); else if (!c.opc) pend++;
+      if (c.eje && !G.carro) { // puerta cerrada: no se pasa; la abre el jugador con el botón o empujándola un momento
+        if (d < 3.4 && !P.muerto && !G.vuelo && (!casaCerca || d < casaCerca._d)) { casaCerca = c; c._d = d; }
+        const ex = P.pos.x - c.pc[0], ez = P.pos.z - c.pc[1], k = ex * c.nx + ez * c.nz;
+        if (Math.abs(ex * c.nz - ez * c.nx) < 0.9 && k < 0.95 && k > -1) { if (k < 0.75) { P.pos.x += c.nx * (0.75 - k); P.pos.z += c.nz * (0.75 - k); } c.emp = (c.emp || 0) + 1; if (c.emp > 22 && !P.muerto) { registrarCasa(c); continue; } } else if (c.emp) c.emp = 0;
+        if (c.cuenta) pend++;
+      } else if (!P.muerto && !G.vuelo && d < alc) registrarCasa(c); else if (c.cuenta) pend++;
     }
     if (bp.hidden === !!casaCerca) bp.hidden = !casaCerca;
     return pend;
@@ -1477,7 +1483,7 @@
       }
       if (G.columna) { scene.remove(G.columna); G.columna = null; }
       if (G.caza) { const c = new THREE.Mesh(new THREE.CylinderGeometry(5, 2.5, 120, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, fog: false })); const ax = f.x - G.m.inicio[0], az = f.z - G.m.inicio[1], d = Math.hypot(ax, az) || 1; c.position.set(f.x + ax / d * 34, H(f.x, f.z) + 60, f.z + az / d * 34); scene.add(c); G.columna = c; }
-      prepararCasas(f); if (G_casas) setTimeout(() => G && G.fase === f && aviso(G.m.moderno ? 'Acércate a una puerta y pulsa ABRIR. Las casas marcadas hay que tomarlas todas: dentro puede haber soldados o civiles. A los civiles, ni tocarlos' : 'Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
+      prepararCasas(f); if (G_casas) setTimeout(() => G && G.fase === f && aviso(G.m.moderno ? 'Acércate a una puerta y pulsa ABRIR PUERTA, o empújala andando contra ella. Las casas marcadas hay que tomarlas todas: dentro puede haber soldados o civiles. A los civiles, ni tocarlos' : 'Registra las casas una a una: puede haber insurgentes o civiles', 5), 3500);
       aviso(f.nom, 3);
       if (G.faseI > 0 && !G.caza) { Snd.corneta('ataque'); setTimeout(() => G && voz('adelante', '¡ADELANTE, LEGIONARIOS!'), 1700); }
     } else if (f.tipo === 'tiradores') { // tiradores escogidos a mucha distancia: hay que buscarlos con la mira

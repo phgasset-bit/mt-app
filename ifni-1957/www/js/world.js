@@ -799,7 +799,7 @@ const World = (() => {
     }
     for (const [lx, lz] of [[-4, 17], [4.5, -2], [-4.5, -22], [4, -38]]) { const [x, z] = P2(lx, lz), y = height(x, z); caja(1.5, 1.1, 1.1, osc, x, y + 0.45, z, face + lx, scn, true); addCircle(x, z, 0.9); } // cajones en la calzada
     // el resto de la ciudad: manzanas detrás de las dos hileras, cada vez más altas, fundidas en dos mallas
-    const cuerpos = [[], []], huecos = [], m4 = new C.Matrix4(), unidad = new C.BoxGeometry(1, 1, 1), Q = new C.Quaternion().setFromAxisAngle(new C.Vector3(0, 1, 0), face);
+    const cuerpos = [[], []], huecos = [], portales = [], m4 = new C.Matrix4(), unidad = new C.BoxGeometry(1, 1, 1), Q = new C.Quaternion().setFromAxisAngle(new C.Vector3(0, 1, 0), face);
     const pon = (lista, w, h, d, X, Y, Z) => lista.push([unidad, m4.clone().compose(new C.Vector3(X, Y, Z), Q, new C.Vector3(w, h, d))]);
     for (const lado of [-1, 1]) for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) {
       const lat = lado * (27 + r * 15 + R() * 2), lz = 43 - k * 14.3 + (r % 2) * 3, w = 10.5 + R() * 2.5, d = 10 + R() * 3, h = 5 + R() * 3 + r * (2 + R() * 2.5), [X, Z] = P2(lat, lz), y = height(X, Z);
@@ -807,10 +807,12 @@ const World = (() => {
       pon(cuerpos[(r + k) % 2], w, h + 2, d, X, y + h / 2 - 1, Z); pon(cuerpos[(r + k + 1) % 2], w + 0.4, 0.5, d + 0.4, X, y + h + 0.2, Z);
       const cara = -lado * (w / 2 + 0.03), [wx, wz] = [cs * cara, -sn * cara];
       for (let pz = 0; pz * 3 + 2 < h; pz++) for (const u of [-0.3, 0, 0.3]) pon(huecos, 0.12, 1.1, 0.9, X + wx + sn * d * u, y + 1.7 + pz * 3, Z + wz + cs * d * u);
+      pon(portales, 0.14, 2.1, 1.2, X + wx + sn * d * 0.15, y + 1.05, Z + wz + cs * d * 0.15); pon(portales, 0.14, 2.1, 1.2, X - wx - sn * d * 0.15, y + 1.05, Z - wz - cs * d * 0.15); // portal a cada calle
       addCircle(X, Z, Math.min(w, d) * 0.55); if (r === 0) bloqueInvisible(scn, w, h + 2, d, X, y + h / 2 - 1, Z, face);
     }
     cuerpos.forEach((l, i) => { if (!l.length) return; const m = new C.Mesh(fusion(l), mat(i ? 0xe4dac4 : 0xefe9db)); m.castShadow = true; m.receiveShadow = true; scn.add(m); });
     if (huecos.length) scn.add(new C.Mesh(fusion(huecos), mat(0x2f5f86)));
+    if (portales.length) scn.add(new C.Mesh(fusion(portales), mat(0x5a4330)));
     return spots;
   }
   // línea de trinchera con sacos terreros en zigzag

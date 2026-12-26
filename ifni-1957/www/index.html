@@ -91,6 +91,7 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bAvion{right:calc(max(20px,env(safe-area-inset-right,0px)) + 62px);top:80px;width:66px;height:66px;font-size:12px;border-color:#f2b90f;color:#f2b90f;line-height:1.1}
 #bAvion:not(:disabled){animation:avisoAvion 1.6s ease-in-out infinite}
 #bMort{right:calc(max(20px,env(safe-area-inset-right,0px)) + 62px);top:154px;width:66px;height:54px;border-radius:14px;font-size:10px;line-height:1.15;border-color:#f2b90f;color:#f2b90f}
+#bPuerta{left:50%;top:58%;margin-left:-52px;width:104px;height:56px;border-radius:14px;font-size:12px;line-height:1.15;border-color:#f2b90f;color:#f2b90f;background:rgba(40,30,8,.7)}
 .zurdo #bMort{right:auto;left:calc(max(20px,env(safe-area-inset-left,0px)) + 62px)}
 @keyframes avisoAvion{50%{box-shadow:0 0 0 6px rgba(242,185,15,.35)}}
 @media (prefers-reduced-motion:reduce){#bAvion:not(:disabled){animation:none}}
@@ -301,6 +302,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
     <button class="bt" id="bCuch" type="button" hidden>BAYONETA</button>
     <button class="bt" id="bAvion" type="button">✈<br>AVIÓN</button>
     <button class="bt" id="bMort" type="button" hidden>MORTERO</button>
+    <button class="bt" id="bPuerta" type="button" hidden>ABRIR<br>PUERTA</button>
     <button class="bt" id="bGran" type="button">GRANADA</button>
     <button class="bt" id="bRec" type="button">RECARGA</button>
     <button class="bt" id="bAgach" type="button">AGACHAR</button>
@@ -343,7 +345,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 25-dic · TÁNGER grande, casas que se abren</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic · ABRIR puertas, piso alto, callejones y refuerzos</p>
     </div>
   </div>
 

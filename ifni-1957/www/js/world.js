@@ -63,10 +63,10 @@ const World = (() => {
   // ciudad levantada sobre un plano real: rejilla de alturas de edificio (0 = calle)
   let MP = null;
   const mpAlt = (x, z) => { const i = Math.floor((x - MP.x0) / MP.c), j = Math.floor((z - MP.z0) / MP.c); return i < 0 || j < 0 || i >= MP.nx || j >= MP.nz ? 0 : MP.alt[i * MP.nz + j]; };
-  function mpColisiona(p, r) {
+  function mpColisiona(p, r, tq) {
     const c = MP.c, i0 = Math.floor((p.x - MP.x0) / c), j0 = Math.floor((p.z - MP.z0) / c);
     const n = Math.ceil(r / c); for (let i = i0 - n; i <= i0 + n; i++) for (let j = j0 - n; j <= j0 + n; j++) {
-      if (i < 0 || j < 0 || i >= MP.nx || j >= MP.nz || !MP.alt[i * MP.nz + j]) continue;
+      if (i < 0 || j < 0 || i >= MP.nx || j >= MP.nz || !MP.alt[i * MP.nz + j] || (tq && MP.alt[i * MP.nz + j] < 1.7)) continue; // un carro pasa por encima del escombro
       const ax = MP.x0 + i * c, az = MP.z0 + j * c, qx = Math.max(ax, Math.min(p.x, ax + c)), qz = Math.max(az, Math.min(p.z, az + c)), dx = p.x - qx, dz = p.z - qz, d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
       if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x = qx + dx / d * r; p.z = qz + dz / d * r; }
@@ -79,12 +79,15 @@ const World = (() => {
     return null;
   }
   function calle(x, z) { if (!MP) return ''; let m = '', md = 26 * 26; for (const q of MP.calles) { const d = (q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z); if (d < md) { md = d; m = q[2]; } } return m; }
-  function colisiona(p, r) {
-    if (MP) mpColisiona(p, r);
+  // modo 1 (vehículos): pasan por encima de sacos y barricadas; modo 2 (carro del jugador): además revienta tabiques
+  function colisiona(p, r, modo) {
+    if (modo == null) modo = r >= 1.3 ? 1 : 0;
+    if (MP) mpColisiona(p, r, modo > 0);
     const l = grid.get(Math.floor(p.x / CELL) + ',' + Math.floor(p.z / CELL));
     if (!l) return;
     for (let n = 0; n < l.length; n++) {
-      const c = l[n], dx = p.x - c.x, dz = p.z - c.z, m = c.r + r, d2 = dx * dx + dz * dz;
+      const c = l[n]; if (modo && c.r < 1 && (modo === 2 || c.r >= 0.6)) continue;
+      const dx = p.x - c.x, dz = p.z - c.z, m = c.r + r, d2 = dx * dx + dz * dz;
       if (d2 < m * m && d2 > 1e-6) { const d = Math.sqrt(d2); p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; }
     }
   }
@@ -390,10 +393,17 @@ const World = (() => {
 
   // ---------- construcción del escenario ----------
   let refs = {};
-  const piedras = [], sacosL = [];
+  const piedras = [], sacosL = []; let sacosIM = null;
+  function aplasta(x, z, r) { // los sacos que pisa un carro quedan aplastados
+    if (!sacosIM) return; const a = sacosIM.instanceMatrix.array, r2 = r * r; let n = 0;
+    for (let i = 0; i < sacosIM.count; i++) { const o = i * 16, dx = a[o + 12] - x, dz = a[o + 14] - z; if (dx * dx + dz * dz > r2 || a[o + 5] * a[o + 5] + a[o + 4] * a[o + 4] + a[o + 6] * a[o + 6] < 0.006) continue; a[o + 4] *= 0.3; a[o + 5] *= 0.3; a[o + 6] *= 0.3; a[o + 13] = height(a[o + 12], a[o + 14]) + 0.05 + (i % 3) * 0.03; n++; }
+    if (n) sacosIM.instanceMatrix.needsUpdate = true;
+  }
+  function embiste(p, r) { let out = []; for (const e of edificios) if (e.vida > 0 && !e.blanco && Math.hypot(e.x - p.x, e.z - p.z) < e.r + r) out = out.concat(danar({ x: e.x, z: e.z }, 9, 1)); return out; }
+  function brecha(p, r) { return MP && MP.brecha ? MP.brecha(p, r) : 0; }
   let HOY = false;
   function build(m, scn) {
-    M = m; HOY = !!m.moderno; seed = m.seed; edificios.length = 0; grupoEd = null; grid.clear(); blockers.length = 0; circulos.length = 0; pisos.length = 0; MP = null; piedras.length = 0; sacosL.length = 0;
+    sacosIM = null; M = m; HOY = !!m.moderno; seed = m.seed; edificios.length = 0; grupoEd = null; grid.clear(); blockers.length = 0; circulos.length = 0; pisos.length = 0; MP = null; piedras.length = 0; sacosL.length = 0;
     const T = tex(), R = rng(seed), noche = !!m.noche, des = !!m.desierto;
     const siroco = m.clima === 'siroco', tarde = m.clima === 'atardecer';
     const skyCol = noche ? 0x111a2c : siroco ? 0xd6b488 : tarde ? 0xf0b888 : des ? 0xe2d3b6 : 0xd3d6cc;
@@ -607,7 +617,7 @@ const World = (() => {
     });
     if (m.mapa && window.TANGER) { ciudadReal(scn, m, R); m.fases.forEach(f => { if (f._spots) f._spots = f._spots.filter(q => !mpAlt(q.x, q.z)); }); }
     instancias(scn, geoRoca(6.3, 1), matT(des ? 0xc2a47c : 0xab9880, 'roca'), piedras, true, false);
-    { const gs = new C.SphereGeometry(1, 10, 6), sp = gs.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), k = 1 / Math.pow(Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(y), 4) + Math.pow(Math.abs(z), 4), 0.25); sp.setXYZ(i, x * (0.55 + 0.45 * k), y * (0.7 + 0.3 * k), z * (0.55 + 0.45 * k)); } gs.computeVertexNormals(); instancias(scn, gs, matT(0xcdb483, 'saco'), sacosL, true, false); }
+    { const gs = new C.SphereGeometry(1, 10, 6), sp = gs.attributes.position; for (let i = 0; i < sp.count; i++) { const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), k = 1 / Math.pow(Math.pow(Math.abs(x), 4) + Math.pow(Math.abs(y), 4) + Math.pow(Math.abs(z), 4), 0.25); sp.setXYZ(i, x * (0.55 + 0.45 * k), y * (0.7 + 0.3 * k), z * (0.55 + 0.45 * k)); } gs.computeVertexNormals(); sacosIM = instancias(scn, gs, matT(0xcdb483, 'saco'), sacosL, true, false); }
     if (m.fuerte) fuerte(scn, m.fuerte[0], m.fuerte[1]);
 
     let pistaY = 0;
@@ -1375,5 +1385,5 @@ const World = (() => {
     return g;
   }
 
-  return { build, height, piso, libreCerca, calle, pathX, obstaculo, colisiona, coberturaCerca, soldado, avion, buchon, bomba, carro, jeep, camion, danar, blancosVivos, blancosDe, tex, rng, lin, mat, get refs() { return refs; } };
+  return { build, height, piso, libreCerca, calle, aplasta, embiste, brecha, pathX, obstaculo, colisiona, coberturaCerca, soldado, avion, buchon, bomba, carro, jeep, camion, danar, blancosVivos, blancosDe, tex, rng, lin, mat, get refs() { return refs; } };
 })();

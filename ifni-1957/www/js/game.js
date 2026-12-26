@@ -567,6 +567,11 @@
     if (Math.random() < 0.4) voz('recargando', null, 0.9);
   }
   function terminaRecarga() { const a = ARMAS[P.arma], n = Math.min(a.carg - a.mun, a.res); a.mun += n; a.res -= n; }
+  function armaRpg() { // botón directo al lanzacohetes; otra pulsación vuelve al arma anterior
+    if (!G || G.carro || G.nido || P.muerto || G.recT > 0) return; const k = ARMAS.findIndex(a => a.cohete); if (k < 0) return;
+    if (P.arma === k) P.arma = G.armaAnt || 0; else { G.armaAnt = P.arma; P.arma = k; aviso('Lanzacohetes RPG: apunta al blindado y FUEGO. Un impacto de lleno lo destruye', 3); }
+    G.cool = 0.5; P.mira = false; G.cambioT = 0.4; construyeBrazos(modelos[P.arma].izq, Progreso.P.equipo.tat);
+  }
   function cambiarArma() {
     if (G.nido) { aviso('Estás a la ametralladora', 2); return; }
     if (ARMAS.length < 2) { aviso('Compra una segunda arma en la armería', 2); return; }
@@ -869,13 +874,13 @@
       G.tanques.push(Object.assign(c, { pos: new V3(x, H(x, z), z), yaw: Math.PI, vel: 0, hp: mas ? 2 : 3, muerto: false, team: 'E', t: (mas ? rnd(14, 20) : rnd(5, 9)) + i * 1.5, mk, polvoT: 0, para: f.cerca ? 70 : mas ? rnd(75, 100) : rnd(95, 135), lento: !!mas }));
       c.g.position.copy(c.pos); c.g.rotation.y = Math.PI;
     }
-    if (f.cerca) { cartel('¡BLINDADO EN LA AVENIDA!'); aviso('Blindado al fondo de la calle: no te quedes en medio. LANZACOHETES desde una esquina o desde una casa', 6); return; }
-    if (mas) { cartel('¡BLINDADO ENEMIGO!'); aviso('Blindado marcado en rojo: cambia al LANZACOHETES (botón ARMA) y dale de lleno, o pide MORTERO o AÉREO', 6); return; }
+    if (f.cerca) { cartel('¡BLINDADO EN LA AVENIDA!'); aviso('Blindado al fondo de la calle: no te quedes en medio. Pulsa el botón naranja RPG y dispárale desde una esquina o desde una casa', 6); return; }
+    if (mas) { cartel('¡BLINDADO ENEMIGO!'); aviso('Blindado marcado en rojo: pulsa el botón naranja RPG y dale de lleno, o pide MORTERO o AÉREO', 6); return; }
     cartel('¡CARROS ENEMIGOS!'); aviso('Carros enemigos marcados en rojo: CAÑÓN contra ellos, dos impactos directos por carro. No te quedes parado', 6);
   }
   // ---------- subir y bajar del carro de apoyo ----------
   let carroCerca = null;
-  function uiCarro() { const on = !!G.carro; $('bFuego').textContent = on ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = on ? 'AMETR.' : 'FUEGO'; ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec'].forEach(id => $(id).style.visibility = on ? 'hidden' : ''); $('sGran').hidden = on; }
+  function uiCarro() { const on = !!G.carro; $('bFuego').textContent = on ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = on ? 'AMETR.' : 'FUEGO'; ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec', 'bRpg'].forEach(id => $(id).style.visibility = on ? 'hidden' : ''); $('sGran').hidden = on; }
   function subirCarro() {
     if (!G || P.muerto || !G.m.carrosApoyo || G.m.carro) return;
     if (G.carro) { // pie a tierra: el carro vuelve a apoyar por su cuenta
@@ -1477,6 +1482,7 @@
     $('bFuego').textContent = m.jeep ? 'AMETR.' : m.carro || m.caza ? 'CAÑÓN' : 'FUEGO'; $('fuego2').textContent = m.caza ? (m.moderno ? 'MISIL' : 'COHETE') : m.carro ? 'AMETR.' : 'FUEGO';
     P.corre = P.corriendo = false; P.aliento = 1;
     ['bAgach', 'bCorre', 'bArma', 'bGran', 'bRec'].forEach(id => $(id).style.visibility = m.carro || m.caza ? 'hidden' : ''); if (m.nido) ['bCorre', 'bArma'].forEach(id => $(id).style.visibility = 'hidden');
+    $('bRpg').hidden = !m.moderno || !!(m.carro || m.caza || m.nido); $('bRpg').style.visibility = '';
     $('sGran').hidden = !!(m.carro || m.caza); $('sEsc').hidden = !!(m.caza || m.jeep); ['bCura', 'bMira', 'bViva'].forEach(id => $(id).style.visibility = m.caza ? 'hidden' : ''); if (m.jeep) $('bMira').style.visibility = 'hidden';
     if (m.salto) {
       // el Junkers entra sobre la zona de salto; el jugador va en la puerta y la sección salta con él
@@ -2016,8 +2022,15 @@
     C.yaw -= clamp(mx, -1, 1) * dt * (J ? 1.5 * Math.min(1, Math.abs(C.vel) / 5) : 0.55 + 0.35 * Math.min(1, Math.abs(C.vel) / 4)) * (C.vel < -0.3 ? -1 : 1);
     const px = P.pos.x, pz = P.pos.z;
     P.pos.x -= Math.sin(C.yaw) * C.vel * dt; P.pos.z -= Math.cos(C.yaw) * C.vel * dt;
-    World.colisiona(P.pos, J ? 1.3 : 2.1);
-    if (Math.hypot(P.pos.x - px, P.pos.z - pz) < Math.abs(C.vel) * dt * 0.4) C.vel *= 0.85;
+    World.colisiona(P.pos, J ? 1.3 : 2.1, J ? 1 : 2);
+    const atasco = Math.hypot(P.pos.x - px, P.pos.z - pz) < Math.abs(C.vel) * dt * 0.4;
+    if (!J && Math.abs(C.vel) > 0.6) { // el carro aplasta los sacos, entra en las casas reventando el muro y abre brecha en una manzana si empuja contra ella
+      const sg = C.vel < 0 ? -1 : 1, fx = P.pos.x - Math.sin(C.yaw) * 2.7 * sg, fz = P.pos.z - Math.cos(C.yaw) * 2.7 * sg;
+      World.aplasta(P.pos.x, P.pos.z, 2.3); World.aplasta(fx, fz, 1.6);
+      const ca = World.embiste({ x: fx, z: fz }, 0.4); if (ca.length) { derrumbes(ca); C.vel *= 0.3; G.temblor = Math.max(G.temblor, 0.8); }
+      C.brT = (C.brT || 0) - dt; if (atasco && C.brT <= 0 && World.brecha({ x: fx - Math.sin(C.yaw) * 1.2 * sg, z: fz - Math.cos(C.yaw) * 1.2 * sg }, 3.3)) { C.brT = 0.7; derrumbes([{ x: fx, y: P.pos.y + 2, z: fz, r: 2.5, alto: 7, blanco: false, masa: true }]); G.temblor = Math.max(G.temblor, 0.7); }
+    }
+    if (atasco) C.vel *= 0.85;
     P.pos.x = clamp(P.pos.x, -150, 150); P.pos.z = clamp(P.pos.z, -255, 262); P.pos.y = H(P.pos.x, P.pos.z);
     P.mov = 0;
     // la barcaza sigue el terreno; la torre sigue la mirada
@@ -2693,7 +2706,7 @@
     else aviso('La escuadra avanza por saltos, a su aire', 2.5);
   }
   boton('bOrden', ordenar);
-  boton('bAvion', pedirAvion); boton('bMort', apoyoMortero); boton('bCarro', subirCarro); boton('bPuerta', abrirPuerta);
+  boton('bAvion', pedirAvion); boton('bMort', apoyoMortero); boton('bCarro', subirCarro); boton('bRpg', armaRpg); boton('bPuerta', abrirPuerta);
   boton('bPausa', () => pausar(true));
   addEventListener('keydown', e => {
     if (!G || !jugando) return;
@@ -2701,7 +2714,7 @@
     if (e.code === 'Escape') { pausar(!pausado); return; }
     if (pausado) return;
     if (e.code === 'KeyR') recargar(); else if (e.code === 'KeyG') lanzarGranada(); else if (e.code === 'KeyC') { P.agach = !P.agach; if (P.agach) P.corre = false; }
-    else if (e.code === 'KeyV') gritoViva(); else if (e.code === 'KeyQ') cambiarArma(); else if (e.code === 'KeyH') curar(); else if (e.code === 'KeyF') acuchillar(); else if (e.code === 'KeyT') subirCarro(); else if (e.code === 'KeyE') abrirPuerta(); else if (e.code === 'KeyT') ordenar(); else if (e.code === 'KeyB') pedirAvion();
+    else if (e.code === 'KeyV') gritoViva(); else if (e.code === 'KeyQ') cambiarArma(); else if (e.code === 'KeyH') curar(); else if (e.code === 'KeyF') acuchillar(); else if (e.code === 'KeyT') subirCarro(); else if (e.code === 'KeyG' && e.shiftKey) armaRpg(); else if (e.code === 'KeyE') abrirPuerta(); else if (e.code === 'KeyT') ordenar(); else if (e.code === 'KeyB') pedirAvion();
   });
   addEventListener('keyup', e => { teclas[e.code] = false; });
   addEventListener('blur', () => { for (const k in teclas) teclas[k] = false; if (jugando && !pausado) pausar(true); });

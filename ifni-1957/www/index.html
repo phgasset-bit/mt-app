@@ -84,6 +84,8 @@ body{background:var(--tierra);color:var(--hueso);font-family:var(--texto);font-s
 #bGran{right:calc(max(24px,env(safe-area-inset-right,0px)) + 180px);bottom:34px;width:58px;height:58px;font-size:11px}
 #bViva{left:calc(max(20px,env(safe-area-inset-left,0px)) + 76px);top:118px;width:74px;height:74px;border-color:var(--gualda);color:var(--gualda);font-size:16px}
 #bArma{left:calc(max(20px,env(safe-area-inset-left,0px)) + 160px);top:126px;width:52px;height:52px;font-size:11px}
+#bRpg{left:calc(max(20px,env(safe-area-inset-left,0px)) + 222px);top:122px;width:60px;height:60px;font-size:15px;font-weight:700;border-color:#ff8a2a;color:#ffb06a;background:rgba(60,24,4,.72)}
+.zurdo #bRpg{left:auto;right:calc(max(20px,env(safe-area-inset-right,0px)) + 222px)}
 #bCura{right:max(20px,env(safe-area-inset-right,0px));top:84px;width:52px;height:52px;font-size:11px}
 #bCuch.alerta{animation:blanca .28s steps(2) infinite;border-color:#ffd24a}
 @keyframes blanca{50%{background:rgba(200,40,30,.95);box-shadow:0 0 0 6px rgba(255,210,74,.35)}}
@@ -296,6 +298,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
     <div id="palanca" hidden><i></i></div>
     <button class="bt" id="bViva" type="button">¡VIVA!</button>
     <button class="bt" id="bArma" type="button">ARMA</button>
+    <button class="bt" id="bRpg" type="button" hidden>RPG</button>
     <button class="bt" id="bOrden" type="button">ORDEN<br>AUTO</button>
     <button class="bt" id="fuego2" type="button">FUEGO</button>
     <button class="bt" id="bPausa" type="button" aria-label="Pausa">II</button>
@@ -347,7 +350,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <h1>IFNI <span>1957</span></h1>
       <p class="lema">La Legión · VI Bandera</p>
       <button class="boton" id="bEntrar" type="button">Tocar para empezar</button>
-      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic J · los edificios se desploman a trozos</p>
+      <p id="pVersion" style="margin-top:10px;font:600 12px system-ui,sans-serif;color:#d8c9a0;opacity:.85">Versión 26-dic K · botón RPG y el carro arrolla sacos y muros</p>
     </div>
   </div>
 

@@ -757,7 +757,7 @@ const World = (() => {
   function barrio(scn, f, face, R) {
     const spots = [], cal = [muro(0xf1ece0), muro(0xe6dcc6), muro(0xdcd3c0)], zoc = mat(0x8fa9bb), osc = mat(0x2a2620), suelo = mat(0x9a8f7c);
     const cs = Math.cos(face), sn = Math.sin(face), P2 = (lx, lz) => [f.x + lx * cs + lz * sn, f.z - lx * sn + lz * cs];
-    let n = 0;
+    let n = 0; const U1 = new C.BoxGeometry(1, 1, 1), M4 = new C.Matrix4(), mob = [[], [], [], []], EY = new C.Vector3(0, 1, 0);
     for (const lado of [-1, 1]) for (let k = 0; k < 9; k++) {
       if (k === 4) continue; // bocacalle: una travesía corta la avenida a media altura
       const lz = 41.6 - k * 10.4, wd = 7.4 + R() * 0.8, dp = 6.5 + R() * 1.5, alto = (k + (lado > 0 ? 1 : 0)) % 3 === 0 ? 3.6 + R() : 6 + R() * 2, [x, z] = P2(lado * (7.2 + dp / 2), lz), y = height(x, z);
@@ -768,7 +768,23 @@ const World = (() => {
         const g = 0.3, H0 = alto + 1.5, yc = y + alto / 2 - 0.75, dos = alto > 5, u0 = wd / 2 - 1, u1 = u0 - 4.8, mur = (u, v, w, d, h, yy, m) => { const [X, Z] = L(u, v); return caja(w, h || H0, d, m || pared, X, yy == null ? yc : yy, Z, fc, scn, true); };
         mur(0, -dp / 2 + g / 2, wd, g); mur(-wd / 2 + g / 2, 0, g, dp); mur(wd / 2 - g / 2, 0, g, dp);
         const a0 = -wd / 2, a1 = ud - 0.75, b0 = ud + 0.75, b1 = wd / 2, tch = cal[(n + 1) % 3];
-        mur((a0 + a1) / 2, dp / 2 - g / 2, a1 - a0, g); mur((b0 + b1) / 2, dp / 2 - g / 2, b1 - b0, g); mur(ud, dp / 2 - g / 2, 1.5, g, H0 - 3.6, y + 2.1 + (H0 - 3.6) / 2 - 0.02);
+        const vf = dp / 2 - g / 2, vent = [-0.28 * wd, 0.05 * wd, 0.3 * wd];
+        if (dos) { // fachada con tres ventanas abiertas en el piso alto: se dispara a la calle desde ellas
+          mur((a0 + a1) / 2, vf, a1 - a0, g, 5.4, y + 1.2); mur((b0 + b1) / 2, vf, b1 - b0, g, 5.4, y + 1.2); mur(ud, vf, 1.5, g, 1.82, y + 2.99);
+          const cortes = [a0, vent[0] - 0.55, vent[0] + 0.55, vent[1] - 0.55, vent[1] + 0.55, vent[2] - 0.55, vent[2] + 0.55, b1];
+          for (let q = 0; q < 8; q += 2) mur((cortes[q] + cortes[q + 1]) / 2, vf, cortes[q + 1] - cortes[q], g, 1.25, y + 4.5);
+          mur(0, vf, wd, g, alto - 5.1, y + 5.1 + (alto - 5.1) / 2);
+          for (const u of vent) for (const sx of [-0.6, 0.6]) { const [X, Z] = L(u + sx, dp / 2 + 0.04); caja(0.1, 1.3, 0.1, mat(0x3f7fb0), X, y + 4.5, Z, fc, scn, false); } // jambas azules
+        } else { mur((a0 + a1) / 2, vf, a1 - a0, g); mur((b0 + b1) / 2, vf, b1 - b0, g); mur(ud, vf, 1.5, g, H0 - 3.6, y + 2.1 + (H0 - 3.6) / 2 - 0.02); }
+        { // muebles, fundidos en cuatro mallas por tramo: 0 madera, 1 rojo, 2 azul, 3 crema
+          const Qf = new C.Quaternion().setFromAxisAngle(EY, fc), mb = (i, u, v, w, h, d, yb) => { const [X, Z] = L(u, v); mob[i].push([U1, M4.clone().compose(new C.Vector3(X, y + (yb || 0) + h / 2, Z), Qf, new C.Vector3(w, h, d))]); };
+          mb(n % 2 ? 1 : 2, 0.8, 0.9, 2.4, 0.03, 1.6); mb(0, wd / 2 - 0.75, 1.1, 0.7, 0.42, 2.1); mb(3, wd / 2 - 0.75, 1.1, 0.62, 0.12, 2, 0.42); mb(n % 2 ? 2 : 1, wd / 2 - 0.45, 1.1, 0.14, 0.5, 2, 0.5); // alfombra y banco con cojines
+          mb(0, -wd / 2 + 0.5, -0.6, 0.36, 1.8, 1.5); for (let i = 0; i < 3; i++) mb(3, -wd / 2 + 0.52, -1.1 + i * 0.5, 0.3, 0.26, 0.26, 0.6 + (i % 2) * 0.55); // alacena con cacharros
+          mb(0, 1.2, 0.9, 0.9, 0.5, 0.9); mb(3, 1.2, 0.9, 0.3, 0.14, 0.3, 0.5); for (const [du, dv] of [[-0.75, 0], [0.75, 0.2], [0, 0.8]]) mb(0, 1.2 + du, 0.9 + dv, 0.34, 0.3, 0.34); // mesa baja y taburetes
+          mb(0, wd / 2 - 0.6, -0.9, 0.6, 0.6, 0.6); mb(3, -1.2, dp / 2 - 0.6, 0.4, 0.55, 0.4); // cajón y tinaja
+          if (dos) { const p = 3.05; mb(0, -wd / 2 + 0.95, 1.2, 1.05, 0.38, 2.05, p); mb(n % 2 ? 1 : 2, -wd / 2 + 0.95, 1.35, 1.07, 0.1, 1.5, p + 0.38); mb(3, -wd / 2 + 0.95, 0.4, 0.8, 0.14, 0.4, p + 0.38); // cama
+            mb(0, wd / 2 - 0.62, 0.2, 0.55, 1.9, 1.3, p); mb(n % 2 ? 2 : 1, 0.3, 0.6, 2.2, 0.03, 1.5, p); mb(0, 0.9, -0.2, 0.7, 0.6, 0.5, p); mb(3, 0.9, -0.2, 0.2, 0.25, 0.2, p + 0.6); } // armario, alfombra y arcón
+        }
         for (const [q0, q1] of [[a0, a1], [b0, b1]]) { const [X, Z] = L((q0 + q1) / 2, dp / 2 + 0.02); caja(q1 - q0 + 0.03, 0.9, 0.08, zoc, X, y + 0.3, Z, fc, scn, false); } // zócalo azul, sin cruzar la puerta
         if (dos) { // forjado con el hueco de la escalera, y la rampa pegada al muro del fondo
           mur(0, 0.775, wd - 0.1, dp - 1.65, 0.2, y + 2.95, suelo); mur((a0 + u1 - 0.1) / 2, -dp / 2 + 0.85, u1 - 0.1 - a0, 1.5, 0.2, y + 2.95, suelo); mur((u0 + 0.3 + b1) / 2, -dp / 2 + 0.85, b1 - u0 - 0.3, 1.5, 0.2, y + 2.95, suelo);
@@ -788,7 +804,6 @@ const World = (() => {
       }
       caja(wd + 0.3, 0.45, dp + 0.3, cal[(n + 1) % 3], x, y + alto + 0.15, z, fc, scn, false);
       ventana(scn, fx + c2 * wd * 0.24, y + 1.6, fz - s2 * wd * 0.24, fc, 0.9, 1, 0x4f8fc0);
-      if (alto > 5) for (const u of [-0.28, 0.05, 0.3]) ventana(scn, fx + c2 * wd * u, y + 4.3, fz - s2 * wd * u, fc, 0.8, 1.1, 0x4f8fc0);
       if (n % 4 === 1) caja(2.6, 0.08, 1.5, mat([0xa84432, 0x3d6a8a][n % 2]), fx + s2 * 0.75 + c2 * wd * 0.24, y + 2.5, fz + c2 * 0.75 - s2 * wd * 0.24, fc, scn, false); // toldo
       edificio(x, z, Math.max(wd, dp) * 0.6, 3);
       n++;
@@ -798,6 +813,7 @@ const World = (() => {
       for (const u of [-2.4, 0, 2.4]) { const [sx, sz] = P2(lx0 + u, lz - 1.3); spots.push({ x: sx, z: sz, yaw: face + Math.PI, muro: true }); }
     }
     for (const [lx, lz] of [[-4, 17], [4.5, -2], [-4.5, -22], [4, -38]]) { const [x, z] = P2(lx, lz), y = height(x, z); caja(1.5, 1.1, 1.1, osc, x, y + 0.45, z, face + lx, scn, true); addCircle(x, z, 0.9); } // cajones en la calzada
+    mob.forEach((l, i) => { if (!l.length) return; const m = new C.Mesh(fusion(l), mat([0x6a5038, 0x9a3b2e, 0x3d6a8a, 0xd8ceb4][i])); m.castShadow = true; m.receiveShadow = true; scn.add(m); });
     // el resto de la ciudad: manzanas detrás de las dos hileras, cada vez más altas, fundidas en dos mallas
     const cuerpos = [[], []], huecos = [], portales = [], m4 = new C.Matrix4(), unidad = new C.BoxGeometry(1, 1, 1), Q = new C.Quaternion().setFromAxisAngle(new C.Vector3(0, 1, 0), face);
     const pon = (lista, w, h, d, X, Y, Z) => lista.push([unidad, m4.clone().compose(new C.Vector3(X, Y, Z), Q, new C.Vector3(w, h, d))]);

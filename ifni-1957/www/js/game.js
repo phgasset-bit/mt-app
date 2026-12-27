@@ -983,6 +983,7 @@
     for (let i = G.drones.length - 1; i >= 0; i--) { const d = G.drones[i];
       if (d.hp <= 0) { G.drones.splice(i, 1); continue; }
       d.t += dt; if (d.t < 0) continue;
+      if (d.t > 50) { derribarDron(d, false); continue; } // ninguno vuela para siempre
       d.fin.y = H(d.fin.x, d.fin.z); _v.copy(d.fin).sub(d.pos); const hd = Math.hypot(_v.x, _v.z), lejos = hd > 55;
       if (lejos) _v.y = 0; // crucero a su altura y picado final
       const L = _v.length(); if (L < 2.5 || d.pos.y < H(d.pos.x, d.pos.z) + 0.6) { derribarDron(d, false); explotar(d.pos, 6.5, 2.2, false); continue; }
@@ -1226,6 +1227,7 @@
     if (s.manso) { s.obj = null; s.alerta = false; } else
     if (s.civil) { if (!s.llego) { s.agach = false; if (moverHacia(s, s.dest, 3.4, dt)) s.llego = true; } else s.agach = true; }
     else if (s.team === 'E') { iaEnemigo(s, dt); if (s.contracarro) contracarro(s, dt); } else iaAliado(s, dt);
+    if (!(s.pos.x === s.pos.x && s.pos.z === s.pos.z)) { s.muerto = true; s.vida = 0; s.muertoT = 99; s.g.visible = false; try { window.IfniFallos && IfniFallos.apunta && IfniFallos.apunta('soldado sin posición: ' + s.estado); } catch (e) {} } // red de seguridad: uno roto no puede bloquear la partida
     if (s.tirador) { // el sol en la mira delata al tirador cuando se asoma
       if (!s.brillo) { s.brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: T.fogon, color: 0xfff4d0, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, sizeAttenuation: false, fog: false })); s.brillo.scale.set(0.024, 0.024, 1); s.brillo.position.y = 1.55; s.brillo.renderOrder = 8; s.g.add(s.brillo); }
       s.brillo.visible = s.estado === 'asomado' && Math.sin(G.t * 8 + s.anim) > 0.1;
@@ -1260,10 +1262,10 @@
   function iaEnemigo(s, dt) {
     s.t -= dt;
     // granada tuya cerca: quien puede sale corriendo en dirección contraria
-    if (s.esq) { s.esq.t -= dt; s.agach = false; moverHacia(s, s.esq, 5.6, dt); if (s.esq.t <= 0) s.esq = null; return; }
+    if (s.huyeG) { s.huyeG.t -= dt; s.agach = false; moverHacia(s, s.huyeG, 5.6, dt); if (s.huyeG.t <= 0) s.huyeG = null; return; }
     if (!s.manso && !s.elev && !s.casa && !s.nidoMG && !s.muro && (s.granT = (s.granT || 0) - dt) <= 0) { s.granT = 0.25;
       for (const q of G.proy) if (q.tipo === 'granada' && q.jug && q.t < 2.2) { const dx = s.pos.x - q.m.position.x, dz = s.pos.z - q.m.position.z, d = Math.hypot(dx, dz);
-        if (d < 6.5 && Math.random() < (s.jefe ? 0.9 : 0.7)) { const k = 9 / (d || 1); s.esq = { x: s.pos.x + dx * k + rnd(-2, 2), z: s.pos.z + dz * k + rnd(-2, 2), t: 1.7 }; s.alerta = true; if (!G.granAv) { G.granAv = true; aviso('Ven la granada y salen de su cubierta: es el momento de tirarles', 4); } return; } } }
+        if (d < 6.5 && Math.random() < (s.jefe ? 0.9 : 0.7)) { const k = 9 / (d || 1); s.huyeG = { x: s.pos.x + dx * k + rnd(-2, 2), z: s.pos.z + dz * k + rnd(-2, 2), t: 1.7 }; s.alerta = true; if (!G.granAv) { G.granAv = true; aviso('Ven la granada y salen de su cubierta: es el momento de tirarles', 4); } return; } } }
     // uno de cada cinco, en campo abierto, no espera en la posición: da un rodeo y aparece por un costado
     if (s.alerta && s.flanco == null) { s.flanco = !s.manso && !G.m.mapa && !s.elev && !s.casa && !s.muro && !s.jefe && !s.nidoMG && !s.tirador && !s.aa && !G.caza && !G.carro && s.estado !== 'carga' && s.estado !== 'huye' && Math.random() < 0.3 ? 1 : 0;
       if (s.flanco) { const dx = P.pos.x - s.pos.x, dz = P.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1, l = (Math.random() < 0.5 ? -1 : 1) * rnd(22, 32); if (d > 35 && d < 140) { s.dest = { x: P.pos.x - dz / d * l + dx / d * 6, z: P.pos.z + dx / d * l + dz / d * 6 }; s.estado = 'avanza'; s.vel = 4.4; s.t = rnd(8, 12);
@@ -1661,7 +1663,10 @@
     aviso(G.mortero ? '¡Mortero! ¡Muévete! Sus sirvientes están marcados' : '¡Mortero! ¡Muévete!', 2.4);
   }
   function oleadaSinFin(f, dt, dObj) { // «Última posición»: oleadas cada vez más grandes hasta que caigas
-    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; const limpio = (viv === 0 || (viv <= 1 && G.olaDur > 120)) && !(G.drones && G.drones.length) && !(G.olaPend > 0) && !tanquesVivos().length;
+    const viv = enemigosVivos().length, tope = f.olas || 0; G.oleada -= dt; G.olaDur = (G.olaDur || 0) + dt; // rezagados: cuando quedan pocos y ya no entra nadie, cargan contra el puesto en vez de quedarse parados lejos; si aun así no llegan, no bloquean la partida
+    if (!(G.olaPend > 0) && viv > 0 && viv <= 5 && G.olaDur > 18) { G.rezT = (G.rezT || 0) + dt;
+      for (const e of enemigosVivos()) if (e.estado !== 'carga' && !e.elev && !e.manso) { e.estado = 'carga'; e.alerta = true; e.vel = rnd(4.2, 5.2); e.golpeT = 0.4; e.t = 0; e.atq = null; e.marca = true; } } else G.rezT = 0;
+    const limpio = (viv === 0 || G.rezT > 45) && !(G.drones && G.drones.length) && !(G.olaPend > 0) && !tanquesVivos().length;
     if (G.olaPend > 0) { // la oleada entra en chorro: siempre hay un montón encima, sin pasar del tope que aguanta el teléfono
       G.spawnT -= dt; const cap = AJ.calidad === 'baja' ? 16 : 26;
       if (G.spawnT <= 0 && viv < cap) { G.spawnT = 0.8; const o = G.ola;
@@ -1713,7 +1718,7 @@
       cartel(tope ? (o === tope ? 'ÚLTIMA OLEADA' : 'OLEADA ' + o + ' DE ' + tope) : 'OLEADA ' + o); Snd.corneta('ataque'); if (o > 1) voz('enemigo', null, 0.9);
     }
     if (G.ola >= 5 && !f.centinela && !P.muerto) { G.morteroT -= dt; if (G.morteroT <= 0) { G.morteroT = rnd(14, 22) / AJ.dif; morterazo(); } }
-    if (f.frontera) { G.obj2 = 'Oleada ' + G.ola + ' de ' + tope + ' · enemigos: ' + (viv + (G.olaPend || 0)); return; }
+    if (f.frontera) { const nd = G.drones ? G.drones.length : 0, q = viv + (G.olaPend || 0); G.obj2 = 'Oleada ' + G.ola + ' de ' + tope + (q ? ' · enemigos: ' + q : nd ? ' · drones en el aire: ' + nd : G.ola ? ' · rechazada: la siguiente en ' + Math.max(1, Math.ceil(G.oleada)) + ' s' : ' · ya vienen'); return; }
     G.obj2 = 'Oleada ' + G.ola + (tope ? ' de ' + tope : '') + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
   }
   // ---------- instrucción: una cosa cada vez, y los botones salen cuando toca ----------
@@ -1770,6 +1775,12 @@
       const pendCasas = G.caza ? 0 : actualizaCasas();
       if (G.m.mapa && !n.length && !pendCasas) { const sg = G.m.fases[G.faseI + 1]; // en la ciudad se puede rodear por los callejones: con la posición limpia, haberla rebasado vale como ocuparla
         if (sg && Math.hypot(P.pos.x - sg.x, P.pos.z - sg.z) < Math.hypot(f.x - sg.x, f.z - sg.z) - 4) dObj = 0; }
+      if (G.m.mapa && !G.caza && !G.carro && (n.length || pendCasas)) { const sg = G.m.fases[G.faseI + 1]; // te has colado por un callejón hasta la barricada siguiente: se abre ya, y los que dejas atrás vienen a por ti
+        if (sg && sg.tipo === 'take' && Math.hypot(P.pos.x - sg.x, P.pos.z - sg.z) < 32) {
+          n.sort((a, b) => dist2D(a.pos, P.pos) - dist2D(b.pos, P.pos)); for (const e of n.splice(12)) { e.estado = 'huye'; e.dest = { x: e.pos.x + rnd(-30, 30), z: e.pos.z + 150 }; e.fase = -1; } // solo te siguen los doce más cercanos
+          for (const e of n) { e.fase = G.faseI + 1; if (!e.elev && !e.casa && !e.morterista) { e.estado = 'avanza'; e.alerta = true; e.muro = false; e.dest = { x: P.pos.x + rnd(-4, 4), z: P.pos.z + rnd(-4, 4) }; e.vel = rnd(3, 3.9); e.t = rnd(2, 4); } }
+          if (n.length) setTimeout(() => G && aviso('Has rebasado la posición: los que dejas atrás vienen a por ti', 4), 2600);
+          return faseCumplida('Posición rebasada'); } }
       const blancosQ = G.caza ? World.blancosVivos(f) : 0;
       G.obj2 = G.caza ? 'Blancos por destruir: ' + blancosQ + ' · tiradores: ' + n.length : (n.length ? 'Enemigos en la posición: ' + n.length : pendCasas ? (G.carro ? 'Arrima el carro a las casas marcadas' : 'Registra las casas: ve a la puerta y pulsa ABRIR') : dObj < 16 ? 'Ocupa la posición' : 'Posición limpia: ve al punto marcado, a ' + Math.round(dObj) + ' m') + (pendCasas ? ' · casas por registrar: ' + pendCasas : '');
       if (G.caza && !blancosQ) { for (const s of n) { s.estado = 'huye'; s.dest = { x: s.pos.x + rnd(-30, 30), z: s.pos.z - 150 }; s.fase = -1; } return faseCumplida('Posición batida'); }

@@ -1233,6 +1233,8 @@
     sinSuelo(s, dt); s.pos.y = H(s.pos.x, s.pos.z) + (s.elev || 0);
     s.lejos = dist2D(s.pos, P.pos) > 110;
     const baj = pose(s, dt);
+    if (!s.lejos && s.torso && s.cabeza) { const r = Math.sin(G.t * (s.mueve ? 3.4 : 1.7) + s.anim); s.torso.scale.set(1 + 0.012 * r, 1, 1 + 0.03 * r); // respiración: el pecho se mueve, más deprisa tras correr
+      if (!s.obj && !s.mueve) s.cabeza.rotation.y = 0.35 * Math.sin(G.t * 0.45 + s.anim * 3) * Math.max(0, Math.sin(G.t * 0.13 + s.anim)); else s.cabeza.rotation.y *= 0.8; } // sin enemigo a la vista, vigila a los lados
     s.g.position.set(s.pos.x, s.pos.y - baj, s.pos.z); s.g.rotation.y = s.yaw;
     if (s.mueve && dist2D(s.pos, P.pos) < 45) { s.polvoT -= dt; if (s.polvoT <= 0) { s.polvoT = 0.32; particula(new V3(s.pos.x, s.pos.y + 0.1, s.pos.z), 0xc9a982, 0.35, 0.7, 1.5, 0.3); } }
   }
@@ -1495,7 +1497,7 @@
     return mk;
   }
   function empezar(i) {
-    Snd.musica(false);
+    Snd.musica(false); Snd.ambiente(MISIONES[i].mar || MISIONES[i].puerto ? 'mar' : null);
     if (ayuda && ayuda.id !== MISIONES[i].id) { AJ.dif = ayuda.dif; ayuda = null; }
     misionIdx = i; const m = MISIONES[i], v = Progreso.ventajas();
     m.fases.forEach(f => { delete f._spots; delete f._casas; if (f.de) { f.x = f.de[0]; f.z = f.de[1]; } }); G_casas = null;
@@ -1997,7 +1999,7 @@
   }
   window.IfniCampana = { abrir: abrirCampana, abierta: campanaAbierta };
   function pasoEtapa() { // etapa cumplida: recuento breve y a la siguiente sin volver al menú
-    jugando = false; pausado = true; $('hud').hidden = $('mandos').hidden = true; Snd.motor(-1);
+    jugando = false; pausado = true; $('hud').hidden = $('mandos').hidden = true; Snd.motor(-1); Snd.ambiente(null);
     if (document.pointerLockElement) document.exitPointerLock();
     const res = resultado(true), m = G.m, c = CAMPANAS[G_camp.ci], PP = Progreso.P;
     const CC = cierreComun(m, datosR()), hechos = { length: CC.n };
@@ -2021,7 +2023,7 @@
     setTimeout(() => { if (!G) return; if (G_camp && G_camp.i < CAMPANAS[G_camp.ci].etapas.length - 1) pasoEtapa(); else finPantalla(true); }, 3500);
   }
   async function finPantalla(ok) {
-    jugando = false; pausado = true; $('hud').hidden = $('mandos').hidden = true; Snd.motor(-1);
+    jugando = false; pausado = true; $('hud').hidden = $('mandos').hidden = true; Snd.motor(-1); Snd.ambiente(null);
     if (document.pointerLockElement) document.exitPointerLock();
     const m = G.m, inf = !!m.infinito, res = resultado(ok || inf), PP = Progreso.P;
     let extra = '';

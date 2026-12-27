@@ -150,6 +150,19 @@ const Snd = (() => {
     if (buf[clave]) return suena(buf[clave]);
     fetch('audio/' + clave + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(x => ctx.decodeAudioData(x, b => { buf[clave] = b; if (narrar.ultima === pedida) suena(b); }, () => {})).catch(() => {});
   }
+  // ambiente de la misión: oleaje en las playas (ruido grave que sube y baja despacio, con la rompiente encima)
+  let amb = null;
+  function ambiente(tipo) {
+    if (!ctx) return;
+    if (amb) { const a = amb; amb = null; a.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => { try { a.n.forEach(x => x.stop()); } catch (e) {} }, 1500); }
+    if (tipo !== 'mar') return;
+    const g = ctx.createGain(); g.gain.value = 0; g.connect(master); const n = [];
+    for (const [f, q, niv, lfo, prof] of [[260, 0.5, 0.11, 0.11, 0.08], [1700, 0.8, 0.035, 0.17, 0.03]]) {
+      const s = ctx.createBufferSource(); s.buffer = nbuf; s.loop = true; const b = ctx.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q;
+      const a = ctx.createGain(); a.gain.value = niv; const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = lfo; lg.gain.value = prof; l.connect(lg); lg.connect(a.gain);
+      s.connect(b); b.connect(a); a.connect(g); s.start(0, Math.random()); l.start(); n.push(s, l); }
+    g.gain.setTargetAtTime(1, ctx.currentTime, 1.2); amb = { g, n };
+  }
   function viento() {
     const s = ctx.createBufferSource(); s.buffer = nbuf; s.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 0.6;
@@ -164,5 +177,5 @@ const Snd = (() => {
     s.connect(a); a.connect(salida(pan || 0)); s.start(ctx.currentTime + (t0 || 0));
     return true;
   }
-  return { init, setVol, motor, musica, narrar, caida, disparo, cerrojo, clic, recarga, silbido, impacto, acierto, acero, explosion, avion, corneta, voz, get listo() { return !!ctx; }, get cargadas() { return Object.keys(buf).length; } };
+  return { init, setVol, ambiente, motor, musica, narrar, caida, disparo, cerrojo, clic, recarga, silbido, impacto, acierto, acero, explosion, avion, corneta, voz, get listo() { return !!ctx; }, get cargadas() { return Object.keys(buf).length; } };
 })();

@@ -272,7 +272,28 @@ const World = (() => {
   }
   // material de muro (adobe o cal) con la textura ajustada a cada cara por caja()
   const muros = {};
-  function muro(c) { if (muros[c]) return muros[c]; const m = new C.MeshLambertMaterial({ color: lin(c), map: tex().adobe }); m.userData.muro = true; return muros[c] = m; }
+  // fachadas con vida: regueros de agua, manchas grandes, humedad en la base y sombra de contacto en el arranque del muro.
+  // Todo se calcula en el shader a partir de la posición en el mundo, sin texturas nuevas.
+  function sucio(m, base) {
+    m.onBeforeCompile = sh => { sh.uniforms.uBase = { value: base == null ? -999 : base };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFp; varying vec3 vFn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFp=(modelMatrix*vec4(transformed,1.)).xyz; vFn=normalize(mat3(modelMatrix)*normal);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vFp; varying vec3 vFn; uniform float uBase;
+float fh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float fn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(fh(i),fh(i+vec2(1,0)),f.x),mix(fh(i+vec2(0,1)),fh(i+vec2(1,1)),f.x),f.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  { float pared=1.-smoothstep(.55,.9,abs(vFn.y)); float u=dot(vFp.xz,vec2(-vFn.z,vFn.x))+vFp.x*.13+vFp.z*.17; // coordenada a lo largo del muro
+    float gr=fn(vec2(u*.35,vFp.y*.3))*.6+fn(vec2(u*1.1,vFp.y*.9))*.4;                // manchas grandes de la cal
+    float reg=smoothstep(.62,.9,fn(vec2(u*2.6,vFp.y*.12)))*fn(vec2(u*9.,vFp.y*.6));   // regueros verticales
+    float d=length(vFp-cameraPosition), ce=1.-smoothstep(60.,170.,d);
+    vec3 c=diffuseColor.rgb*(.86+.26*gr);
+    c=mix(c,c*vec3(.60,.56,.50),reg*.55*pared*ce);
+    if(uBase>-900.){ float hb=vFp.y-uBase; c=mix(c,c*vec3(.60,.62,.56),(1.-smoothstep(.0,1.25+fn(vec2(u*.8,3.))*0.9,hb))*.5*pared);  // humedad y salpicaduras
+      c*=mix(.72,1.,smoothstep(0.,.35,hb)); }                                                                                    // sombra de contacto con el suelo
+    diffuseColor.rgb=mix(diffuseColor.rgb,c,mix(.35,1.,pared)); }`); };
+    return m;
+  }
+  function muro(c) { if (muros[c]) return muros[c]; const m = sucio(new C.MeshLambertMaterial({ color: lin(c), map: tex().adobe })); m.userData.muro = true; return muros[c] = m; }
   // material con textura de detalle que se tiñe con el color
   function matT(c, t, extra) {
     const k = 'T' + c + '|' + t + '|' + (extra ? JSON.stringify(extra) : ''); if (mats[k]) return mats[k];
@@ -425,7 +446,7 @@ const World = (() => {
   const dCaja = (w, h, d, x, y, z, ry, hex, rx, rz) => cajaEn(DEC, w, h, d, x, y, z, ry, dcol(hex), rx, rz);
   function decMalla(scn) {
     if (!DEC || !DEC.P.length) return; const g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(DEC.P, 3)); g.setAttribute('normal', new C.Float32BufferAttribute(DEC.N, 3)); g.setAttribute('color', new C.Float32BufferAttribute(DEC.K, 3));
-    const m = new C.Mesh(g, new C.MeshLambertMaterial({ vertexColors: true })); m.castShadow = true; m.receiveShadow = true; scn.add(m); DEC = null;
+    const m = new C.Mesh(g, sucio(new C.MeshLambertMaterial({ vertexColors: true }), MP ? MP.y0 : null)); m.castShadow = true; m.receiveShadow = true; scn.add(m); DEC = null;
   }
   function bloqueInvisible(scn, w, h, d, x, y, z, ry) {
     const m = new C.Mesh(new C.BoxGeometry(w, h, d), mat(0x000000)); m.visible = false;
@@ -945,7 +966,7 @@ const World = (() => {
     }
     const geo = (p, n, k, u) => { const g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new C.Float32BufferAttribute(n, 3)); g.setAttribute('color', new C.Float32BufferAttribute(k, 3)); if (u) g.setAttribute('uv', new C.Float32BufferAttribute(u, 2)); return g; };
     for (const o of MP.mallas || []) { scn.remove(o); o.geometry.dispose(); }
-    const masa = new C.Mesh(geo(P, N, K, U), MP.mat1 || (MP.mat1 = new C.MeshLambertMaterial({ vertexColors: true, map: tex().adobe }))); masa.castShadow = true; masa.receiveShadow = true; scn.add(masa);
+    const masa = new C.Mesh(geo(P, N, K, U), MP.mat1 || (MP.mat1 = sucio(new C.MeshLambertMaterial({ vertexColors: true, map: tex().adobe }), MP.y0))); masa.castShadow = true; masa.receiveShadow = true; scn.add(masa);
     const hue = new C.Mesh(geo(P2, N2, K2), MP.mat2 || (MP.mat2 = new C.MeshLambertMaterial({ vertexColors: true }))); scn.add(hue); MP.mallas = [masa, hue];
     };
     malla(true);

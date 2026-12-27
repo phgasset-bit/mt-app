@@ -1756,7 +1756,7 @@
       if (G.m.mapa && !n.length && !pendCasas) { const sg = G.m.fases[G.faseI + 1]; // en la ciudad se puede rodear por los callejones: con la posición limpia, haberla rebasado vale como ocuparla
         if (sg && Math.hypot(P.pos.x - sg.x, P.pos.z - sg.z) < Math.hypot(f.x - sg.x, f.z - sg.z) - 4) dObj = 0; }
       const blancosQ = G.caza ? World.blancosVivos(f) : 0;
-      G.obj2 = G.caza ? 'Blancos por destruir: ' + blancosQ + ' · tiradores: ' + n.length : (n.length ? 'Enemigos en la posición: ' + n.length : pendCasas ? 'Registra las casas' : 'Ocupa la posición') + (pendCasas ? ' · casas por registrar: ' + pendCasas : '');
+      G.obj2 = G.caza ? 'Blancos por destruir: ' + blancosQ + ' · tiradores: ' + n.length : (n.length ? 'Enemigos en la posición: ' + n.length : pendCasas ? (G.carro ? 'Arrima el carro a las casas marcadas' : 'Registra las casas: ve a la puerta y pulsa ABRIR') : dObj < 16 ? 'Ocupa la posición' : 'Posición limpia: ve al punto marcado, a ' + Math.round(dObj) + ' m') + (pendCasas ? ' · casas por registrar: ' + pendCasas : '');
       if (G.caza && !blancosQ) { for (const s of n) { s.estado = 'huye'; s.dest = { x: s.pos.x + rnd(-30, 30), z: s.pos.z - 150 }; s.fase = -1; } return faseCumplida('Posición batida'); }
       if (!n.length && !pendCasas && dObj < 16 && f.contra && !G.contraHecho) { // la posición cae, pero el enemigo vuelve a por ella
         G.contraHecho = true;

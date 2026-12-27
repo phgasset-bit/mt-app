@@ -148,6 +148,9 @@ const UI = (() => {
         b.innerHTML = '<span class="mis-n">Ceuta 2027 · ficción' + (P.hechas[m.id] ? ' · cumplida' : '') + '</span>' + esc(m.tit.replace('Ceuta 2027: ', '')) + '<small>' + esc(m.parte[0]) + '</small>';
         b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(x => x.id === m.id)); Ifni2027.jugar(m.id); }; l.appendChild(b); });
     }
+    if (window.IfniInstruccion) { const b = document.createElement('button'); b.className = 'mis camp'; b.type = 'button';
+      b.innerHTML = '<span class="mis-n">Tres minutos' + (IfniInstruccion.hecha() ? ' · hecha' : '') + '</span>Instrucción<small>El sargento te enseña los mandos uno a uno: moverte, tirar, cubrirte, granadas, curas y órdenes a la escuadra.</small>';
+      b.onclick = () => { if (alistando) return alJugar(MISIONES.findIndex(m => m.id === 'instruccion')); IfniInstruccion.jugar(); }; l.appendChild(b); }
     if (window.IfniUltima) { // modo sin fin
       const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';
       b.innerHTML = '<span class="mis-n">Modo extra' + (ab ? '' : ' · cerrado') + '</span>Última posición 2027<small>Ficción: oleadas sin fin contra tu puesto, con drones, carros, ametralladoras fijas, morteros y apoyo aéreo. ¿Cuántas aguantas?</small><small class="mejor">' + (ab ? 'Tu récord: ' + (P.ultima || 0) + ' oleadas' : 'Se abre al cumplir «' + esc(CAMPANAS[0].tit) + '»') + '</small>';
@@ -161,7 +164,7 @@ const UI = (() => {
   function bandaAlistamiento(nombre) {
     const pasos = {
       avatar: ['Alistamiento · paso 1 de 2', 'Crea tu legionario: apellido, físico, barba y cara. Lo que ganes en combate (medallas, tatuajes, heridas) se verá en él. Y dinos cuánto juegas a juegos de tiros (se cambia cuando quieras en Ajustes):', 'Siguiente: armería', () => tab('armeria')],
-      armeria: ['Alistamiento · paso 2 de 2', 'Tienes ₧ ' + fmt(Progreso.P.pts) + ' de enganche. Compra tu arma (el subfusil Z-45 ya está a tu alcance) o guárdalas para más adelante.', '¡A filas!', () => { alistando = false; Progreso.P.alistado = true; Progreso.guardar(); tab('campana'); toast('¡Bienvenido a la Legión!'); Snd.voz('coro_legion', 1); }]
+      armeria: ['Alistamiento · paso 2 de 2', 'Tienes ₧ ' + fmt(Progreso.P.pts) + ' de enganche. Compra tu arma (el subfusil Z-45 ya está a tu alcance) o guárdalas para más adelante.', '¡A filas!', () => { alistando = false; Progreso.P.alistado = true; Progreso.guardar(); tab('campana'); toast('¡Bienvenido a la Legión!'); Snd.voz('coro_legion', 1); if (window.IfniInstruccion && !IfniInstruccion.hecha() && !window.IFNI_PRUEBAS) IfniInstruccion.jugar(); }]
     };
     const p = pasos[nombre]; if (!p) return;
     const difs = nombre === 'avatar' && window.IfniDif ? '<span class="dif-al">' + [[0.6, 'Es mi primer juego de tiros'], [1, 'Juego de vez en cuando'], [1.5, 'Quiero que cueste']].map(x => '<button type="button" class="mini' + (IfniDif.get() === x[0] ? ' on' : '') + '" data-difal="' + x[0] + '">' + x[1] + '</button>').join('') + '</span>' : '';

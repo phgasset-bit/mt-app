@@ -166,7 +166,8 @@ const Progreso = (() => {
     const rangoAntes = rango();
     let pts = Math.round(puntos / 18), oro = 0;
     const ganadas = []; let herida = null;
-    if (r.ok && !r.aMedias) {
+    if (r.mision === 'instruccion') { pts = P.instruidoPago ? 0 : 150; P.instruidoPago = 1; } // la instrucción paga una vez y no da medallas
+    if (r.ok && !r.aMedias && r.mision !== 'instruccion') {
       const dar = id => { const m = MEDALLAS[id]; if (m.unica && P.medallas[id]) return; P.medallas[id] = (P.medallas[id] || 0) + 1; ganadas.push(id); pts += m.pts; oro += m.oro; };
       if (r.minVida < 30) dar('sufrimientos');
       if (r.bajasJ >= 8) dar('merito');

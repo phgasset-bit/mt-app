@@ -1223,6 +1223,7 @@
     if (s.visT <= 0 && s.civil) s.visT = 9;
     if (s.visT <= 0) { s.visT = rnd(0.45, 0.85); s.obj = elegirObjetivo(s); if (s.obj && s.team === 'E' && !s.alerta) { s.alerta = true; s.apunta = rnd(0.6, 1.2); } }
     s.mueve = false;
+    if (s.manso) { s.obj = null; s.alerta = false; } else
     if (s.civil) { if (!s.llego) { s.agach = false; if (moverHacia(s, s.dest, 3.4, dt)) s.llego = true; } else s.agach = true; }
     else if (s.team === 'E') { iaEnemigo(s, dt); if (s.contracarro) contracarro(s, dt); } else iaAliado(s, dt);
     if (s.tirador) { // el sol en la mira delata al tirador cuando se asoma
@@ -1502,6 +1503,10 @@
     }
     if (G_camp && G_camp.lleva) { const L = G_camp.lleva; P.vida = Math.max(75, L.vida); P.curas = Math.max(P.curas, L.curas); P.granadas = Math.max(P.granadas, L.granadas); }
     Snd.narrar(null);
+    { const n = Object.keys(Progreso.P.hechas || {}).length; // las dos primeras misiones salen con menos botones; el resto se presenta al aparecer
+      hudVisible(m.instruccion || window.IFNI_PRUEBAS || m.extra || n >= 2 ? null : BOT_HUD.filter(id => !(n < 1 ? ['bViva', 'bVista', 'bOrden'] : ['bVista']).includes(id) || (id === 'bVista' && AJ.tercera)));
+      if (!m.instruccion && !m.extra && n === 1) setTimeout(() => G && aviso('Botones nuevos: ORDEN manda a la escuadra y ¡VIVA! la lanza adelante', 6), 9000);
+      if (!m.instruccion && !m.extra && n === 2) setTimeout(() => G && aviso('Botón nuevo: VISTA cambia entre primera y tercera persona', 6), 9000); }
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
     if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : m.carrosApoyo ? 0.07 : 0.4; }
@@ -1699,10 +1704,39 @@
     if (f.frontera) { G.obj2 = 'Oleada ' + G.ola + ' de ' + tope + ' · enemigos: ' + (viv + (G.olaPend || 0)); return; }
     G.obj2 = 'Oleada ' + G.ola + (tope ? ' de ' + tope : '') + ' · récord ' + (Progreso.P[G.m.rec || 'ultima'] || 0) + (dObj < 22 ? '' : ' · vuelve a los sacos');
   }
+  // ---------- instrucción: una cosa cada vez, y los botones salen cuando toca ----------
+  const BOT_HUD = ['bViva', 'bArma', 'bOrden', 'bVista', 'bCura', 'bAvion', 'bMort', 'bGran', 'bRec', 'bAgach', 'bCorre', 'bMira', 'bFuego'];
+  function hudVisible(lista) { for (const id of BOT_HUD) $(id).classList.toggle('novato', !!lista && !lista.includes(id)); }
+  function dianas(n, z, lado) { const L = []; for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 3 + (lado || 0), s = crearSoldado('E', x, z, i + G.sold.length, { fase: G.faseI, estado: 'idle' }); s.manso = true; s.yaw = 0; L.push(s); } return L; }
+  const PASOS = [
+    { b: [], t: 'Mueve el joystick de la izquierda y camina hasta la columna de luz', ini: I => { I.x = P.pos.x; I.z = P.pos.z; }, ok: I => Math.hypot(P.pos.x - G.fase.x, P.pos.z - G.fase.z) < 6 },
+    { b: [], t: 'Arrastra el dedo por la derecha de la pantalla para mirar alrededor', ini: I => { I.y = P.yaw; I.g = 0; }, paso: (I, dt) => { I.g += Math.abs(P.yaw - I.y); I.y = P.yaw; }, ok: I => I.g > 1.6 },
+    { b: ['bFuego'], t: 'Tres figurantes delante hacen de blanco: pon la cruz encima y pulsa FUEGO', ini: I => { I.d = dianas(3, G.fase.z - 22); }, ok: I => I.d.every(s => s.muerto) },
+    { b: ['bFuego', 'bRec'], t: 'Pulsa RECARGA: nunca entres en combate con el cargador a medias', ini: I => { const a = ARMAS[P.arma]; a.mun = Math.min(a.mun, 1); I.c = a.mun; I.a = a; }, ok: I => I.a.mun > I.c && !(G.recT > 0) },
+    { b: ['bFuego', 'bRec', 'bMira'], t: 'Pulsa MIRA para apuntar fino y tumba el blanco lejano', ini: I => { I.d = dianas(1, G.fase.z - 60); }, ok: I => I.d[0].muerto },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach'], t: 'Pulsa AGACHAR: agachado te ven menos y tiras mejor. Tras unos sacos, además, estás a cubierto', ok: () => P.agach },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre'], t: 'Pulsa CORRER y da una carrera: para cruzar al descubierto', ini: I => { I.x = P.pos.x; I.z = P.pos.z; }, ok: I => P.corre && Math.hypot(P.pos.x - I.x, P.pos.z - I.z) > 9 },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre', 'bGran'], t: 'Un grupo junto: apunta hacia ellos y pulsa GRANADA', ini: I => { P.granadas = Math.max(P.granadas, 4); I.d = dianas(3, P.pos.z - 20, P.pos.x); I.d.forEach((s, i) => { s.pos.x = P.pos.x + (i - 1) * 1.3; }); I.g = P.granadas; }, ok: I => P.granadas < I.g && (I.d.some(s => s.muerto) || (I.t2 = (I.t2 || 0) + 1) > 400), fin: I => I.d.forEach(s => { if (!s.muerto) herir(s, 999, P.pos); }) },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre', 'bGran', 'bCura'], t: 'Estás herido: pulsa CURA para vendarte', ini: I => { P.vida = 45; P.curas = Math.max(P.curas, 2); I.c = P.curas; }, ok: I => P.curas < I.c },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre', 'bGran', 'bCura', 'bArma'], t: 'Pulsa ARMA para cambiar de arma', ini: I => { I.a = P.arma; }, ok: I => P.arma !== I.a || ARMAS.length < 2 },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre', 'bGran', 'bCura', 'bArma', 'bOrden'], t: 'Llega tu escuadra. Pulsa ORDEN: CUBRIR para que te cubran, ASALTO para que carguen', ini: I => { for (let i = 0; i < 4; i++) crearSoldado('L', P.pos.x + (i - 1.5) * 2.2, P.pos.z + 5, i, { hueco: i, cad: 2.4, nombre: NOMBRES[i % NOMBRES.length] }); I.o = G.orden; }, ok: I => G.orden !== I.o },
+    { b: ['bFuego', 'bRec', 'bMira', 'bAgach', 'bCorre', 'bGran', 'bCura', 'bArma', 'bOrden', 'bViva'], t: 'Y pulsa ¡VIVA!: el grito levanta a la escuadra y os lanza adelante', ini: I => { I.v = G.vivaN; }, ok: I => G.vivaN > I.v }
+  ];
+  function instruccion(dt) {
+    const I = G.instr || (G.instr = { i: -1, esp: 0.6 });
+    if (I.esp > 0) { I.esp -= dt; if (I.esp > 0) return; I.i++; const q = PASOS[I.i];
+      if (!q) { Progreso.P.instruido = true; Progreso.guardar(); hudVisible(null); G.obj2 = 'Instrucción terminada'; return faseCumplida('Instrucción terminada'); }
+      I.d = null; I.t2 = 0; hudVisible(q.b); if (q.ini) q.ini(I); aviso(q.t, 6); Snd.corneta && I.i === 0 && Snd.corneta('diana'); }
+    const q = PASOS[I.i]; if (!q) return; P.vida = Math.max(P.vida, 40); const A = ARMAS[P.arma]; if (A.res < A.carg) A.res = A.carg * 3;
+    G.obj2 = 'Paso ' + (I.i + 1) + ' de ' + PASOS.length; if (avisoT < 0.6) aviso(q.t, 4);
+    if (q.paso) q.paso(I, dt);
+    if (q.ok(I)) { if (q.fin) q.fin(I); cartel('¡BIEN!'); I.esp = 1.4; }
+  }
   function actualizaFase(dt) {
     const f = G.fase; if (!f) return;
     G.faseT += dt;
     let dObj = Math.hypot(P.pos.x - f.x, P.pos.z - f.z);
+    if (f.tipo === 'instr') return instruccion(dt);
     if (f.tipo === 'cazas') { const n = cazasVivos().length; G.obj2 = 'Cazas enemigos: ' + n + ' · misiles: ' + G.caza.cohetes; if (!n) faseCumplida('Cielo despejado'); return; }
     if (f.tipo === 'carros') { const n = tanquesVivos().length; G.obj2 = 'Carros enemigos: ' + n + ' · proyectiles: ' + G.carro.obuses; if (!n) faseCumplida('Carros enemigos destruidos'); return; }
     if (f.tipo === 'take') {
@@ -1927,6 +1961,7 @@
     return { dia, idx, mod, hecha, diaR, texto: MISIONES[idx].tit + ', ' + mod.t, premio: '₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro };
   }
   window.IfniDiaria = { info: diaria, jugar() { G_diaria = diaria(); abrirParte(G_diaria.idx); } };
+  window.IfniInstruccion = { jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === 'instruccion')); }, hecha: () => !!Progreso.P.instruido };
   window.Ifni2027 = { jugar(id) { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === (id || 'ifni2027'))); } };
   window.IfniUltima = { abierta: () => misionAbierta('ultima'), jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.infinito)); } };
   window.IfniDif = { get: () => ayuda ? ayuda.dif : AJ.dif, set(v) { ayuda = null; AJ.dif = v; guardarAJ(); } };
@@ -2768,6 +2803,9 @@
   let ajDesde = 'menu';
   function abrirAjustes(desde) {
     ajDesde = desde; $(desde).hidden = true; $('ajustes').hidden = false;
+    { const L = window.IfniFallos ? IfniFallos.lee() : [], txt = L.map(f => f.d + ' · ' + f.v.replace('Versión ', '').slice(0, 9) + ' · ×' + f.n + ' · ' + f.t).join('\n');
+      $('aFallos').textContent = L.length ? 'Fallos registrados: ' + L.length + '. Último: ' + L[L.length - 1].t : 'Sin fallos registrados en este teléfono.'; $('bFallos').hidden = !L.length;
+      $('bFallos').onclick = () => { const fin = () => { $('aFallos').textContent = 'Registro copiado: pégalo en un mensaje.'; }; if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(fin, () => prompt('Copia el registro:', txt)); else prompt('Copia el registro:', txt); }; }
     $('aDiag').textContent = Nativo.anuncios ? 'Anuncios de Google: ' + (Nativo.ultimoError ? 'último aviso → ' + Nativo.ultimoError : 'sin errores') + (Nativo.CONFIG.pruebas ? ' · modo de prueba' : '') : 'Anuncios y compras simulados (versión web)';
     $('aSens').value = AJ.sens; $('aVol').value = AJ.vol; $('aAuto').checked = AJ.auto; $('aInv').checked = AJ.invVuelo; $('aZurdo').checked = AJ.zurdo; $('aTercera').checked = !!AJ.tercera; $('aDif').value = String(AJ.dif); $('aCal').value = AJ.calidad;
     $('aGiro').value = AJ.giro; $('aGiroS').value = AJ.giroSens; $('aVolante').checked = AJ.volante; $('aGesto').checked = AJ.gesto;

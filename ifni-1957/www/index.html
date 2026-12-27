@@ -284,6 +284,7 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
 #bAgach{bottom:136px}
 .zurdo #bViva{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 70px)}.zurdo #bArma{left:auto;right:calc(max(14px,env(safe-area-inset-right,0px)) + 132px)}
 }
+  .bt.novato { display: none !important; }
 </style>
 </head>
 <body>
@@ -448,6 +449,8 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
       <label class="ajuste" for="aTercera">Vista en tercera persona (a pie) <input id="aTercera" type="checkbox"></label>
       <label class="ajuste" for="aCal">Gráficos <select id="aCal"><option value="alta">Alta calidad</option><option value="baja">Rendimiento (móviles modestos)</option></select></label>
       <p class="nota" id="aDiag"></p>
+      <p class="nota" id="aFallos"></p>
+      <button class="boton sec" id="bFallos" type="button" hidden>Copiar registro de fallos</button>
       <label class="ajuste" for="aDif">Dificultad <select id="aDif"><option value="0.6">Recluta</option><option value="1">Legionario</option><option value="1.5">Veterano</option></select></label>
       <div class="parte"><p><b>Táctil:</b> pulgar izquierdo mueve, pulgar derecho gira la vista. FUEGO dispara y también gira si lo arrastras. MIRA apunta con precisión. ¡VIVA! lanza el grito y sube la moral de la escuadra.</p>
       <p><b>Movimiento del teléfono:</b> gira el teléfono para mirar y apuntar (en Ajustes puedes dejarlo solo para la MIRA o quitarlo). Ladéalo como un volante para conducir el jeep y el carro, alabear el avión o asomarte de la cobertura (apuntando o agachado). Un empujón seco hacia delante da la estocada.</p>
@@ -460,6 +463,14 @@ h2{font-family:var(--display);font-weight:400;font-size:clamp(24px,5vw,38px);mar
 <script src="lib/three.min.js"></script>
 <script src="js/humanos.js"></script>
 <script src="js/audio.js"></script>
+<script>
+  // registro de fallos: se guarda en el teléfono y se enseña en Ajustes para poder mandarlo
+  (function () { const K = 'ifni_fallos'; const lee = () => { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
+    const apunta = t => { try { const L = lee(); if (L.length && L[L.length - 1].t === t) L[L.length - 1].n++; else L.push({ t, n: 1, d: new Date().toISOString().slice(0, 16), v: (document.getElementById('pVersion') || {}).textContent || '' }); localStorage.setItem(K, JSON.stringify(L.slice(-25))); } catch (e) {} };
+    window.addEventListener('error', e => apunta(String(e.message).slice(0, 160) + ' @' + String(e.filename || '').split('/').pop() + ':' + e.lineno));
+    window.addEventListener('unhandledrejection', e => apunta('promesa: ' + String(e.reason && (e.reason.message || e.reason)).slice(0, 160)));
+    window.IfniFallos = { lee, borra: () => localStorage.removeItem(K) }; })();
+</script>
 <script src="js/sierra.js"></script>
 <script src="js/world.js"></script>
 <script src="js/tanger.js"></script>

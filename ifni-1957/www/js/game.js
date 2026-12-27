@@ -612,6 +612,7 @@
   function sinSuelo(s, dt) { // nadie se queda en el aire: fuera del piso alto, del balcón o de la azotea se cae a la calle
     if (!s.elev) return;
     const h = H(s.pos.x, s.pos.z);
+    if (s.muerto && s.balcon && !s.cayo) { s.cayo = true; s.pos.x -= Math.sin(s.yaw) * 1.3; s.pos.z -= Math.cos(s.yaw) * 1.3; { const q = World.libreCerca(s.pos.x, s.pos.z); if (q) { s.pos.x = q[0]; s.pos.z = q[1]; } } s.g.position.x = s.pos.x; s.g.position.z = s.pos.z; } // el que cae muerto en un balcón no cabe tumbado en la losa: se va a la calle
     const apoyo = s.cayo ? false : s.tejado ? Math.hypot(s.pos.x - s.tejado[0], s.pos.z - s.tejado[1]) < 2.4 : World.piso(s.pos.x, s.pos.z, h + s.elev + 0.3, h) > h + 1;
     if (apoyo) return;
     s.cayo = true; s.vCae = (s.vCae || 0) + 18 * dt; s.elev = Math.max(0, s.elev - s.vCae * dt);
@@ -1395,7 +1396,7 @@
     let nb = 0, na = 0;
     for (const q of L) { if (q.bal ? nb >= 5 : na >= 4) continue; if (usados.some(u => Math.hypot(u.x - q.x, u.z - q.z) < 7)) continue; usados.push(q);
       const s = crearSoldado('E', q.x, q.z, 20 + G.sold.length, { fase: G.faseI, estado: 'asomado', alerta: false, muro: !q.bal, t: rnd(2, 5), apunta: rnd(0.8, 1.25), spotYaw: q.yaw, elev: q.y - H(q.x, q.z) });
-      s.tejado = [q.x, q.z]; s.pos.y = q.y; s.yaw = q.yaw + Math.PI; if (q.bal) nb++; else na++; }
+      s.tejado = [q.x, q.z]; s.balcon = !!q.bal; s.pos.y = q.y; s.yaw = q.yaw + Math.PI; if (q.bal) nb++; else na++; }
     const cs = Math.cos(f.cara || 0), sn = Math.sin(f.cara || 0); let nc = 0; // bocacalles: puntos de calle a los lados del objetivo, fuera del eje
     for (const [lx, lz] of [[-25, 0], [25, 0], [-22, -18], [22, 16], [-30, 8], [30, -8]]) { if (nc >= 2) break; const x = f.x + lx * cs + lz * sn, z = f.z - lx * sn + lz * cs; if (World.libreCerca(x, z) || Math.hypot(x - P.pos.x, z - P.pos.z) < 22) continue;
       for (let k = 0; k < 3; k++) { const s = crearSoldado('E', x + rnd(-1.2, 1.2), z + rnd(-1.2, 1.2), 30 + k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, t: rnd(1, 3), apunta: rnd(0.7, 1.1) }); s.dest = { x: f.x + rnd(-4, 4), z: f.z + rnd(-4, 4) }; } nc++; }

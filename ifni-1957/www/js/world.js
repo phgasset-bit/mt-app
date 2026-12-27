@@ -634,8 +634,19 @@ const World = (() => {
       const ih2 = instancias(scn, gHoja, new C.MeshLambertMaterial({ map: T.palma, alphaTest: 0.35, color: lin(noche ? 0x7a8a60 : 0xb4c48c) }), hojas, true, false); if (ih2) ih2.receiveShadow = false;
     }
 
+    if (m.desembarco) { // playa defendida: barcazas varadas con la rampa caída, erizos de acero y tetraedros de hormigón
+      const casco = mat(0x55606a), casco2 = mat(0x3c444b), acero = mat(0x3a3530), horm = mat(0x8f8b80);
+      for (const bx of [0, -26, 24, -52, 50]) { const z = 241 + Math.abs(bx) * 0.06, y = -1.0; // el fondo de la barcaza queda a ras de agua
+        caja(4.6, 0.3, 11, casco2, bx, y, z, 0, scn, false); for (const l of [-1, 1]) caja(0.3, 2.2, 11, casco, bx + l * 2.3, y + 1.1, z, 0, scn, true);
+        caja(4.6, 2.6, 0.3, casco, bx, y + 1.3, z + 5.5, 0, scn, true); caja(4.4, 2.4, 2.6, casco2, bx, y + 2.2, z + 4, 0, scn, false); // popa y puente
+        const r = new C.Mesh(new C.BoxGeometry(4.4, 0.25, 4), casco2); r.position.set(bx, y - 0.25, z - 7.3); r.rotation.x = 0.16; r.castShadow = true; scn.add(r); } // rampa
+      for (let i = 0; i < 26; i++) { const x = -78 + (i % 13) * 13 + (R() - 0.5) * 6, z = 188 + Math.floor(i / 13) * 17 + R() * 8, y = height(x, z);
+        if (Math.abs(x) < 3 && z > 215) continue;
+        if (i % 3 === 0) { caja(1.9, 1.15, 1.9, horm, x, y + 0.5, z, R() * 3, scn, true); addCircle(x, z, 1.1); } // tetraedro: sirve de parapeto
+        else { for (const [rx, rz] of [[0.78, 0], [-0.78, 0], [0, 0.78]]) { const v = new C.Mesh(new C.BoxGeometry(0.16, 2.3, 0.16), acero); v.position.set(x, y + 0.75, z); v.rotation.set(rx, R() * 3, rz); v.castShadow = true; scn.add(v); } addCircle(x, z, 0.75); } }
+    }
     // casas encaladas de Sidi Ifni (estilo colonial, carpintería azul)
-    if (m.mar) {
+    if (m.mar && !m.desembarco) {
       const encalado = muro(0xf1ece0), azul = mat(0x2d5a80);
       for (let i = 0; i < 16; i++) {
         const x = -70 + i * 9 + (R() - 0.5) * 3; if (Math.abs(x) < 7) continue;

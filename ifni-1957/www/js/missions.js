@@ -232,6 +232,20 @@ const MISIONES = [
     ]
   },
   {
+    id: 'tanger_playa', extra: true, ceuta: true, moderno: true, estrellas: ['nadie', 'tiempo', 'salud:40'], tit: 'Tánger 2027: desembarco', dato: 'Ficción · una playa al este de Tánger, año 2027',
+    parte: ['Ficción, año 2027. Antes de entrar en la ciudad hay que poner pie en tierra. Tu compañía desembarca al amanecer en una playa defendida: obstáculos en la arena, una línea de trincheras en la duna y una batería de costa detrás.',
+      'La rampa acaba de caer. No te quedes en la orilla: corre de obstáculo en obstáculo, agáchate tras ellos y sube a la duna. Después calla la batería que bate las barcazas, toma el caserío que domina la playa y enlaza con la carretera de Tánger. Puedes pedir MORTERO y apoyo AÉREO.'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
+    mar: true, desembarco: true, clima: 'atardecer', amp: 2, seed: 41.3, inicio: [0, 229.5], aliados: 14,
+    bumps: [[0, 150, 70, 6], [-60, 60, 45, 7], [50, -40, 50, 5]],
+    fases: [
+      { tipo: 'take', x: 0, z: 150, n: 18, pos: 'trinchera', nom: 'Cruza la playa y toma la trinchera de la duna' },
+      { tipo: 'take', x: -60, z: 60, n: 16, pos: 'trinchera', contra: 8, nom: 'Calla la batería de costa' },
+      { tipo: 'take', x: 50, z: -40, n: 16, pos: 'aldea', contra: 6, nom: 'Toma el caserío que domina la playa' },
+      { tipo: 'reach', x: 0, z: -150, nom: 'Enlaza con la carretera de Tánger' }
+    ]
+  },
+  {
     id: 'ceuta_urbano', extra: true, ceuta: true, moderno: true, estrellas: ['civiles', 'nadie', 'tiempo'], tit: 'Tánger 2027: asalto urbano', dato: 'Ficción · del Zoco Grande al puerto por la medina, año 2027',
     parte: ['Ficción, año 2027. La guarnición enemiga se ha hecho fuerte en la medina. Tu sección entra por el Zoco Grande con dos carros detrás y baja hasta el puerto por la Rue Siaghine y el Zoco Chico. El trazado de calles y plazas es el real.',
       'Cinco objetivos: el Zoco Grande, dos tramos de la Rue Siaghine, el Zoco Chico y la bajada al puerto. Avanza de barricada en barricada y toma las casas marcadas, una a una: acércate a la puerta, pulsa ABRIR y entra. Las de dos alturas tienen escalera al fondo y puede haber gente arriba. Las demás casas también se abren. Dentro puede haber soldados, pero también vecinos: a los civiles ni tocarlos, y cada civil muerto se sanciona. Los carros baten las barricadas desde atrás; el LANZACOHETES también sirve. Al fondo está el puesto de mando.'],

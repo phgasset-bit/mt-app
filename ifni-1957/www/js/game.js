@@ -1739,6 +1739,9 @@
     if (f.tipo === 'instr') return instruccion(dt);
     if (f.tipo === 'cazas') { const n = cazasVivos().length; G.obj2 = 'Cazas enemigos: ' + n + ' · misiles: ' + G.caza.cohetes; if (!n) faseCumplida('Cielo despejado'); return; }
     if (f.tipo === 'carros') { const n = tanquesVivos().length; G.obj2 = 'Carros enemigos: ' + n + ' · proyectiles: ' + G.carro.obuses; if (!n) faseCumplida('Carros enemigos destruidos'); return; }
+    if (G.m.desembarco && G.faseI === 0 && P.pos.z > 165 && !P.muerto) { G.playaT = (G.playaT == null ? 5 : G.playaT) - dt; // la playa está batida: quedarse quieto en la orilla se paga
+      if (G.playaT <= 0) { G.playaT = rnd(5, 8); const fin = new V3(P.pos.x + rnd(-16, 16), 0, P.pos.z + rnd(-12, 14)); fin.y = H(fin.x, fin.z); G.proy.push({ tipo: 'mortero', t: 2.6, fin }); Snd.silbido(0);
+        if (!G.playaAv) { G.playaAv = true; aviso('¡Fuego de mortero sobre la playa! No te pares en la orilla: de obstáculo en obstáculo', 5); } } }
     if (f.tipo === 'take') {
       const n = enemigosVivos();
       if (!G.avisoEnemigo && n.some(e => e.alerta)) { G.avisoEnemigo = true; voz('enemigo', null, 0.9, 0); }

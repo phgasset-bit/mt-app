@@ -66,7 +66,7 @@ const Humanos = (() => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tela;\nvarying float vTela;\nvarying vec3 vPosO;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTela = tela;\nvPosO = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying float vTela; varying vec3 vPosO;
+varying float vTela; varying vec3 vPosO; float gHb;
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
@@ -76,14 +76,21 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   float desg = 0.84 + 0.2 * g1 + 0.1 * g2;                       // tela lavada y desigual
   float trama = 0.95 + 0.05 * sin(vPosO.y * 900.0) * sin((vPosO.x + vPosO.z) * 900.0);
   float camo = step(1.5, vTela), tl = min(vTela, 1.0);
-  diffuseColor.rgb *= mix(0.96 + 0.07 * g1, desg * trama, tl);
-  { vec3 q = floor(vPosO * 46.0); float c1 = n3(q * 0.19 + 2.0), c2 = n3(q * 0.43 + 9.0), osc = step(0.55, c1); // camuflaje pixelado árido
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.47, 0.4), camo * osc);
-    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.22, 1.12), camo * (1.0 - osc) * step(0.6, c2)); }
+  gHb = (n3(vPosO * vec3(11.0, 30.0, 11.0)) * 0.8 + g2 * 0.2) * tl + n3(vPosO * 120.0) * 0.1 * (1.0 - tl); // arrugas de la tela, poro de la piel
+  diffuseColor.rgb *= mix(0.96 + 0.07 * g1, desg * trama, tl) * (0.86 + 0.26 * gHb); // el fondo de las arrugas, más oscuro
+  { vec3 q = vPosO * 8.5; float c1 = n3(q + 2.0) + 0.18 * (g2 - 0.5), c2 = n3(q * 2.2 + 9.0), c3 = n3(q * 1.5 + 21.0); // camuflaje árido de manchas, con el borde nítido pero sin dientes de sierra
+    float osc = smoothstep(0.53, 0.56, c1), cla = smoothstep(0.60, 0.63, c2) * (1.0 - osc), ver = smoothstep(0.62, 0.65, c3) * (1.0 - osc) * (1.0 - cla);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.46, 0.38), camo * osc);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.24, 1.21, 1.10), camo * cla);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.80, 0.55), camo * ver); }
   float polvo = smoothstep(0.62, 0.02, vPosO.y) * (0.45 + 0.55 * g1); // polvo de la pista de rodillas para abajo
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.42, 0.26), polvo * 0.5); }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.56, 0.93, min(vTela, 1.0));') // la piel, el cuero y el metal brillan algo; la tela, nada
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition), r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); // relieve de las arrugas
+  normal = normalize(abs(det) * normal - sign(det) * (dFdx(gHb) * r1 + dFdy(gHb) * r2) * 0.007); }`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
-{ float borde = pow(1.0 - saturate(dot(normalize(vViewPosition), normalize(vNormal))), 3.0); gl_FragColor.rgb += borde * 0.09 * vec3(1.0, 0.92, 0.78); }`);
+{ float borde = pow(1.0 - saturate(dot(normalize(vViewPosition), normalize(vNormal))), 3.0); gl_FragColor.rgb += borde * 0.13 * vec3(1.0, 0.92, 0.78); }`);
     };
     return matPiel;
   }

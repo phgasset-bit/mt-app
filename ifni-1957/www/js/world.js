@@ -28,6 +28,7 @@ const World = (() => {
   function pathX(z) { return Math.sin(z * 0.013 + seed) * 14 + Math.sin(z * 0.031) * 5; }
   function height(x, z) {
     if (!M) return 0;
+    if (M.sierra) { let hs = Sierra.alto(x, z); for (let i = 0; i < M.bumps.length; i++) { const b = M.bumps[i], dx = x - b[0], dz = z - b[1]; hs += b[3] * Math.exp(-(dx * dx + dz * dz) / (b[2] * b[2] * 0.5)); } return hs; }
     let h = (fbm(x * 0.011 + 50, z * 0.011 + 50) - 0.5) * 2 * M.amp + (fbm(x * 0.05, z * 0.05) - 0.5) * M.amp * 0.22;
     const side = Math.abs(x);
     const lad = M.mapa ? 185 : 110; if (side > lad) h += (Math.min(side, 430) - lad) * (M.desierto ? 0.04 : 0.22); // las laderas dejan de subir lejos del valle
@@ -444,6 +445,7 @@ const World = (() => {
   let HOY = false;
   function build(m, scn) {
     sacosIM = null; DEC = m.mapa ? { P: [], N: [], K: [] } : null; M = m; HOY = !!m.moderno; seed = m.seed; edificios.length = 0; grupoEd = null; grid.clear(); blockers.length = 0; circulos.length = 0; pisos.length = 0; MP = null; piedras.length = 0; sacosL.length = 0;
+    Sierra.prepara(m); const sie = !!m.sierra;
     const T = tex(), R = rng(seed), noche = !!m.noche, des = !!m.desierto;
     const siroco = m.clima === 'siroco', tarde = m.clima === 'atardecer';
     const skyCol = noche ? 0x111a2c : siroco ? 0xd6b488 : tarde ? 0xf0b888 : des ? 0xe2d3b6 : 0xd3d6cc;
@@ -451,11 +453,12 @@ const World = (() => {
     scn.fog = new C.Fog(lin(skyCol), noche ? 25 : siroco ? 14 : 70, noche ? 210 : siroco ? 150 : m.salto ? 400 : 520);
 
     // bóveda celeste
+    const solDir = new C.Vector3(noche ? -0.4 : tarde ? 0.85 : 0.55, noche ? 0.55 : tarde ? 0.2 : 0.62, noche ? -0.7 : tarde ? -0.35 : 0.4).normalize();
+    if (sie) scn.fog = null; else {
     const sg = new C.SphereGeometry(800, 32, 16), sc = [], top = new C.Color(noche ? 0x02040c : siroco ? 0xcaa878 : tarde ? 0x4f6596 : des ? 0x7fa3c2 : 0x5f8fbd), hor = new C.Color(skyCol), tc = new C.Color();
     for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 800; tc.copy(hor).lerp(top, Math.min(1, Math.max(0, y * 2.4)) ** 0.8).convertSRGBToLinear(); sc.push(tc.r, tc.g, tc.b); }
     sg.setAttribute('color', new C.Float32BufferAttribute(sc, 3));
     scn.add(new C.Mesh(sg, new C.MeshBasicMaterial({ vertexColors: true, side: C.BackSide, fog: false, depthWrite: false })));
-    const solDir = new C.Vector3(noche ? -0.4 : tarde ? 0.85 : 0.55, noche ? 0.55 : tarde ? 0.2 : 0.62, noche ? -0.7 : tarde ? -0.35 : 0.4).normalize();
     const astro = new C.Sprite(new C.SpriteMaterial({ map: noche ? T.humo : T.fogon, color: noche ? lin(0xdfe6ff) : lin(0xfff6e0), fog: false, depthWrite: false, transparent: true, blending: C.AdditiveBlending }));
     astro.scale.setScalar(noche ? 40 : 160); astro.position.copy(solDir).multiplyScalar(700); scn.add(astro);
     if (noche) {
@@ -472,6 +475,7 @@ const World = (() => {
     sierra(scn, 760, des ? 25 : 70, noche ? 0x1c2436 : des ? 0xc9b48f : 0x9c8f80, hor, 1.3);
     sierra(scn, 900, des ? 40 : 120, noche ? 0x161d2c : des ? 0xd4c4a4 : 0xb3ad9f, hor, 4.7);
 
+    }
     // luces
     const hemi = new C.HemisphereLight(lin(noche ? 0x6a7fae : tarde ? 0xe8c8b8 : 0xdfe8f6), lin(noche ? 0x1a1820 : 0x8a6440), noche ? 0.75 : 0.92);
     scn.add(hemi);
@@ -507,7 +511,7 @@ const World = (() => {
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), y = height(x, z); pos.setY(i, y); pinta(x, z, y, col, i); }
     g.setAttribute('color', new C.BufferAttribute(col, 3)); g.computeVertexNormals();
     const terr = new C.Mesh(g, new C.MeshLambertMaterial({ vertexColors: true, map: m.mapa ? T.adoquin : T.suelo })); terr.receiveShadow = true; scn.add(terr);
-    { // terreno lejano: el mismo relieve y los mismos colores siguen mucho más allá de la zona de combate, para que desde el aire no se vea el borde
+    if (!sie) { // terreno lejano: el mismo relieve y los mismos colores siguen mucho más allá de la zona de combate, para que desde el aire no se vea el borde
       const S2 = 2400, N2 = 120, g2 = new C.PlaneGeometry(S2, S2, N2, N2); g2.rotateX(-Math.PI / 2);
       const p2 = g2.attributes.position, c2 = new Float32Array(p2.count * 3), uv = g2.attributes.uv;
       for (let i = 0; i < p2.count; i++) {
@@ -675,6 +679,7 @@ const World = (() => {
       caja(14, 4, 8, muro(0xcfc6ad), P.x + 26, height(P.x + 26, P.z0 + 6) + 1.5, P.z0 + 6, 0, scn, false);
     }
     refs = { sun, hemi, flare, terr, solDir, pistaY };
+    if (sie) Sierra.viste(scn, m, refs, Humanos.detalle === 'baja');
     return refs;
   }
 

@@ -180,11 +180,11 @@ const MISIONES = [
     ]
   },
   {
-    id: 'ultima', extra: true, infinito: true, estrellas: [], tit: 'Última posición', dato: 'Un parapeto cualquiera del territorio de Ifni',
-    parte: ['No hay columna que esperar. Oleada tras oleada, las bandas vienen a por tu parapeto.',
-      'Aguanta tras los sacos todo lo que puedas. Cada tres oleadas llegan munición, una venda y una granada. ¿Hasta dónde llegas?'],
-    historia: 'Modo de supervivencia, sin base histórica concreta.',
-    amp: 5, seed: 13.1, inicio: [0, 200], aliados: 4, clima: 'atardecer',
+    id: 'ultima', extra: true, infinito: true, moderno: true, estrellas: [], tit: 'Última posición 2027', dato: 'Ficción · un puesto avanzado, año 2027',
+    parte: ['Ficción, año 2027. Tu sección guarda un puesto avanzado y no hay relevo a la vista. Oleada tras oleada vienen a por los sacos, cada vez más y mejor armados.',
+      'Tienes fusil de asalto, ametralladora ligera y lanzagranadas (botón RPG), tres ametralladoras pesadas fijas en los sacos (marca amarilla; la del centro es tuya y no gasta munición) y puedes pedir MORTERO y apoyo AÉREO. Cada tres oleadas llegan drones de ataque y, desde la quinta, carros: a los carros, RPG. Entre oleadas llegan refuerzos, munición y más apoyos. No tiene final: ¿hasta qué oleada llegas?'],
+    historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
+    amp: 5, seed: 13.1, inicio: [0, 200], aliados: 8, clima: 'atardecer',
     bumps: [[-50, 60, 50, 8], [60, 40, 55, 9], [0, -30, 60, 11]],
     fases: [{ tipo: 'hold', infinito: true, x: 0, z: 165, t: 99999, cada: 12, n: 3, nom: 'Aguanta la posición' }]
   },
@@ -239,11 +239,11 @@ const MISIONES = [
     ]
   },
   {
-    id: 'ceuta_aire', extra: true, ceuta: true, moderno: true, estrellas: ['avion', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: combate aéreo', dato: 'Ficción · sobre el Estrecho, año 2027',
-    parte: ['Ficción, año 2027. Tres F-16 enemigos entran hacia la plaza. Despegas con un caza de ala en delta para cortarles el paso.',
+    id: 'ceuta_aire', extra: true, ceuta: true, moderno: true, estrellas: ['avion', 'tiempo', 'salud:50'], tit: 'Ceuta 2027: combate aéreo', dato: 'Ficción · un valle del Rif, año 2027',
+    parte: ['Ficción, año 2027. Tres F-16 enemigos entran hacia la plaza. Despegas con un caza bimotor desde un valle del Rif para cortarles el paso.',
       'Pulsa GAS y el avión despega solo. Los cazas enemigos van marcados en rojo: CAÑÓN de cerca, o MISIL cuando tengas la cruz sobre uno. Si te tiran, vira fuerte. Después bate desde el aire la batería antiaérea y la base aérea de la que salieron: hangares, torre de control, depósitos de combustible, radar y cazas aparcados. Son objetivos militares, sin población. Luego vuelve a tomar tierra.'],
     historia: 'Escenario de ficción: no ha ocurrido ni describe planes reales de ningún ejército.',
-    desierto: true, amp: 2, seed: 27.9, inicio: [120, 250], aliados: 0, caza: true, pista: { x: 120, z0: 255, z1: 40 },
+    sierra: true, amp: 2, seed: 27.9, inicio: [120, 250], aliados: 0, caza: true, pista: { x: 120, z0: 255, z1: 40 },
     bumps: [[-40, -150, 55, 7], [120, 150, 90, -2]],
     fases: [
       { tipo: 'cazas', x: 0, z: -60, n: 3, nom: 'Derriba los cazas enemigos' },

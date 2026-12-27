@@ -150,7 +150,7 @@ const UI = (() => {
     }
     if (window.IfniUltima) { // modo sin fin
       const ab = IfniUltima.abierta(), b = document.createElement('button'); b.className = 'mis camp' + (ab ? '' : ' cerrada'); b.type = 'button';
-      b.innerHTML = '<span class="mis-n">Modo extra' + (ab ? '' : ' · cerrado') + '</span>Última posición<small>Oleadas sin fin tras los sacos. ¿Cuántas aguantas?</small><small class="mejor">' + (ab ? 'Tu récord: ' + (P.ultima || 0) + ' oleadas' : 'Se abre al cumplir «' + esc(CAMPANAS[0].tit) + '»') + '</small>';
+      b.innerHTML = '<span class="mis-n">Modo extra' + (ab ? '' : ' · cerrado') + '</span>Última posición 2027<small>Ficción: oleadas sin fin contra tu puesto, con drones, carros, ametralladoras fijas, morteros y apoyo aéreo. ¿Cuántas aguantas?</small><small class="mejor">' + (ab ? 'Tu récord: ' + (P.ultima || 0) + ' oleadas' : 'Se abre al cumplir «' + esc(CAMPANAS[0].tit) + '»') + '</small>';
       b.onclick = () => { if (!ab) return toast('Primero cumple «' + CAMPANAS[0].tit + '»'); if (alistando) return alJugar(MISIONES.findIndex(m => m.id === 'ultima')); if (!ab) return toast('Primero cumple «' + CAMPANAS[0].tit + '»'); IfniUltima.jugar(); }; l.appendChild(b);
     }
   }

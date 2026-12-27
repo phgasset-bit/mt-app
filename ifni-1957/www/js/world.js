@@ -896,7 +896,7 @@ float fn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(f
     const PAL = [0xf1ece0, 0xe9dfc8, 0xe2d2ae, 0xd9b98a, 0xe6c4b0, 0xc9d8e2, 0xefe6d2, 0xd2c3a2, 0x6f665a].map(v => new C.Color(lin(v))), MAD = [0x3f7fb0, 0x2d6a55, 0x7a5a3c, 0x8a3a2c, 0x2f5f86].map(v => new C.Color(lin(v))), VID = new C.Color(lin(0x22323e)); const PER = [0x8c9094, 0x7d858a, 0x9a978c, 0x5c6165].map(v => new C.Color(lin(v)));
     const ruta = [[m.inicio[0], m.inicio[1]]].concat(m.fases.filter(f => f.x != null).map(f => [f.x, f.z]));
     const cercaRuta = (x, z) => { let md = 1e9; for (let k = 0; k + 1 < ruta.length; k++) { const a = ruta[k], b = ruta[k + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))); md = Math.min(md, Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t)); } return md; };
-    const K_ = v => new C.Color(lin(v)), ZOC = [0x3f7fb0, 0x5f8f6a, 0x8a8478, 0x2f5f86, 0x9aa0a4, 0x6f8f9a].map(K_), CORN = [0xf4f0e6, 0xd8d2c4].map(K_), MARCO = K_(0xf2efe6), HIERRO = K_(0x23262a), AMBAR = K_(0xe8c46a), TEJA = K_(0x9a4a30), AIRE = K_(0xd9dcdc);
+    const K_ = v => new C.Color(lin(v)), ZOC = [0x3f7fb0, 0x5f8f6a, 0x8a8478, 0x2f5f86, 0x9aa0a4, 0x6f8f9a].map(K_), CORN = [0xf4f0e6, 0xd8d2c4].map(K_), VIDRIO = [0x1c2630, 0xcfc4a8, 0x8a5a48].map(K_), MARCO = K_(0xf2efe6), HIERRO = K_(0x23262a), AMBAR = K_(0xe8c46a), TEJA = K_(0x9a4a30), AIRE = K_(0xd9dcdc);
     const ROT = [0x1f4f7a, 0x7a1f1f, 0x1f6a4a, 0xd9b23a, 0x2a2a2a, 0xe6e2d6].map(K_), TOLDO = [0xa84432, 0x3d6a8a, 0x2d6a55, 0xd8c08a].map(K_), ALF = [0x9a2f2a, 0x2f5f86, 0xc98a2a, 0x5a2f6a, 0xe6dcc0, 0x2d6a55].map(K_);
     MP.altos = [];
     const malla = (primera) => {
@@ -932,6 +932,11 @@ float fn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(f
         if (hh(8) < 0.13) F(-0.93, (yg + yt) / 2, 0.09, yt - yg, 0.09, HIERRO); // bajante
         for (let k = 1; y0 + 1.5 + k * 3 + 1.3 < yt; k++) { if (!(h3(i + k * 7, j - k * 3, 6 + di + dj * 2) < 0.62)) continue; const y1 = y0 + 1.6 + k * 3, hb = h3(i * 3 + k, j * 3 - k, 31 + di);
           F(0, y1 + 0.6, 1.05, 1.34, 0.03, MARCO);
+          { const hv = h3(i * 5 - k, j * 7 + k, 47 + di), mad = MAD[Math.floor(hv * 4.99)]; // hueco con fondo: jambas y dintel que dan sombra, vidrio oscuro, cortina o luz dentro, y contraventanas
+            F(0, y1 + 0.6, 0.86, 1.16, 0.036, hv < 0.12 ? AMBAR : hv < 0.4 ? VIDRIO[1] : hv < 0.55 ? VIDRIO[2] : VIDRIO[0]);
+            F(0, y1 + 0.6, 0.04, 1.16, 0.05, MARCO); F(0, y1 + 0.78, 0.86, 0.04, 0.05, MARCO);
+            for (const u of [-0.5, 0.5]) F(u, y1 + 0.6, 0.11, 1.4, 0.15, MARCO); F(0, y1 + 1.31, 1.12, 0.1, 0.17, MARCO);
+            if (hb >= 0.3 && hv > 0.45) for (const u of [-0.8, 0.8]) { F(u, y1 + 0.6, 0.46, 1.3, 0.045, mad); for (const yy of [0.2, 0.6, 1.0]) F(u, y1 + yy, 0.38, 0.05, 0.06, MARCO.clone().lerp(mad, 0.7)); } }
           if (hb < 0.3) { F(0, y1 - 0.16, 1.7, 0.12, 0.8, CORN[1]); F(0, y1 + 0.72, 1.7, 0.05, 0.05, HIERRO, 0.75); for (const u of [-0.83, -0.42, 0, 0.42, 0.83]) F(u, y1 + 0.3, 0.04, 0.86, 0.04, HIERRO, 0.75); for (const u of [-0.83, 0.83]) F(u, y1 + 0.72, 0.04, 0.05, 0.75, HIERRO);
             if (primera && k === 1) MP.altos.push({ x: mx + n[0] * 0.42, z: mz + n[2] * 0.42, y: y1 - 0.1, yaw: ry, bal: true }); } // balcón con barandilla: sirve de puesto de tiro
           else { F(0, y1 - 0.03, 1.12, 0.08, 0.13, CORN[1]); if (hb > 0.84) { F(0.55, y1 - 0.45, 0.7, 0.46, 0.34, AIRE); F(0.55, y1 - 0.45, 0.36, 0.3, 0.02, HIERRO, 0.34); } } // alféizar y aparato de aire

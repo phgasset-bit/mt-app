@@ -433,7 +433,7 @@ const World = (() => {
   }
 
   // ---------- construcción del escenario ----------
-  let refs = {};
+  let refs = {}, aguaInfo = null;
   const piedras = [], sacosL = []; let sacosIM = null;
   function aplasta(x, z, r) { // los sacos que pisa un carro quedan aplastados
     if (!sacosIM) return; const a = sacosIM.instanceMatrix.array, r2 = r * r; let n = 0;
@@ -454,11 +454,12 @@ const World = (() => {
 
     // bóveda celeste
     const solDir = new C.Vector3(noche ? -0.4 : tarde ? 0.85 : 0.55, noche ? 0.55 : tarde ? 0.2 : 0.62, noche ? -0.7 : tarde ? -0.35 : 0.4).normalize();
+    let domo = null, cieloTop = 0; aguaInfo = null;
     if (sie) scn.fog = null; else {
     const sg = new C.SphereGeometry(800, 32, 16), sc = [], top = new C.Color(noche ? 0x02040c : siroco ? 0xcaa878 : tarde ? 0x4f6596 : des ? 0x7fa3c2 : 0x5f8fbd), hor = new C.Color(skyCol), tc = new C.Color();
     for (let i = 0; i < sg.attributes.position.count; i++) { const y = sg.attributes.position.getY(i) / 800; tc.copy(hor).lerp(top, Math.min(1, Math.max(0, y * 2.4)) ** 0.8).convertSRGBToLinear(); sc.push(tc.r, tc.g, tc.b); }
     sg.setAttribute('color', new C.Float32BufferAttribute(sc, 3));
-    scn.add(new C.Mesh(sg, new C.MeshBasicMaterial({ vertexColors: true, side: C.BackSide, fog: false, depthWrite: false })));
+    domo = new C.Mesh(sg, new C.MeshBasicMaterial({ vertexColors: true, side: C.BackSide, fog: false, depthWrite: false })); cieloTop = top.getHex(); scn.add(domo);
     const astro = new C.Sprite(new C.SpriteMaterial({ map: noche ? T.humo : T.fogon, color: noche ? lin(0xdfe6ff) : lin(0xfff6e0), fog: false, depthWrite: false, transparent: true, blending: C.AdditiveBlending }));
     astro.scale.setScalar(noche ? 40 : 160); astro.position.copy(solDir).multiplyScalar(700); scn.add(astro);
     if (noche) {
@@ -491,6 +492,8 @@ const World = (() => {
     const pos = g.attributes.position, col = new Float32Array(pos.count * 3), cc = new C.Color(), tmp = new C.Color();
     const base = m.mapa ? new C.Color(0xa9a8a2) : des ? new C.Color(0xd9b07a) : new C.Color(0xb88b5a);
     const roca = new C.Color(0x8a6450), roca2 = new C.Color(0x7d7368), matorral = new C.Color(0x7d7a4a), pista = new C.Color(0xd2b48a), arenaM = new C.Color(0xa69276), sombraC = new C.Color(0x8d6a45);
+    const sHx = solDir.x / Math.hypot(solDir.x, solDir.z), sHz = solDir.z / Math.hypot(solDir.x, solDir.z), sTan = solDir.y / Math.hypot(solDir.x, solDir.z);
+    const sombraRel = (x, z, y) => { let q = 1; for (const d of [7, 15, 26, 40, 60, 85, 120]) { const k = (y + 0.5 + d * sTan - height(x + sHx * d, z + sHz * d)) / (d * 0.07); if (k < q) { q = k; if (q <= 0) return 0; } } return q; }; // las lomas dan sombra larga con el sol bajo
     const pinta = (x, z, y, col, i) => {
       const s = pendiente(x, z), n = fbm(x * 0.09, z * 0.09), n2 = fbm(x * 0.02 + 7, z * 0.02 - 3);
       cc.copy(base).lerp(sombraC, n2 * 0.62).multiplyScalar(0.8 + 0.36 * n + 0.1 * (vnoise(x * 0.9, z * 0.9) - 0.5));
@@ -505,12 +508,13 @@ const World = (() => {
       }
       if (m.mar && y < 0.4) cc.lerp(arenaM, 0.7);
       if (noche) cc.multiplyScalar(0.9);
+      if (!sie && !m.mapa) cc.multiplyScalar(0.6 + 0.4 * sombraRel(x, z, y));
       cc.convertSRGBToLinear();
       col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
     };
     for (let i = 0; i < pos.count; i++) { const x = pos.getX(i), z = pos.getZ(i), y = height(x, z); pos.setY(i, y); pinta(x, z, y, col, i); }
     g.setAttribute('color', new C.BufferAttribute(col, 3)); g.computeVertexNormals();
-    const terr = new C.Mesh(g, new C.MeshLambertMaterial({ vertexColors: true, map: m.mapa ? T.adoquin : T.suelo })); terr.receiveShadow = true; scn.add(terr);
+    const matTerr = Sierra.matSuelo(m.mapa ? T.adoquin : T.suelo, !!m.mapa); const terr = new C.Mesh(g, matTerr); terr.receiveShadow = true; scn.add(terr);
     if (!sie) { // terreno lejano: el mismo relieve y los mismos colores siguen mucho más allá de la zona de combate, para que desde el aire no se vea el borde
       const S2 = 2400, N2 = 120, g2 = new C.PlaneGeometry(S2, S2, N2, N2); g2.rotateX(-Math.PI / 2);
       const p2 = g2.attributes.position, c2 = new Float32Array(p2.count * 3), uv = g2.attributes.uv;
@@ -520,7 +524,7 @@ const World = (() => {
         uv.setXY(i, uv.getX(i) * S2 / S, uv.getY(i) * S2 / S);
       }
       g2.setAttribute('color', new C.BufferAttribute(c2, 3)); g2.computeVertexNormals();
-      const lejos = new C.Mesh(g2, new C.MeshLambertMaterial({ vertexColors: true, map: T.suelo })); lejos.receiveShadow = false; scn.add(lejos);
+      const lejos = new C.Mesh(g2, m.mapa ? new C.MeshLambertMaterial({ vertexColors: true, map: T.suelo }) : matTerr); lejos.receiveShadow = false; scn.add(lejos);
       // fondo por si queda alguna rendija entre las dos mallas
       const ll = new C.Mesh(new C.PlaneGeometry(2600, 2600), new C.MeshLambertMaterial({ color: lin(noche ? 0x3a3a3c : des ? 0xcdb58a : 0xa89474) }));
       ll.rotation.x = -Math.PI / 2; ll.position.y = -9; scn.add(ll);
@@ -535,7 +539,7 @@ const World = (() => {
       instancias(scn, geoRoca(5.1), matT(des ? 0xc4a073 : 0xa58a74, 'roca'), rocasF, false, false);
       instancias(scn, geoMata(), new C.MeshLambertMaterial({ map: T.mata, alphaTest: 0.4, color: lin(des ? 0xf2ecc8 : 0xd8e8b0) }), matasF, false, false);
     }
-    if (m.mar) { const w = new C.Mesh(new C.PlaneGeometry(2600, 1000), new C.MeshPhongMaterial({ color: lin(noche ? 0x16303e : 0x2c6378), shininess: 80, specular: lin(0x99aabb), transparent: true, opacity: 0.94 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -1.1, 730); scn.add(w); }
+    if (m.mar) { const w = new C.Mesh(new C.PlaneGeometry(2600, 1000), new C.MeshPhongMaterial({ color: lin(noche ? 0x16303e : 0x2c6378), shininess: 80, specular: lin(0x99aabb), transparent: true, opacity: 0.94 })); w.rotation.x = -Math.PI / 2; w.position.set(0, -1.1, 730); scn.add(w); aguaInfo = { malla: w, x0: -1300, x1: 1300, z0: 228, z1: 1230, y: -1.1, fondo: true }; }
 
     // zonas libres
     const libres = m.fases.map(f => [f.x, f.z, f.poblado ? 36 : f.pos === 'barrio' ? 86 : m.caza && f.tipo === 'take' ? 66 : 16]).concat([[m.inicio[0], m.inicio[1], m.mapa ? 900 : 10]]);
@@ -679,7 +683,7 @@ const World = (() => {
       caja(14, 4, 8, muro(0xcfc6ad), P.x + 26, height(P.x + 26, P.z0 + 6) + 1.5, P.z0 + 6, 0, scn, false);
     }
     refs = { sun, hemi, flare, terr, solDir, pistaY };
-    if (sie) Sierra.viste(scn, m, refs, Humanos.detalle === 'baja');
+    if (sie) Sierra.viste(scn, m, refs, Humanos.detalle === 'baja'); else Sierra.tierra(scn, m, refs, { domo, top: cieloTop, cielo: skyCol, noche, siroco, tarde, agua: aguaInfo, alto: height }, Humanos.detalle === 'baja');
     return refs;
   }
 
@@ -919,7 +923,7 @@ const World = (() => {
     // el puerto al fondo: muelle, mar, un carguero atracado y dos grúas que asoman por encima de las azoteas
     if (m.puerto) {
       const px = m.puerto[0], pz = T.z0 - 4, horm = mat(0x8d8a82), casco = mat(0x2c3a46), rojo = mat(0x7a2a22), blanco = mat(0xe6e4dc), grua = mat(0xc9a227), gris = mat(0x55595c);
-      const mar = new C.Mesh(new C.PlaneGeometry(1400, 520), new C.MeshPhongMaterial({ color: lin(0x2c6378), shininess: 80, specular: lin(0x99aabb) })); mar.rotation.x = -Math.PI / 2; mar.position.set(px, y0 + 0.5, pz - 262); scn.add(mar);
+      const mar = new C.Mesh(new C.PlaneGeometry(1400, 520), new C.MeshPhongMaterial({ color: lin(0x2c6378), shininess: 80, specular: lin(0x99aabb) })); mar.rotation.x = -Math.PI / 2; mar.position.set(px, y0 + 0.5, pz - 262); scn.add(mar); aguaInfo = { malla: mar, x0: px - 700, x1: px + 700, z0: pz - 522, z1: pz - 2, y: Math.max(y0 + 0.5, 0.45) }; // por encima del llano: antes quedaba enterrada
       caja(420, 1.5, 6, horm, px, y0 + 0.75, pz + 1, 0, scn, true); bloqueInvisible(scn, 420, 6, 1, px, y0 + 3, pz - 1.5, 0); // cantil del muelle
       for (let k = -4; k <= 4; k++) caja(0.5, 0.7, 0.5, gris, px + k * 9, y0 + 1.85, pz + 2.6, 0, scn, false); // norays
       const bx = px + 6, bz = pz - 13; caja(62, 5, 10, casco, bx, y0 + 2.6, bz, 0, scn, true); caja(62.2, 1.1, 10.2, rojo, bx, y0 + 0.9, bz, 0, scn, false); caja(9, 7, 8.4, blanco, bx - 22, y0 + 8.6, bz, 0, scn, false); caja(10, 0.5, 9.4, gris, bx - 22, y0 + 12.3, bz, 0, scn, false); caja(2.4, 3.6, 2.4, rojo, bx - 23, y0 + 14.3, bz, 0, scn, false);

@@ -306,7 +306,7 @@
     trazas.push({ m, dir: d.divideScalar(L), L, t: 0 });
   }
   function particula(pos, color, tam, vida, crece, vy, aditivo) {
-    if (Sierra.on && Sierra.estado) return Sierra.particula(pos, color, tam, vida, crece, vy, aditivo); // en el valle de montaña las partículas van por GPU
+    if (Sierra.estado) return Sierra.particula(pos, color, tam, vida, crece, vy, aditivo); // en el valle de montaña las partículas van por GPU
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: aditivo ? T.fogon : T.bocanada, color: lin(color), transparent: true, depthWrite: false, blending: aditivo ? THREE.AdditiveBlending : THREE.NormalBlending }));
     sp.position.copy(pos); sp.scale.setScalar(tam); sp.material.rotation = Math.random() * 6; scene.add(sp);
     efectos.push({ sp, t: 0, vida, tam, crece, vy: vy || 0, adit: !!aditivo });
@@ -388,7 +388,7 @@
     for (let i = 0; i < 6; i++) particula(p.clone().add(new V3(rnd(-r, r) * 0.5, rnd(0.4, 1.3) * r, rnd(-r, r) * 0.5)), 0x1c1815, r * rnd(0.6, 1.1), rnd(1.4, 2.8), 2.2, r * 0.55);
   }
   function explosionGrande(p) {
-    if (Sierra.on) { Sierra.explota(p, 7); G.temblor = Math.max(G.temblor, clamp(1.3 - p.distanceTo(cam.position) / 260, 0, 1)); }
+    if (Sierra.estado) { Sierra.explota(p, 7); G.temblor = Math.max(G.temblor, clamp(1.3 - p.distanceTo(cam.position) / 260, 0, 1)); }
     bolaDeFuego(p, 7); lanzaAscuas(p.clone().add(new V3(0, 1, 0)), 46, 26);
     fuegos.push({ p: p.clone(), t: 9, n: 0 });
     particula(p.clone().add(new V3(0, 2, 0)), 0xfff0b0, 16, 0.35, 1.6, 0, true);
@@ -400,7 +400,7 @@
     c.position.set(p.x, H(p.x, p.z) + 0.04, p.z); c.scale.setScalar(13); c.rotation.y = Math.random() * 6; scene.add(c);
   }
   function explosionFx(p) {
-    if (Sierra.on) { Sierra.explota(p, 3); G.temblor = Math.max(G.temblor, clamp(0.8 - p.distanceTo(cam.position) / 200, 0, 0.8)); }
+    if (Sierra.estado) { Sierra.explota(p, 3); G.temblor = Math.max(G.temblor, clamp(0.8 - p.distanceTo(cam.position) / 200, 0, 0.8)); }
     bolaDeFuego(p, 2.6); lanzaAscuas(p.clone().add(new V3(0, 0.6, 0)), 16, 15);
     particula(p.clone().add(new V3(0, 1, 0)), 0xffd890, 6, 0.28, 2, 0, true);
     for (let i = 0; i < 12; i++) particula(p.clone().add(new V3(rnd(-2, 2), rnd(0, 2), rnd(-2, 2))), i < 4 ? 0x3a3128 : 0x9a8668, rnd(2, 4), rnd(1.8, 3.4), 2.2, rnd(0.5, 2.2));
@@ -2424,7 +2424,7 @@
         continue;
       }
       if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.estela && Math.random() < dt * 45) particula(p.m.position.clone(), 0xd8d0c0, 0.8, 0.9, 1.8, 0.2); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, p.r || 11, p.l || 5, true, !!p.solo); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 5.5 ? 2 : 1, p.jug); } } continue; }
-      if (p.tipo === 'misil') { const j = p.obj; _v.copy(j.pos).sub(p.m.position); const L = _v.length(); p.m.lookAt(j.pos); p.m.position.addScaledVector(_v, Math.min(1, 230 * dt / (L || 1))); if (Sierra.on) Sierra.estela(p.m.position, 2); else if (Math.random() < dt * 40) particula(p.m.position.clone(), 0xe8e0d0, 1.2, 0.9, 1.6, 0.2); if (j.hp <= 0 || p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); } else if (L < 9) { scene.remove(p.m); G.proy.splice(i, 1); derribarCazaE(j, true); } continue; }
+      if (p.tipo === 'misil') { const j = p.obj; _v.copy(j.pos).sub(p.m.position); const L = _v.length(); p.m.lookAt(j.pos); p.m.position.addScaledVector(_v, Math.min(1, 230 * dt / (L || 1))); if (Sierra.estado) Sierra.estela(p.m.position, 2); else if (Math.random() < dt * 40) particula(p.m.position.clone(), 0xe8e0d0, 1.2, 0.9, 1.6, 0.2); if (j.hp <= 0 || p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); } else if (L < 9) { scene.remove(p.m); G.proy.splice(i, 1); derribarCazaE(j, true); } continue; }
       if (p.tipo === 'obusE') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); polvo(p.fin, 2, 1); const dj = dist2D(p.fin, P.pos); Snd.explosion(dj * 0.5, panDe(p.fin)); G.temblor = Math.max(G.temblor, clamp(1.2 - dj / 30, 0, 1)); if (dj < 5.5) herir(P, dj < 2.5 ? 55 : 30, p.de, false, false, 'contracarro'); } continue; }
       p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);
       if (p.tipo === 'bomba' && p.estela != null) { p.m.lookAt(_v.copy(p.m.position).add(p.v)); p.estela -= dt; if (p.estela <= 0) { p.estela = 0.05; particula(p.m.position.clone(), 0xffffff, 0.9, 0.5, 1.2, 0); } }
@@ -2725,7 +2725,7 @@
       cam.rotation.set(-0.18, menuT + Math.PI, 0); cam.fov = 60; cam.updateProjectionMatrix();
     }
     vm.visible = jugando && !(G && G.puestoJ);
-    if (!BOT.sinRender) { if (Sierra.on) Sierra.render(renderer, scene, cam, dtReal, jugando && G && G.caza && !G.caza.suelo ? clamp((G.caza.v - 50) / 45, 0, 1) : 0); else renderer.render(scene, cam); }
+    if (!BOT.sinRender) Sierra.render(renderer, scene, cam, dtReal, jugando && G && G.m.sierra && G.caza && !G.caza.suelo ? clamp((G.caza.v - 50) / 45, 0, 1) : 0);
   }
 
   // ---------- menús ----------

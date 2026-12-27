@@ -78,20 +78,21 @@ float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fra
 float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y); }
 float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+17.; a*=.5; } return s; }`;
   const CIELO = `
-uniform vec3 uSol;
-const vec3 SOLCOL=vec3(1.0,0.74,0.48);
+uniform vec3 uSol,uZen,uHor,uCal,uSolCol;
+#define SOLCOL uSolCol
 vec3 cielo(vec3 d){ float mu=max(dot(d,uSol),0.), y=max(d.y,0.);
-  vec3 zen=vec3(0.10,0.26,0.62), hor=vec3(0.56,0.69,0.84), cal=vec3(1.0,0.58,0.28);
+  vec3 zen=uZen, hor=uHor, cal=uCal;
   hor=mix(hor,cal,pow(mu,3.)*0.85);
   vec3 c=mix(hor,zen,pow(y,0.42));
   c+=cal*pow(mu,14.)*0.4*(1.-y);
   return c; }`;
   const FIN = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n';
-  const U = { uSol: { value: SOL }, uT: { value: 0 }, uFuego: { value: new C.Vector4(0, 0, 0, 0) } }; // uniformes compartidos
+  const U = { uSol: { value: SOL.clone() }, uT: { value: 0 }, uFuego: { value: new C.Vector4(0, 0, 0, 0) }, uZen: { value: new V3(0.10, 0.26, 0.62) }, uHor: { value: new V3(0.56, 0.69, 0.84) }, uCal: { value: new V3(1, 0.58, 0.28) }, uSolCol: { value: new V3(1, 0.74, 0.48) } }; // uniformes compartidos
+  const UC = () => ({ uSol: U.uSol, uZen: U.uZen, uHor: U.uHor, uCal: U.uCal, uSolCol: U.uSolCol });
 
   // ---------- terreno: roca, pasto y nieve generados en el shader, con relieve fino por derivadas ----------
   function matTerreno() {
-    return new C.ShaderMaterial({ uniforms: { uSol: U.uSol, uFuego: U.uFuego }, vertexColors: true, extensions: { derivatives: true },
+    return new C.ShaderMaterial({ uniforms: Object.assign(UC(), { uFuego: U.uFuego }), vertexColors: true, extensions: { derivatives: true },
       vertexShader: 'varying vec3 vW; varying vec3 vN; varying float vL; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normal; vL=color.r; gl_Position=projectionMatrix*viewMatrix*w; }',
       fragmentShader: 'varying vec3 vW; varying vec3 vN; varying float vL; uniform vec4 uFuego;' + RUIDO + CIELO + `
 void main(){ vec3 N=normalize(vN); float d=length(vW-cameraPosition), cerca=1.-smoothstep(120.,700.,d);
@@ -122,12 +123,12 @@ void main(){ vec3 N=normalize(vN); float d=length(vW-cameraPosition), cerca=1.-s
 
   // ---------- cielo ----------
   function boveda() {
-    const m = new C.Mesh(new C.SphereGeometry(6000, 32, 16), new C.ShaderMaterial({ uniforms: { uSol: U.uSol }, side: C.BackSide, depthWrite: false, fog: false,
+    const m = new C.Mesh(new C.SphereGeometry(6000, 32, 16), new C.ShaderMaterial({ uniforms: Object.assign(UC(), { uDisco: { value: 1 } }), side: C.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec3 vD;' + CIELO + `
+      fragmentShader: 'varying vec3 vD; uniform float uDisco;' + CIELO + `
 void main(){ vec3 d=normalize(vD); vec3 c=cielo(d); float mu=max(dot(d,uSol),0.);
-  c=mix(c,vec3(.50,.60,.72),smoothstep(0.,-.12,d.y));
-  c+=vec3(1.,.9,.7)*(smoothstep(.9994,.9998,mu)*14.+pow(mu,260.)*1.2); // disco y halo del sol
+  c=mix(c,uHor*.9,smoothstep(0.,-.12,d.y));
+  c+=vec3(1.,.9,.7)*(smoothstep(.9994,.9998,mu)*14.+pow(mu,260.)*1.2)*uDisco; // disco y halo del sol
   gl_FragColor=vec4(c,1.);` + FIN + '}' }));
     m.frustumCulled = false; m.renderOrder = -10; return m;
   }
@@ -188,10 +189,10 @@ void main(){ vec3 d=normalize(vD); vec3 c=cielo(d); float mu=max(dot(d,uSol),0.)
   // ---------- río: reflejo planar deformado por olas, Fresnel, brillo del sol y orilla más clara ----------
   function rio(scn) {
     const P = [], D = [], I = [], nz = 200, nx = 8;
-    for (let j = 0; j <= nz; j++) { const z = -GS / 2 + j * GS / nz, rx = rioX(z); for (let i = 0; i <= nx; i++) { const x = rx - 76 + i * 19; P.push(x, AGUA, z); D.push(AGUA - alto(x, z)); } }
+    if (HM) for (let j = 0; j <= nz; j++) { const z = -GS / 2 + j * GS / nz, rx = rioX(z); for (let i = 0; i <= nx; i++) { const x = rx - 76 + i * 19; P.push(x, AGUA, z); D.push(AGUA - alto(x, z)); } }
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2); }
     const g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(P, 3)); g.setAttribute('aProf', new C.Float32BufferAttribute(D, 1)); g.setIndex(I); g.computeBoundingSphere();
-    const mat = new C.ShaderMaterial({ uniforms: { uSol: U.uSol, uT: U.uT, uFuego: U.uFuego, tRefl: { value: null }, uTexM: { value: new C.Matrix4() }, uRefl: { value: 0 } }, toneMapped: false,
+    const mat = new C.ShaderMaterial({ uniforms: Object.assign(UC(), { uT: U.uT, uFuego: U.uFuego, tRefl: { value: null }, uTexM: { value: new C.Matrix4() }, uRefl: { value: 0 } }), toneMapped: false,
       vertexShader: 'attribute float aProf; uniform mat4 uTexM; varying vec3 vW; varying vec4 vR; varying float vP; void main(){ vW=position; vP=aProf; vR=uTexM*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
       fragmentShader: 'varying vec3 vW; varying vec4 vR; varying float vP; uniform sampler2D tRefl; uniform float uT,uRefl; uniform vec4 uFuego;' + RUIDO + CIELO + `
 vec2 ola(vec2 p,vec2 d,float f,float v,float a){ return d*cos(dot(p,d)*f+uT*v)*a; }
@@ -208,6 +209,12 @@ void main(){ vec2 p=vW.xz; float dist=length(vW-cameraPosition), at=1./(1.+dist*
   vec3 rf=reflect(-V,N), lf=uFuego.xyz-vW; c+=vec3(1.,.5,.18)*uFuego.w*.02*pow(max(dot(rf,normalize(lf)),0.),30.)/(1.+length(lf)*.004);
   gl_FragColor=vec4(c,1.);` + FIN + '}' });
     const m = new C.Mesh(g, mat); m.frustumCulled = false; scn.add(m); return m;
+  }
+  function mar(scn, a, alto) { // lámina de agua rectangular con el mismo material del río: mar abierto y puerto
+    const nx = 48, nz = 24, P = [], D = [], I = [];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(a.x0, a.x1, i / nx), z = lerp(a.z0, a.z1, j / nz); P.push(x, a.y, z); D.push(a.fondo ? Math.max(-1, a.y - alto(x, z)) : 6); }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; I.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2); }
+    const r = rio(scn), g = new C.BufferGeometry(); g.setAttribute('position', new C.Float32BufferAttribute(P, 3)); g.setAttribute('aProf', new C.Float32BufferAttribute(D, 1)); g.setIndex(I); r.geometry.dispose(); r.geometry = g; return r;
   }
 
   // ---------- texturas 3D de ruido para las nubes (se calculan una vez) ----------
@@ -245,7 +252,7 @@ vec3 rayo(vec2 uv,out float k){ vec4 v=uInvP*vec4(uv*2.-1.,1.,1.); vec3 d=v.xyz/
     const quad = new C.Mesh(new C.PlaneGeometry(2, 2), null), esc = new C.Scene(), camQ = new C.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; esc.add(quad);
     const comun = () => ({ tProf: { value: null }, uNF: { value: new C.Vector2(0.4, 9000) }, uInvP: { value: new C.Matrix4() }, uCamW: { value: new C.Matrix4() } });
     const t3 = ruido3D();
-    const mNub = new C.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: Object.assign(comun(), { uSol: U.uSol, uT: U.uT, uFuego: U.uFuego, tF: { value: t3.forma }, tD: { value: t3.fino }, uCam: { value: new V3() }, uPasos: { value: 14 }, uRes: { value: new C.Vector2(1, 1) } }),
+    const mNub = new C.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: Object.assign(comun(), UC(), { uT: U.uT, uFuego: U.uFuego, tF: { value: t3.forma }, tD: { value: t3.fino }, uCam: { value: new V3() }, uPasos: { value: 14 }, uRes: { value: new C.Vector2(1, 1) } }),
       vertexShader: VQ, fragmentShader: 'precision highp sampler3D; varying vec2 vUv; uniform sampler3D tF,tD; uniform vec3 uCam; uniform float uT,uPasos; uniform vec4 uFuego; uniform vec2 uRes;' + PROF + RUIDO + CIELO + `
 float dens(vec3 p,float capa,bool fino){
   float y0=capa<.5?24.:420., y1=capa<.5?118.:620., hh=(p.y-y0)/(y1-y0);
@@ -277,8 +284,8 @@ void main(){ float k; vec3 rd=rayo(vUv,k); float z=texture2D(tProf,vUv).x; float
       fragmentShader: 'varying vec2 vUv; uniform sampler2D t; uniform vec2 uPx; void main(){ vec3 c=vec3(0.); for(int j=0;j<2;j++) for(int i=0;i<2;i++) c+=max(texture2D(t,vUv+(vec2(float(i),float(j))-.5)*uPx*2.).rgb-1.05,0.); gl_FragColor=vec4(c*.25,1.); }' });
     const mBlur = new C.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uD: { value: new C.Vector2() } }, vertexShader: VQ,
       fragmentShader: 'varying vec2 vUv; uniform sampler2D t; uniform vec2 uD; void main(){ vec3 c=texture2D(t,vUv).rgb*.227; c+=(texture2D(t,vUv+uD*1.38).rgb+texture2D(t,vUv-uD*1.38).rgb)*.316; c+=(texture2D(t,vUv+uD*3.23).rgb+texture2D(t,vUv-uD*3.23).rgb)*.070; gl_FragColor=vec4(c,1.); }' });
-    const mFin = new C.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: Object.assign(comun(), { uSol: U.uSol, uT: U.uT, tEsc: { value: null }, tNub: { value: null }, tBloom: { value: null }, uVel: { value: 0 }, uCentro: { value: new C.Vector2(0.5, 0.5) }, uRes: { value: new C.Vector2(1, 1) }, uNubes: { value: 1 }, uBloom: { value: 1 } }),
-      vertexShader: VQ, fragmentShader: 'varying vec2 vUv; uniform sampler2D tEsc,tNub,tBloom; uniform float uVel,uT,uNubes,uBloom; uniform vec2 uCentro,uRes;' + PROF + RUIDO + CIELO + `
+    const mFin = new C.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: Object.assign(comun(), UC(), { uBruma: { value: new C.Vector2(0.00038, 0.93) }, uT: U.uT, tEsc: { value: null }, tNub: { value: null }, tBloom: { value: null }, uVel: { value: 0 }, uCentro: { value: new C.Vector2(0.5, 0.5) }, uRes: { value: new C.Vector2(1, 1) }, uNubes: { value: 1 }, uBloom: { value: 1 } }),
+      vertexShader: VQ, fragmentShader: 'varying vec2 vUv; uniform sampler2D tEsc,tNub,tBloom; uniform float uVel,uT,uNubes,uBloom; uniform vec2 uCentro,uRes,uBruma;' + PROF + RUIDO + CIELO + `
 void main(){ vec2 uv=vUv; float z=texture2D(tProf,uv).x, vz=viewZ(uv); float asp=uRes.x/uRes.y;
   // desenfoque de movimiento desde el punto de fuga: fuerte en los bordes, nada en el centro ni sobre el caza (lo cercano queda nítido)
   vec2 dir=uv-uCentro; float r=length(dir*vec2(asp,1.));
@@ -286,8 +293,8 @@ void main(){ vec2 uv=vUv; float z=texture2D(tProf,uv).x, vz=viewZ(uv); float asp
   vec3 c0=texture2D(tEsc,uv).rgb, c=c0;
   if(f>.002){ for(int i=1;i<6;i++){ vec2 u=uv-dir*f*.042*(float(i)+h21(uv*uRes)-.5)/5.; c+= viewZ(u)<60.? c0 : texture2D(tEsc,u).rgb; } c/=6.; }
   // perspectiva aérea: lo lejano pierde contraste y se tiñe con el color del cielo en esa dirección
-  if(z<.99999){ float k; vec3 rd=rayo(uv,k); float d=vz*k; float t=1.-exp(-d*.00038);
-    vec3 bruma=cielo(normalize(vec3(rd.x,.05,rd.z)))*.82; c=mix(c,bruma,t*.93); }
+  if(z<.99999&&uBruma.y>0.){ float k; vec3 rd=rayo(uv,k); float d=vz*k; float t=1.-exp(-d*uBruma.x);
+    vec3 bruma=cielo(normalize(vec3(rd.x,.05,rd.z)))*.82; c=mix(c,bruma,t*uBruma.y); }
   if(uNubes>.5){ vec2 px=1.5/uRes; vec4 n=(texture2D(tNub,uv+px)+texture2D(tNub,uv-px)+texture2D(tNub,uv+vec2(px.x,-px.y))+texture2D(tNub,uv+vec2(-px.x,px.y)))*.25; c=c*n.a+n.rgb; }
   if(uBloom>.5) c+=texture2D(tBloom,uv).rgb*1.1;
   c=min(c,vec3(1.))+ (1.-exp(-max(c-1.,0.)))*.35; // lo que pasa de 1 (llamas) satura suave
@@ -305,17 +312,17 @@ void main(){ vec2 uv=vUv; float z=texture2D(tProf,uv).x, vz=viewZ(uv); float asp
   const OPC = { nubes: true, reflejo: true, bloom: true, blur: true, baja: false }; // interruptores: sirven para medir qué cuesta cada cosa
   function reflejo(renderer, scn, cam) { // dibuja la escena con la cámara reflejada bajo el agua (plano y = AGUA)
     const Pp = post, v = Pp.camR, n = _v2.set(0, 1, 0);
-    cam.getWorldPosition(_v); _v.y = 2 * AGUA - _v.y; v.position.copy(_v);
-    _m.extractRotation(cam.matrixWorld); const la = new V3(0, 0, -1).applyMatrix4(_m).add(cam.getWorldPosition(new V3())); la.y = 2 * AGUA - la.y;
+    const AG = E.aguaY; cam.getWorldPosition(_v); _v.y = 2 * AG - _v.y; v.position.copy(_v);
+    _m.extractRotation(cam.matrixWorld); const la = new V3(0, 0, -1).applyMatrix4(_m).add(cam.getWorldPosition(new V3())); la.y = 2 * AG - la.y;
     v.up.set(0, 1, 0).applyMatrix4(_m).reflect(n); v.lookAt(la); v.near = cam.near; v.far = cam.far; v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert(); v.projectionMatrix.copy(cam.projectionMatrix);
     E.rio.material.uniforms.uTexM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
     // plano de recorte oblicuo: nada de lo que queda bajo el agua entra en el reflejo
-    _pl.setFromNormalAndCoplanarPoint(n, _v.set(0, AGUA + 0.05, 0)); _pl.applyMatrix4(v.matrixWorldInverse); _cp.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
+    _pl.setFromNormalAndCoplanarPoint(n, _v.set(0, AG + 0.05, 0)); _pl.applyMatrix4(v.matrixWorldInverse); _cp.set(_pl.normal.x, _pl.normal.y, _pl.normal.z, _pl.constant);
     const pm = v.projectionMatrix.elements; _q.x = (Math.sign(_cp.x) + pm[8]) / pm[0]; _q.y = (Math.sign(_cp.y) + pm[9]) / pm[5]; _q.z = -1; _q.w = (1 + pm[10]) / pm[14];
     _cp.multiplyScalar(2 / _cp.dot(_q)); pm[2] = _cp.x; pm[6] = _cp.y; pm[10] = _cp.z + 1; pm[14] = _cp.w;
-    const sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; E.rio.visible = false; E.part.visible = false; if (OPC.baja) E.ocultaPinos(true);
+    const sa = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; E.rio.visible = false; E.part.visible = false; if (OPC.baja && E.ocultaPinos) E.ocultaPinos(true);
     renderer.setRenderTarget(Pp.R); renderer.clear(); renderer.render(scn, v);
-    renderer.shadowMap.autoUpdate = sa; E.rio.visible = true; E.part.visible = true; if (OPC.baja) E.ocultaPinos(false);
+    renderer.shadowMap.autoUpdate = sa; E.rio.visible = true; E.part.visible = true; if (OPC.baja && E.ocultaPinos) E.ocultaPinos(false);
   }
   function render(renderer, scn, cam, dt, vel) {
     const Pp = creaPost(renderer); U.uT.value += dt; if (E) { E.cielo.position.copy(cam.position); avanza(dt, cam); }
@@ -323,16 +330,20 @@ void main(){ vec2 uv=vUv; float z=texture2D(tProf,uv).x, vz=viewZ(uv); float asp
     renderer.getDrawingBufferSize(_sz); const w = _sz.x, h = _sz.y, cal = OPC.baja ? 'b' : 'a';
     if (w !== Pp.w || h !== Pp.h || cal !== Pp.cal) { Pp.w = w; Pp.h = h; Pp.cal = cal; const k = OPC.baja ? 3 : 2; // nubes y reflejo a media resolución (a un tercio en modo rendimiento)
       Pp.A.setSize(w, h); Pp.N.setSize(Math.ceil(w / k), Math.ceil(h / k)); Pp.R.setSize(Math.ceil(w / k), Math.ceil(h / k)); Pp.B1.setSize(Math.ceil(w / 4), Math.ceil(h / 4)); Pp.B2.setSize(Math.ceil(w / 4), Math.ceil(h / 4)); }
-    const rm = E.rio.material.uniforms, veRio = OPC.reflejo && cam.position.y < 700;
-    if (veRio) { reflejo(renderer, scn, cam); rm.tRefl.value = Pp.R.texture; rm.uRefl.value = 1; } else rm.uRefl.value = 0;
+    if (E.rio) { const rm = E.rio.material.uniforms, A = E.zona; // el reflejo solo se dibuja con el agua cerca; en tierra, además, solo con gráficos altos
+      let veRio = OPC.reflejo && cam.position.y < 700;
+      if (A && veRio) { const dx = Math.min(A.x1, Math.max(A.x0, cam.position.x)) - cam.position.x, dz = Math.min(A.z1, Math.max(A.z0, cam.position.z)) - cam.position.z, d = Math.hypot(dx, dz); cam.getWorldDirection(_v); // a pie: agua a menos de 150 m y delante de la cámara
+        veRio = !OPC.baja && cam.position.y > E.aguaY + 0.3 && d < 150 && (d < 4 || (dx * _v.x + dz * _v.z) / d > 0.25); }
+      if (veRio) { reflejo(renderer, scn, cam); rm.tRefl.value = Pp.R.texture; rm.uRefl.value = 1; } else rm.uRefl.value = 0; }
     renderer.setRenderTarget(Pp.A); renderer.clear(); renderer.render(scn, cam);
     const pasa = (mat, dest) => { Pp.quad.material = mat; renderer.setRenderTarget(dest); renderer.render(Pp.esc, Pp.camQ); };
     const pone = u => { u.tProf.value = Pp.A.depthTexture; u.uNF.value.set(cam.near, cam.far); u.uInvP.value.copy(cam.projectionMatrixInverse); u.uCamW.value.copy(cam.matrixWorld); };
-    if (OPC.nubes) { const u = Pp.mNub.uniforms; pone(u); u.uCam.value.copy(cam.position); u.uPasos.value = OPC.baja ? 9 : 14; u.uRes.value.set(Pp.N.width, Pp.N.height); pasa(Pp.mNub, Pp.N); }
-    const bl = OPC.bloom && Pp.flot;
+    const nub = OPC.nubes && E.nubes;
+    if (nub) { const u = Pp.mNub.uniforms; pone(u); u.uCam.value.copy(cam.position); u.uPasos.value = OPC.baja ? 9 : 14; u.uRes.value.set(Pp.N.width, Pp.N.height); pasa(Pp.mNub, Pp.N); }
+    const bl = OPC.bloom && Pp.flot && !(OPC.baja && !E.nubes);
     if (bl) { Pp.mBri.uniforms.t.value = Pp.A.texture; Pp.mBri.uniforms.uPx.value.set(1 / w, 1 / h); pasa(Pp.mBri, Pp.B1);
       Pp.mBlur.uniforms.t.value = Pp.B1.texture; Pp.mBlur.uniforms.uD.value.set(4 / w, 0); pasa(Pp.mBlur, Pp.B2); Pp.mBlur.uniforms.t.value = Pp.B2.texture; Pp.mBlur.uniforms.uD.value.set(0, 4 / h); pasa(Pp.mBlur, Pp.B1); }
-    const u = Pp.mFin.uniforms; pone(u); u.tEsc.value = Pp.A.texture; u.tNub.value = Pp.N.texture; u.tBloom.value = Pp.B1.texture; u.uNubes.value = OPC.nubes ? 1 : 0; u.uBloom.value = bl ? 1 : 0; u.uRes.value.set(w, h);
+    const u = Pp.mFin.uniforms; pone(u); u.tEsc.value = Pp.A.texture; u.tNub.value = Pp.N.texture; u.tBloom.value = Pp.B1.texture; u.uNubes.value = nub ? 1 : 0; u.uBruma.value.copy(E.bruma); u.uBloom.value = bl ? 1 : 0; u.uRes.value.set(w, h);
     u.uVel.value = OPC.blur ? Math.min(1, Math.max(0, vel || 0)) : 0; if (E.fuga) u.uCentro.value.copy(E.fuga);
     pasa(Pp.mFin, null);
   }
@@ -348,7 +359,7 @@ void main(){ vec2 uv=vUv; float z=texture2D(tProf,uv).x, vz=viewZ(uv); float asp
 void main(){ float t=uT-aDat.x, e=t/aDat.y; vE=e; vTipo=aDat.w; vC=aCol;
   if(e<0.||e>=1.){ gl_Position=vec4(2.,2.,2.,1.); gl_PointSize=0.; return; }
   vec3 p=position; float tam=aDat.z;
-  if(aDat.w<1.5){ p+=aVel*(1.-exp(-1.4*t))/1.4; tam*=1.+aCol.a*e; } // humo y fuego: se frenan y crecen
+  if(aDat.w<1.5||aDat.w>3.5){ p+=aVel*(1.-exp(-1.4*t))/1.4; tam*=1.+aCol.a*e; } // humo y fuego: se frenan y crecen
   else { p+=aVel*t; p.y-=4.9*t*t; if(aDat.w<2.5) tam*=1.-e*.7; } // chispas y pedazos: caen con la gravedad
   vec4 mv=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=clamp(tam*uEsc/max(-mv.z,.1),0.,300.);
   vGiro=t*(3.+fract(aDat.x*7.31)*9.); }`,
@@ -359,6 +370,7 @@ void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); vec4 o;
   else if(vTipo<1.5){ if(r>1.) discard; float n=vn(q*2.6+vC.rg*17.-vE*2.), fo=(1.-r)*(.55+.45*n);
     vec3 c=vE<.22? mix(vec3(7.,5.5,2.4),vec3(4.5,1.7,.3),vE/.22) : mix(vec3(4.5,1.7,.3),vec3(.06,.05,.05),smoothstep(.22,.6,vE)); // amarillo → naranja → humo oscuro
     float hu=smoothstep(.25,.6,vE), a=fo*fo*(1.-vE*vE); o=vec4(c*a*mix(1.,.8,hu),a*hu*.85); }
+  else if(vTipo>3.5){ float fo=max(0.,1.-r); o=vec4(vC.rgb*2.6*fo*fo*(1.-vE),0.); } // destello de color: fogonazos
   else if(vTipo<2.5){ float fo=max(0.,1.-r); o=vec4(vec3(6.,3.,.9)*fo*fo*(1.-vE),0.); } // chispas
   else { float cg=cos(vGiro),sg=sin(vGiro); vec2 u=vec2(q.x*cg-q.y*sg,q.x*sg+q.y*cg); if(abs(u.x)>.62||abs(u.y)>.3*abs(cos(vGiro*.7))+.08) discard;
     float a=1.-smoothstep(.8,1.,vE); o=vec4(vC.rgb*(.6+.5*u.y)*a,a); } // pedazos que giran
@@ -371,7 +383,7 @@ void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); vec4 o;
   }
   const _c = new C.Color(), rnd = (a, b) => a + Math.random() * (b - a);
   // sustituye a los «sprites» del resto del juego: mismo aspecto de llamada, pero va al búfer de la GPU
-  function particula(pos, color, tam, vida, crece, vy, aditivo) { _c.set(color).convertSRGBToLinear(); emite(pos.x, pos.y, pos.z, rnd(-0.4, 0.4), (vy || 0) + rnd(0, 0.4), rnd(-0.4, 0.4), vida * (aditivo ? 1.6 : 1.5), tam, aditivo ? 1 : 0, _c.r, _c.g, _c.b, crece || 1); }
+  function particula(pos, color, tam, vida, crece, vy, aditivo) { _c.set(color).convertSRGBToLinear(); const dest = aditivo && vida < 0.45; emite(pos.x, pos.y, pos.z, dest ? 0 : rnd(-0.4, 0.4), (vy || 0) + (dest ? 0 : rnd(0, 0.4)), dest ? 0 : rnd(-0.4, 0.4), vida * (dest ? 1 : aditivo ? 1.6 : 1.5), tam, dest ? 4 : aditivo ? 1 : 0, _c.r, _c.g, _c.b, crece || 1); }
   function estela(p, n) { for (let i = 0; i < (n || 1); i++) emite(p.x + rnd(-0.3, 0.3), p.y + rnd(-0.3, 0.3), p.z + rnd(-0.3, 0.3), rnd(-0.8, 0.8), rnd(0.1, 1), rnd(-0.8, 0.8), rnd(2.2, 3.6), rnd(1.6, 2.4), 0, 0.82, 0.8, 0.76, 3.4); }
   function explota(p, r) { // bola de fuego, chispas con gravedad, pedazos que giran y humo; además ilumina nubes, agua y caza
     if (!E) return; const k = OPC.baja ? 0.5 : 1;
@@ -476,16 +488,53 @@ void main(){ float s=vUv.y, lat=.82+.18*sin(uT*41.+s*8.);
     const cielo = boveda(); scn.add(cielo);
     const nPinos = pinos(scn, m, baja ? 2000 : 3800) + pinos(scn, m, baja ? 1400 : 2600, true);
     const r = rio(scn), part = particulas(scn);
+    U.uSol.value.copy(SOL); U.uZen.value.set(0.10, 0.26, 0.62); U.uHor.value.set(0.56, 0.69, 0.84); U.uCal.value.set(1, 0.58, 0.28); U.uSolCol.value.set(1, 0.74, 0.48);
     refs.sun.color.setRGB(1.0, 0.74, 0.48); refs.sun.intensity = 2.6; refs.solDir.copy(SOL); refs.hemi.color.setRGB(0.42, 0.58, 0.9); refs.hemi.groundColor.setRGB(0.2, 0.18, 0.12); refs.hemi.intensity = 0.75;
-    E = { cielo, rio: r, part, fuego: U.uFuego.value, flare: refs.flare, nPinos, fuga: new C.Vector2(0.5, 0.5), ocultaPinos: v => scn.children.forEach(o => { if (o.userData.pino) o.visible = !v; }) };
+    E = { nubes: true, bruma: new C.Vector2(0.00038, 0.93), aguaY: AGUA, cielo, rio: r, part, fuego: U.uFuego.value, flare: refs.flare, nPinos, fuga: new C.Vector2(0.5, 0.5), ocultaPinos: v => scn.children.forEach(o => { if (o.userData.pino) o.visible = !v; }) };
     E.fuego.set(0, 0, 0, 0);
     return E;
+  }
+  // misiones de tierra: el mismo cielo, las mismas partículas, la misma bruma y el mismo etalonaje, sin nubes volumétricas
+  function tierra(scn, m, refs, o, baja) {
+    OPC.baja = !!baja; const lin = h => new C.Color(h).convertSRGBToLinear(), z = lin(o.top), h = lin(o.cielo);
+    U.uSol.value.copy(refs.solDir); U.uZen.value.set(z.r, z.g, z.b); U.uHor.value.set(h.r, h.g, h.b);
+    if (o.noche) U.uCal.value.set(h.r * 1.6, h.g * 1.6, h.b * 1.7); else if (o.siroco) U.uCal.value.set(h.r * 1.1, h.g * 1.05, h.b); else if (o.tarde) U.uCal.value.set(1, 0.5, 0.2); else U.uCal.value.set(1, 0.88, 0.66);
+    U.uSolCol.value.set(refs.sun.color.r, refs.sun.color.g, refs.sun.color.b); if (o.noche) U.uSolCol.value.multiplyScalar(0.25);
+    if (o.domo) scn.remove(o.domo);
+    const cielo = boveda(); cielo.scale.setScalar(0.128); cielo.material.uniforms.uDisco.value = 0; scn.add(cielo);
+    const part = particulas(scn); let r = null;
+    if (o.agua) { r = mar(scn, o.agua, o.alto); scn.remove(o.agua.malla); }
+    E = { nubes: false, bruma: new C.Vector2(o.noche || o.siroco ? 0 : m.mapa ? 0.0022 : 0.0016, o.noche || o.siroco ? 0 : 0.42), aguaY: o.agua ? o.agua.y : 0, zona: o.agua, cielo, rio: r, part, fuego: U.uFuego.value, flare: refs.flare, fuga: new C.Vector2(0.5, 0.5) };
+    E.fuego.set(0, 0, 0, 0);
+    return E;
+  }
+  // suelo de las misiones de tierra: material PBR con el color por vértice de siempre y, encima, detalle generado en el shader
+  // (manchas a varias escalas, guijarros y relieve fino cerca de la cámara)
+  function matSuelo(mapa, ciudad) {
+    const mt = new C.MeshStandardMaterial({ vertexColors: true, map: mapa, roughness: 0.96, metalness: 0 });
+    mt.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; float gHs,gPi;' + RUIDO)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+  { float d=length(vWp-cameraPosition), ce=1.-smoothstep(22.,130.,d);
+    float n1=fbm(vWp.xz*.06), n2=fbm(vWp.xz*.85), n3=vn(vWp.xz*7.);
+    gPi=smoothstep(.60,.70,n2)*ce*${ciudad ? '0.' : '1.'}; // guijarros y piedra suelta
+    diffuseColor.rgb*=(.84+.32*n1)*(1.+(n3-.5)*.16*ce);
+    diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.64,.62),gPi*.65);
+    gHs=((n2*.7+n3*.3)*${ciudad ? '.35' : '1.'}+gPi*.6)*ce; }`)
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor-gPi*.22,.3,1.);')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition), r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1);
+    normal=normalize(abs(det)*normal-sign(det)*(dFdx(gHs)*r1+dFdy(gHs)*r2)*.05); }`);
+    };
+    return mt;
   }
   function avanza(dt, cam) {
     const pt = E.part; if (pt.userData.sucio) { const a = pt.geometry.attributes; a.position.needsUpdate = a.aVel.needsUpdate = a.aDat.needsUpdate = a.aCol.needsUpdate = true; pt.userData.sucio = false; }
     pt.material.uniforms.uEsc.value = (post && post.h ? post.h : 700) / (2 * Math.tan(cam.fov * Math.PI / 360));
     E.fuego.w *= Math.exp(-dt * 3.2); if (E.fuego.w < 0.02) E.fuego.w = 0;
-    E.flare.position.set(E.fuego.x, E.fuego.y, E.fuego.z); E.flare.color.setRGB(1, 0.5, 0.2); E.flare.intensity = E.fuego.w * 0.6; E.flare.distance = 700;
+    if (E.fuego.w > 0.05) { if (!E.fMio) { E.fMio = true; E.fCol = E.flare.color.clone(); E.fDist = E.flare.distance; } E.flare.position.set(E.fuego.x, E.fuego.y, E.fuego.z); E.flare.color.setRGB(1, 0.5, 0.2); E.flare.intensity = E.fuego.w * (E.nubes ? 0.6 : 0.22); E.flare.distance = E.nubes ? 700 : 90; }
+    else if (E.fMio) { E.fMio = false; E.flare.intensity = 0; E.flare.color.copy(E.fCol); E.flare.distance = E.fDist; } // el fogonazo alumbra un instante y devuelve la luz a quien la usaba (bengalas)
   }
-  return { get on() { return on; }, get estado() { return E; }, get post() { return post; }, OPC, AGUA, SOL, prepara, viste, alto, luz, rioX, matTerreno, render, particula, estela, explota, emite, caza, actualizaCaza };
+  return { get on() { return on; }, get estado() { return E; }, get post() { return post; }, OPC, AGUA, SOL, prepara, viste, tierra, matSuelo, alto, luz, rioX, matTerreno, render, particula, estela, explota, emite, caza, actualizaCaza };
 })();

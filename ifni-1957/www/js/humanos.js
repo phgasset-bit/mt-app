@@ -37,18 +37,46 @@ const Humanos = (() => {
     return geos[nombre] = g;
   }
   // paleta: objeto {indice de material: color hex}; el resto toma el color base
+  // ---------- caras: cada soldado tiene la suya ----------
+  // Los rasgos salen de una semilla: se deforma la cabeza base (mandíbula, mentón, nariz, pómulos, cejas, labios) y se pinta la piel
+  // (sombra de barba, color en mejillas y nariz, ojeras, frente curtida). No añade datos al juego: se calcula al crear el soldado.
+  const HC = [0, 1.67, 0], ES_CABEZA = /^(cabeza_|moro_(turbante|gorro|capucha))/;
+  const az = (s, n) => { const x = Math.sin(s * 127.1 + n * 311.7) * 43758.5453; return x - Math.floor(x); }, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const bola = (x, y, z, cx, cy, cz, r) => { const d = Math.hypot(x - cx, y - cy, z - cz) / r; return d >= 1 ? 0 : (1 - d * d) * (1 - d * d); };
+  function rasgos(sem, moro) { const k = moro ? 0.65 : 1, u = n => (az(sem, n) * 2 - 1) * k; // con tocado ceñido a la cara, menos margen
+    return { mand: u(1) * 0.15 - 0.03, menton: u(2), nariz: u(3), narizA: u(4), pom: u(5), ceja: u(6), labio: u(7), cara: u(8) * 0.07, largo: u(12) * 0.09, tono: 1 + (az(sem, 13) - 0.5) * 0.2, edad: az(sem, 9), sombra: az(sem, 10), rojo: az(sem, 11) }; }
+  function deforma(pos, R) { const p = new Float32Array(pos);
+    for (let i = 0; i < p.length; i += 3) { let x = p[i] - HC[0], y = p[i + 1] - HC[1], z = p[i + 2] - HC[2]; if (y > 0.07 || y < -0.16 || z > 0.03) continue; // solo la cara: ni cráneo, ni nuca, ni cuello
+      const fr = sm(0.03, -0.02, z) * sm(0.07, 0.04, y) * sm(-0.16, -0.125, y);
+      const baja = sm(-0.02, -0.085, y); x *= 1 + (R.mand * baja + R.cara) * fr; if (y < 0) y *= 1 + R.largo * fr;                              // mandíbula ancha o afilada, cara ancha o estrecha
+      const men = bola(x, y, z, 0, -0.098, -0.078, 0.05); y -= R.menton * 0.016 * men; z -= R.menton * 0.011 * men; // mentón largo y saliente, o corto
+      const nar = bola(x, y, z, 0, -0.018, -0.108, 0.034); z -= R.nariz * 0.013 * nar; y -= R.nariz * 0.007 * nar; x *= 1 + R.narizA * 0.4 * nar; // nariz larga o chata, fina o ancha
+      for (const l of [-1, 1]) { x += l * R.pom * 0.008 * bola(x, y, z, l * 0.05, -0.008, -0.062, 0.035); z -= R.ceja * 0.006 * bola(x, y, z, l * 0.034, 0.032, -0.09, 0.028); } // pómulos y arco de las cejas
+      const lab = bola(x, y, z, 0, -0.052, -0.096, 0.026); z -= R.labio * 0.005 * lab;
+      p[i] = x + HC[0]; p[i + 1] = y + HC[1]; p[i + 2] = z + HC[2]; }
+    return p; }
+  // devuelve [oscurecer, tinte rojo, tinte azulado de barba] para un punto de piel de la cara
+  function pinta(x, y, z, R, afeitado) { x -= HC[0]; y -= HC[1]; z -= HC[2]; if (z > 0.035 || y < -0.15) return null;
+    const fr = sm(0.035, -0.03, z), ax = Math.abs(x);
+    const barba = afeitado ? sm(-0.022, -0.05, y - 0.5 * Math.max(0, ax - 0.03)) * sm(-0.145, -0.118, y) * fr * (1 - bola(x, y, z, 0, -0.052, -0.098, 0.02)) * (0.35 + 0.65 * R.sombra) : 0;
+    const mej = bola(ax, y, z, 0.042, -0.022, -0.072, 0.034) * fr, nar = bola(x, y, z, 0, -0.026, -0.112, 0.02), oj = bola(ax, y, z, 0.032, -0.008, -0.088, 0.016), fre = sm(0.035, 0.06, y) * fr;
+    const surco = R.edad > 0.55 ? bola(ax, y, z, 0.026, -0.038, -0.094, 0.012) * (R.edad - 0.55) * 1.6 : 0; // surco junto a la boca en los veteranos
+    return [oj * 0.3 + surco * 0.4 + fre * 0.08 * R.edad, (mej * 0.8 + nar) * (0.35 + 0.65 * R.rojo), barba]; }
   function geometria(nombre, paleta) {
-    const b = base(nombre), g = new C.BufferGeometry();
+    const b = base(nombre), g = new C.BufferGeometry(), cab = ES_CABEZA.test(nombre) && paleta && paleta.sem != null, R = cab ? rasgos(paleta.sem, /^moro_/.test(nombre)) : null;
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, b.attributes[k]);
+    if (cab) g.setAttribute('position', new C.BufferAttribute(deforma(b.attributes.position.array, R), 3)); // las normales de la base valen: el cambio es de milímetros
     g.setIndex(b.index); g.boundingSphere = b.boundingSphere;
     const m = b.userData.mat, mz = b.userData.mez, p = b.attributes.position.array, col = new Float32Array(m.length * 3), cache = {};
-    const piel = lin(paleta && paleta[0] != null ? paleta[0] : BASE[0]);
+    const piel = lin(paleta && paleta[0] != null ? paleta[0] : BASE[0]), afe = /_(ninguna|bigote)(_|$)/.test(nombre); if (paleta && paleta.sem != null) piel.multiplyScalar(1 + (az(paleta.sem, 13) - 0.5) * 0.2);
     for (let i = 0; i < m.length; i++) {
       const id = m[i]; const c = cache[id] || (cache[id] = lin(paleta && paleta[id] != null ? paleta[id] : BASE[id] != null ? BASE[id] : 0xff00ff));
       // variación suave para que piel y tela no parezcan plástico
       const n = 0.97 + 0.06 * (Math.sin(p[i * 3] * 41.7 + p[i * 3 + 1] * 27.3) * Math.sin(p[i * 3 + 2] * 33.1 + p[i * 3 + 1] * 19.9) * 0.5 + 0.5);
       const k = id === 8 || id === 9 || id === 16 ? 1 : n, t = mz[i] / 255, s = piel;
       col[i * 3] = (s.r + (c.r - s.r) * t) * k; col[i * 3 + 1] = (s.g + (c.g - s.g) * t) * k; col[i * 3 + 2] = (s.b + (c.b - s.b) * t) * k;
+      if (cab && (id === 0 || t < 0.6)) { const q = pinta(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], R, afe); if (q) { const w = id === 0 ? 1 : 1 - t / 0.6, o = 1 - q[0] * w, ro = q[1] * w, ba = q[2] * w * 0.85;
+        col[i * 3] = col[i * 3] * o * (1 + 0.16 * ro) * (1 - 0.42 * ba); col[i * 3 + 1] = col[i * 3 + 1] * o * (1 - 0.14 * ro) * (1 - 0.36 * ba); col[i * 3 + 2] = col[i * 3 + 2] * o * (1 - 0.16 * ro) * (1 - 0.26 * ba); } }
     }
     g.setAttribute('color', new C.BufferAttribute(col, 3));
     // cuánto de tela tiene cada vértice (el resto es piel, pelo, cuero o metal): la trama y el polvo solo se pintan ahí
@@ -139,19 +167,19 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   const BARBAS = ['ninguna', 'bigote', 'corta', 'gastador'];
   // 2027: uniforme árido actual, botas claras y casco para todos
   function legionarioHoy(k) {
-    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3], 1: [0x8f8a66, 0x89845f, 0x948e6c][k % 3], 2: [0x86815c, 0x8c8762][k % 2], 3: 0x5c5640, 4: 0x8a7450, 5: 0x86815c, 13: 0x7b775a, 10: 0x2a2a2a, camo: true };
+    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3], 1: [0x8f8a66, 0x89845f, 0x948e6c][k % 3], 2: [0x86815c, 0x8c8762][k % 2], 3: 0x5c5640, 4: 0x8a7450, 5: 0x86815c, 13: 0x7b775a, 10: 0x2a2a2a, camo: true, sem: k + 0.37 };
     return crear(['cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', 'casco_baja'].map(nivel), paleta);
   }
   // 2027: combatientes irregulares con ropa de faena mezclada
   function combatienteHoy(k) {
     const r = (n, q) => (k * q + 5) % n;
-    const paleta = { 0: PIEL_MORO[r(5, 3)], 6: [0x1a120c, 0x2a1c12][k % 2], 1: [0x4a4f3a, 0x2e3030, 0x6b6450, 0x3c4654, 0x5a4a3a][r(5, 7)], 2: [0x3a3d30, 0x55503c, 0x2a2c2e, 0x4a4a44][r(4, 3)], 3: 0x2a2620, 4: 0x1c1a18, 5: [0x3a3d30, 0x55503c][k % 2], 13: 0x3e4234 };
+    const paleta = { 0: PIEL_MORO[r(5, 3)], 6: [0x1a120c, 0x2a1c12][k % 2], 1: [0x4a4f3a, 0x2e3030, 0x6b6450, 0x3c4654, 0x5a4a3a][r(5, 7)], 2: [0x3a3d30, 0x55503c, 0x2a2c2e, 0x4a4a44][r(4, 3)], 3: 0x2a2620, 4: 0x1c1a18, 5: [0x3a3d30, 0x55503c][k % 2], 13: 0x3e4234, sem: k * 1.7 + 0.11 };
     const piezas = [k % 4 === 3 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + ['corta', 'gastador', 'bigote', 'ninguna'][r(4, 5)] + '_baja'];
     if (k % 3 === 0) piezas.push('casco_baja');
     return crear(piezas.map(nivel), paleta);
   }
   function legionario(k) {
-    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3] };
+    const paleta = { 0: PIEL[k % 3], 6: PELO[(k * 7) % 3], sem: k + 0.63 };
     const piezas = [k % 3 === 2 ? 'cuerpo_muycachas_baja' : 'cuerpo_cachas_baja', 'cabeza_' + BARBAS[(k * 5 + 1) % 4] + '_baja', k % 3 === 2 ? 'casco_baja' : 'gorrillo_baja'];
     return crear(piezas.map(nivel), paleta);
   }
@@ -173,7 +201,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   function enemigo(k) {
     const r = (n, s) => (k * s + 7) % n;
     const paleta = { 0: PIEL_MORO[r(5, 3)], 15: TUNICAS[r(8, 5)], 14: TURBANTES[r(6, 7)], 6: [0x1a120c, 0x2a1c12, 0x6a6a66][r(3, 11) === 2 && k % 4 === 0 ? 2 : r(2, 1)],
-      4: 0x6a5236, 17: ZARAGUELLES[r(4, 3)], 18: CHALECOS[r(4, 5)], 19: FAJAS[r(5, 2)], 3: 0x4b3a24 };
+      4: 0x6a5236, 17: ZARAGUELLES[r(4, 3)], 18: CHALECOS[r(4, 5)], 19: FAJAS[r(5, 2)], 3: 0x4b3a24, sem: k * 1.3 + 0.29 };
     const cuerpo = k % 2 ? 'moro_faja' : 'moro_chilaba', tocado = TOCADOS[r(4, 3)], barba = BARBAS_MORO[r(3, 5)];
     if (!man.mallas[cuerpo]) return crear(['cuerpo_moro_baja', 'turbante_corta_baja'], paleta);
     return crear([cuerpo, 'moro_' + tocado + '_' + barba], paleta);
@@ -181,7 +209,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   // paleta del avatar del jugador
   function paletaAvatar(av) {
     const u = UNIFORME[av.camisa] || UNIFORME.caqui;
-    return { 0: PIEL[av.piel] || PIEL[1], 6: PELO[av.pelo] || PELO[0], 1: u[0], 2: u[1], 3: u[2], 12: av.tocado === 'gala' ? 0xe8b923 : 0xb3261e };
+    return { 0: PIEL[av.piel] || PIEL[1], 6: PELO[av.pelo] || PELO[0], 1: u[0], 2: u[1], 3: u[2], 12: av.tocado === 'gala' ? 0xe8b923 : 0xb3261e, sem: av.cara != null ? av.cara * 3.1 + 0.5 : ((av.piel || 0) * 7 + (av.pelo || 0) * 3 + 0.5) };
   }
   return { set detalle(v) { detalle = v; }, cargar, crear, legionario, legionarioDe, legionarioHoy, combatienteHoy, enemigo, geometria, paletaAvatar, junta, local, PIEL, PELO, get listo() { return listo; }, get man() { return man; } };
 })();

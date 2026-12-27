@@ -223,35 +223,47 @@ def cuerpo_moro(variante):
 def cabeza(barba, turbante=False, m=1.0, tocado=None, escala_nariz=1.0):
     if tocado: turbante = True
     E = [H + V(s * 0.032, 0.006, -0.082) for s in (-1, 1)]
-    def labios(P): return smin(cap(P, H + V(-0.021, -0.048, -0.096), H + V(0.021, -0.048, -0.096), 0.0062), cap(P, H + V(-0.018, -0.0555, -0.0945), H + V(0.018, -0.0555, -0.0945), 0.0072), 0.003)
-    def cejas(P): return np.minimum(cap(P, H + V(-0.052, 0.03, -0.088), H + V(-0.016, 0.034, -0.097), 0.0048), cap(P, H + V(0.052, 0.03, -0.088), H + V(0.016, 0.034, -0.097), 0.0048))
+    def labios(P):  # labio superior fino y con arco, inferior más lleno; los dos se afinan hacia la comisura
+        sup = eli(P, H + V(0, -0.0478, -0.0972), (0.0245, 0.0052, 0.0100))
+        inf = eli(P, H + V(0, -0.0580, -0.0950), (0.0205, 0.0066, 0.0100))
+        return np.minimum(sup, inf)
+    def cejas(P):  # banda arqueada pegada a la piel, más gruesa junto a la nariz
+        r = P - H; ax = np.abs(r[:, 0]); t = np.clip((ax - 0.012) / 0.044, 0, 1)
+        yc = 0.0275 + 0.0065 * (1 - (2 * t - 0.9) ** 2); th = 0.0040 * (1 - 0.55 * t)
+        return np.maximum(np.maximum(np.abs(r[:, 1] - yc) - th, np.maximum(ax - 0.056, 0.012 - ax)), r[:, 2] + 0.055)
     def bigote(P): return smin(cap(P, H + V(-0.03, -0.043, -0.1), H + V(0, -0.038, -0.107), 0.0072, 0.006), cap(P, H + V(0.03, -0.043, -0.1), H + V(0, -0.038, -0.107), 0.0072, 0.006), 0.004)
     def f(P, con_mat=False):
         r = P - H
-        d = eli(P, H + V(0, 0.025, 0.012), (0.077, 0.088, 0.097))
-        d = smin(d, eli(P, H + V(0, -0.02, -0.03), (0.068, 0.085, 0.075)), 0.02)
-        d = smin(d, eli(P, H + V(0, -0.065, -0.03), (0.06 + 0.006 * m, 0.04, 0.065)), 0.02)
-        d = smin(d, esf(P, H + V(0, -0.092, -0.083), 0.022), 0.015)
+        d = eli(P, H + V(0, 0.025, 0.012), (0.077, 0.088, 0.097))                                  # cráneo
+        d = smin(d, eli(P, H + V(0, -0.02, -0.03), (0.066, 0.085, 0.075)), 0.02)                    # macizo de la cara
+        d = smin(d, eli(P, H + V(0, -0.062, -0.034), (0.056 + 0.005 * m, 0.046, 0.063)), 0.02)     # mandíbula
+        d = smin(d, eli(P, H + V(0, -0.096, -0.083), (0.024, 0.017, 0.02)), 0.02)                 # mentón
         for s in (-1, 1):
-            d = smin(d, esf(P, H + V(s * 0.045, 0.0, -0.06), 0.022), 0.015)
-            oreja = smax(eli(P, H + V(s * 0.078, 0.0, 0.012), (0.012, 0.03, 0.02)), -esf(P, H + V(s * 0.088, 0.0, 0.01), 0.009), 0.003)
+            d = smin(d, eli(P, H + V(s * (0.044 + 0.003 * m), -0.054, -0.006), (0.016, 0.024, 0.024)), 0.022)  # ángulo de la mandíbula
+            d = smin(d, eli(P, H + V(s * 0.038, -0.034, -0.052), (0.022, 0.03, 0.026)), 0.02)       # mejilla
+            d = smin(d, esf(P, H + V(s * 0.047, -0.006, -0.058), 0.021), 0.016)                     # pómulo
+            oreja = smax(eli(P, H + V(s * 0.0755, 0.0, 0.012), (0.012, 0.03, 0.02)), -esf(P, H + V(s * 0.0855, 0.0, 0.01), 0.009), 0.003)
             d = smin(d, oreja, 0.006)
-        d = smin(d, cap(P, H + V(-0.04, 0.03, -0.086), H + V(0.04, 0.03, -0.086), 0.013), 0.012)
+            d = smin(d, cap(P, H + V(s * 0.010, 0.0285, -0.0905), H + V(s * 0.044, 0.0275, -0.078), 0.0095, 0.007), 0.014)  # arco superciliar
         k = escala_nariz
-        nariz = smin(cap(P, H + V(0, 0.02, -0.094), H + V(0, -0.025 * k, -0.112 - 0.006 * (k - 1)), 0.009, 0.012 * k), np.minimum(esf(P, H + V(-0.013, -0.028, -0.1), 0.011), esf(P, H + V(0.013, -0.028, -0.1), 0.011)), 0.006)
-        d = smin(d, nariz, 0.008)
+        punta = H + V(0, -0.024 * k, -0.113 - 0.006 * (k - 1))
+        nariz = smin(cap(P, H + V(0, 0.015, -0.092), punta + V(0, 0.004, 0.002), 0.0062, 0.0085 * k), esf(P, punta, 0.0102 * k), 0.006)  # puente fino y punta redonda
+        nariz = smin(nariz, np.minimum(esf(P, H + V(-0.0145, -0.029, -0.099), 0.0088), esf(P, H + V(0.0145, -0.029, -0.099), 0.0088)), 0.006)  # aletas
+        d = smin(d, nariz, 0.01)
+        for s in (-1, 1): d = smax(d, -esf(P, H + V(s * 0.0075, -0.0378, -0.1045), 0.0042), 0.003)  # ventanas de la nariz
         for e in E: d = smax(d, -esf(P, e + V(0, 0.002, -0.012), 0.0152), 0.005)
         for e in E:  # párpados: dejan el ojo en forma de almendra
             d = smin(d, cap(P, e + V(-0.012, 0.0058, -0.0088), e + V(0.012, 0.0058, -0.0088), 0.0042), 0.005)
             d = smin(d, cap(P, e + V(-0.01, -0.0068, -0.009), e + V(0.01, -0.0068, -0.009), 0.0028), 0.005)
-        d = smin(d, labios(P), 0.004)
-        d = smin(d, cap(P, H + V(0, -0.07, 0.01), H + V(0, -0.2, 0.015), 0.054 + 0.008 * m, 0.056 + 0.008 * m), 0.025)
+        d = smin(d, labios(P), 0.0035)
+        for s in (-1, 1): d = smax(d, -cap(P, H + V(0, -0.0526, -0.1062), H + V(s * 0.0245, -0.0520, -0.0970), 0.0016), 0.002)  # línea de la boca
+        d = smax(d, -cap(P, H + V(0, -0.0345, -0.1055), H + V(0, -0.0425, -0.1035), 0.002), 0.004)  # surco bajo la nariz
+        d = smin(d, cap(P, H + V(0, -0.07, 0.012), H + V(0, -0.2, 0.015), 0.049 + 0.006 * m, 0.056 + 0.008 * m), 0.016)  # cuello: más fino bajo la mandíbula
         piel = d.copy()
         # pelo corto militar
         linea = 0.065 + (r[:, 2] + 0.1) / 0.2 * (-0.135)
         pelo = (r[:, 1] > linea) & ~((np.abs(r[:, 0]) > 0.07) & (r[:, 1] < 0.03) & (np.abs(r[:, 2] - 0.01) < 0.025))
-        patilla = (np.abs(r[:, 0]) > 0.06) & (r[:, 2] > -0.035) & (r[:, 2] < 0.0) & (r[:, 1] > -0.02) & (r[:, 1] < 0.04)
-        pelo |= patilla
+        patilla = sig((np.abs(r[:, 0]) - 0.06) / 0.004) * banda(r[:, 2], -0.034, -0.004, 0.005) * banda(r[:, 1], -0.012, 0.045, 0.007)  # patilla difuminada
         pelo_w = sig((r[:, 1] - linea) / 0.004) * (1 - sig((np.abs(r[:, 0]) - 0.07) / 0.004) * sig((0.03 - r[:, 1]) / 0.004) * sig((0.025 - np.abs(r[:, 2] - 0.01)) / 0.004))
         pelo_w = np.maximum(pelo_w, patilla * 0.6)
         if not turbante: d = d - 0.0035 * pelo_w
@@ -267,7 +279,7 @@ def cabeza(barba, turbante=False, m=1.0, tocado=None, escala_nariz=1.0):
             d = d - zona_w * (0.012 + textura)
             d = smin(d, eli(P, H + V(0, -0.115, -0.068), (0.05, 0.055, 0.04)) - textura, 0.02)
         if barba in ('bigote', 'gastador', 'corta'): d = np.minimum(d, bigote(P))
-        d = np.minimum(d, cejas(P))
+        d = d - 0.0014 * sig((0.0004 - cejas(P)) / 0.0011)  # el pelo de la ceja apenas levanta
         tur = None
         tur = None; capu = None
         if turbante and tocado in (None, 'turbante'):
@@ -303,10 +315,10 @@ def cabeza(barba, turbante=False, m=1.0, tocado=None, escala_nariz=1.0):
         if barba == 'corta': pw = np.maximum(pw, zona_c * sig((r[:, 1] + 0.126) / 0.006))
         if barba == 'gastador': pw = np.maximum(pw, np.maximum(zona_c, sig((0.004 - eli(P, H + V(0, -0.115, -0.068), (0.05, 0.055, 0.04))) / 0.003)))
         if barba != 'ninguna': pw = np.maximum(pw, sig((0.0018 - bigote(P)) / 0.0018))
-        pw = np.maximum(pw, 0.9 * sig((0.0018 - cejas(P)) / 0.0018))
-        lw = sig((0.0015 - labios(P)) / 0.0018) * (1 - pw)
+        pw = np.maximum(pw, 0.92 * sig((0.0006 - cejas(P)) / 0.0011) * sig((0.006 - piel) / 0.002))
+        lw = sig((0.003 - labios(P)) / 0.0018) * (1 - pw)
         mat[pw > 0.02] = 6; mez[pw > 0.02] = pw[pw > 0.02]
-        sel = (lw > 0.02) & (pw <= 0.02); mat[sel] = 7; mez[sel] = lw[sel] * 0.75
+        sel = (lw > 0.02) & (pw <= 0.02); mat[sel] = 7; mez[sel] = np.minimum(1, lw[sel] * 1.15)
         if tur is not None: mat[tur < 0.003] = 14; mez[tur < 0.003] = 1
         if capu is not None: mat[capu < 0.003] = 15; mez[capu < 0.003] = 1
         return d, mat, mez
@@ -414,7 +426,7 @@ for var in ('chilaba', 'faja'):
     print('cuerpo moro', var); v, n, mat, mez, c = extraer(cuerpo_moro(var), *CAJA_CUERPO, 0.0085, 6500); jnt, wgt = pesos(v); guarda(f'moro_{var}', v, n, mat, mez, c, jnt, wgt)
 for barba in ('ninguna', 'bigote', 'corta', 'gastador'):
     f = cabeza(barba)
-    for nivel, paso, obj in (('alta', 0.0021, 30000), ('media', 0.003, 5000), ('baja', 0.0045, 1500)):
+    for nivel, paso, obj in (('alta', 0.0021, 30000), ('media', 0.0021, 6000), ('baja', 0.0021, 2800)):
         print('cabeza', barba, nivel); v, n, mat, mez, c = extraer(f, *CAJA_CABEZA, paso, obj)
         jnt, wgt = pesos(v, permitidos=['pecho', 'cuello', 'cabeza']); guarda(f'cabeza_{barba}_{nivel}', v, n, mat, mez, c, jnt, wgt)
 for tocado in ('turbante', 'gorro', 'capucha'):

@@ -1521,6 +1521,7 @@
     G.orden = 'auto'; $('bOrden').innerHTML = 'ORDEN<br>AUTO'; $('bOrden').style.visibility = m.nido || m.caza || m.jeep ? 'hidden' : '';
     G.diaria = G_diaria && G_diaria.idx === i ? G_diaria : null; G_diaria = null;
     if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : m.carrosApoyo ? 0.07 : 0.4; }
+    { const aj = (Progreso.P.ajuste || {})[m.id]; if (aj && AJ.dif < 1.5 && !m.instruccion) G.difX = (G.difX || 1) * aj; } // dificultad que se ajusta sola: la puntería enemiga de esta misión baja si caes y sube si la pasas sobrado
     if (m.carrosApoyo && !m.carro) G.carros = [-1, 1].map(lado => { const a = World.carro(0x4f5638); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 4, 0, m.inicio[1] + 10 + (lado > 0 ? 9 : 0)), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0, apoyo: true }); });
     if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
     if (m.carro) {
@@ -2040,6 +2041,10 @@
       }
       Progreso.guardar();
     } else { caidas[m.id] = (caidas[m.id] || 0) + 1; if (G_camp && G_camp.lleva) G_camp.lleva.vida = 100; }
+    if (!inf && !m.instruccion && AJ.dif < 1.5) { const A = PP.ajuste || (PP.ajuste = {}), a0 = A[m.id] || 1; // Veterano no se toca
+      if (!ok) { A[m.id] = Math.max(0.6, a0 * 0.88); if (A[m.id] < a0) extra += '<p class="nota">En el próximo intento el enemigo afinará un poco menos en esta misión.</p>'; }
+      else if (G.minVida > 60 && !G.revivido && a0 < 1.15) A[m.id] = Math.min(1.15, a0 * 1.05);
+      Progreso.guardar(); }
     if (!ok) extra += '<p class="consejo"><b>Consejo:</b> ' + consejo() + '</p>';
     const enCampana = !!G_camp; if (ok) G_camp = null;
     await Progreso.Anuncios.intersticial();

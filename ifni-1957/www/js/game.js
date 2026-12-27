@@ -1690,7 +1690,7 @@
   function actualizaFase(dt) {
     const f = G.fase; if (!f) return;
     G.faseT += dt;
-    const dObj = Math.hypot(P.pos.x - f.x, P.pos.z - f.z);
+    let dObj = Math.hypot(P.pos.x - f.x, P.pos.z - f.z);
     if (f.tipo === 'cazas') { const n = cazasVivos().length; G.obj2 = 'Cazas enemigos: ' + n + ' · misiles: ' + G.caza.cohetes; if (!n) faseCumplida('Cielo despejado'); return; }
     if (f.tipo === 'carros') { const n = tanquesVivos().length; G.obj2 = 'Carros enemigos: ' + n + ' · proyectiles: ' + G.carro.obuses; if (!n) faseCumplida('Carros enemigos destruidos'); return; }
     if (f.tipo === 'take') {
@@ -1707,6 +1707,8 @@
           for (let k = 0; k < 5; k++, G.refN++) { const sn = Math.sin(f.cara || 0), cs = Math.cos(f.cara || 0), la = fondo ? rnd(-4, 4) : lado * rnd(15, 19), al = fondo ? -47 - k * 1.5 : rnd(-3, 3); const s = crearSoldado('E', f.x + la * cs + al * sn, f.z - la * sn + al * cs, k + G.sold.length, { fase: G.faseI, estado: 'avanza', alerta: true, dest: { x: P.pos.x + rnd(-3, 3), z: P.pos.z + rnd(-3, 3) }, vel: rnd(3.2, 4.2), t: rnd(2, 5) }); if (k === 0) s.tipoArma = 'fao'; }
           if (G.refN % 10 === 5) aviso(fondo ? 'Refuerzos enemigos por el fondo de la avenida' : 'Refuerzos enemigos por la travesía de la ' + (lado < 0 ? 'izquierda' : 'derecha'), 2.5); } }
       const pendCasas = G.caza ? 0 : actualizaCasas();
+      if (G.m.mapa && !n.length && !pendCasas) { const sg = G.m.fases[G.faseI + 1]; // en la ciudad se puede rodear por los callejones: con la posición limpia, haberla rebasado vale como ocuparla
+        if (sg && Math.hypot(P.pos.x - sg.x, P.pos.z - sg.z) < Math.hypot(f.x - sg.x, f.z - sg.z) - 4) dObj = 0; }
       const blancosQ = G.caza ? World.blancosVivos(f) : 0;
       G.obj2 = G.caza ? 'Blancos por destruir: ' + blancosQ + ' · tiradores: ' + n.length : (n.length ? 'Enemigos en la posición: ' + n.length : pendCasas ? 'Registra las casas' : 'Ocupa la posición') + (pendCasas ? ' · casas por registrar: ' + pendCasas : '');
       if (G.caza && !blancosQ) { for (const s of n) { s.estado = 'huye'; s.dest = { x: s.pos.x + rnd(-30, 30), z: s.pos.z - 150 }; s.fase = -1; } return faseCumplida('Posición batida'); }

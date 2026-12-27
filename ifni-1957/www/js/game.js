@@ -1257,6 +1257,15 @@
   }
   function iaEnemigo(s, dt) {
     s.t -= dt;
+    // granada tuya cerca: quien puede sale corriendo en dirección contraria
+    if (s.esq) { s.esq.t -= dt; s.agach = false; moverHacia(s, s.esq, 5.6, dt); if (s.esq.t <= 0) s.esq = null; return; }
+    if (!s.manso && !s.elev && !s.casa && !s.nidoMG && !s.muro && (s.granT = (s.granT || 0) - dt) <= 0) { s.granT = 0.25;
+      for (const q of G.proy) if (q.tipo === 'granada' && q.jug && q.t < 2.2) { const dx = s.pos.x - q.m.position.x, dz = s.pos.z - q.m.position.z, d = Math.hypot(dx, dz);
+        if (d < 6.5 && Math.random() < (s.jefe ? 0.9 : 0.7)) { const k = 9 / (d || 1); s.esq = { x: s.pos.x + dx * k + rnd(-2, 2), z: s.pos.z + dz * k + rnd(-2, 2), t: 1.7 }; s.alerta = true; if (!G.granAv) { G.granAv = true; aviso('Ven la granada y salen de su cubierta: es el momento de tirarles', 4); } return; } } }
+    // uno de cada cinco, en campo abierto, no espera en la posición: da un rodeo y aparece por un costado
+    if (s.alerta && s.flanco == null) { s.flanco = !s.manso && !G.m.mapa && !s.elev && !s.casa && !s.muro && !s.jefe && !s.nidoMG && !s.tirador && !s.aa && !G.caza && !G.carro && s.estado !== 'carga' && s.estado !== 'huye' && Math.random() < 0.3 ? 1 : 0;
+      if (s.flanco) { const dx = P.pos.x - s.pos.x, dz = P.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1, l = (Math.random() < 0.5 ? -1 : 1) * rnd(22, 32); if (d > 35 && d < 140) { s.dest = { x: P.pos.x - dz / d * l + dx / d * 6, z: P.pos.z + dx / d * l + dz / d * 6 }; s.estado = 'avanza'; s.vel = 4.4; s.t = rnd(8, 12);
+          if (!G.flancoAv) { G.flancoAv = true; setTimeout(() => G && aviso('Ojo a los costados: alguno intenta rodearos', 3.5), 6000); } } } }
     if (G.m.moderno && !s.tirador && !s.jefe && s.estado !== 'carga' && s.estado !== 'huye') {
       // herido y vivo: no se queda quieto, sale corriendo de lado a otro sitio
       if (s.vidaA != null && s.vida < s.vidaA && !s.elev && !s.muro && !s.casa) { const dx = P.pos.x - s.pos.x, dz = P.pos.z - s.pos.z, d = Math.hypot(dx, dz) || 1, l = (Math.random() < 0.5 ? -1 : 1) * rnd(3, 5.5); s.dest = { x: s.pos.x - dz / d * l - dx / d * rnd(0, 2), z: s.pos.z + dx / d * l - dz / d * rnd(0, 2) }; s.estado = 'avanza'; s.vel = 5.4; s.t = 1.3; s.esq = 1; }

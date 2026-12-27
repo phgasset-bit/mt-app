@@ -103,14 +103,33 @@ def grupos_cuerpo(P, m):
         piernas.append(smin(smin(th, sn, 0.03), pie, 0.03))
     return t, brazos, manos, piernas
 
-def correaje(P):
-    g = caja(P, V(0, 1.035, -0.13), (0.012, 0.022, 0.006), 0.004)  # hebilla
-    hebilla = g
-    for s in (-1, 1): g = np.minimum(g, caja(P, V(s * 0.085, 1.035, -0.128), (0.04, 0.03, 0.022), 0.008))  # cartucheras
-    g = np.minimum(g, cap(P, V(-0.13, 1.47, -0.097), V(0.12, 1.07, -0.137), 0.016))   # tirante delante
-    g = np.minimum(g, cap(P, V(-0.13, 1.47, 0.092), V(0.12, 1.07, 0.112), 0.016))       # tirante detrás
-    g = np.minimum(g, eli(P, V(0.15, 1.0, 0.07), (0.035, 0.07, 0.05)))                  # cantimplora
-    return g, hebilla
+def correaje(P, sup):
+    """Cuero y equipo: cinturón con cartucheras de tapa, tirantes del macuto, cantimplora, vaina de la bayoneta, macuto y manta enrollada.
+    Devuelve (cuero, metal, lona, manta)."""
+    hebilla = caja(P, V(0, 1.035, -0.13), (0.012, 0.022, 0.006), 0.004)
+    g = hebilla; metal = hebilla
+    for s in (-1, 1):
+        g = np.minimum(g, caja(P, V(s * 0.085, 1.03, -0.128), (0.04, 0.03, 0.022), 0.008))                 # cartucheras
+        g = np.minimum(g, caja(P, V(s * 0.085, 1.052, -0.132), (0.043, 0.014, 0.025), 0.006))              # tapa que monta sobre la caja
+        metal = np.minimum(metal, esf(P, V(s * 0.085, 1.028, -0.156), 0.0055))                                # tetón de cierre
+    # tirantes del macuto: cinta que sigue la ropa por delante, sobre el hombro y espalda abajo
+    g = np.minimum(g, smax(smax(sup - 0.007, np.abs(np.abs(P[:, 0]) - 0.105) - 0.015, 0.003), 1.05 - P[:, 1], 0.003))
+    g = np.minimum(g, cap(P, V(-0.19, 1.02, 0.015), V(-0.228, 0.8, 0.01), 0.014, 0.01))                 # vaina de la bayoneta
+    g = np.minimum(g, caja(P, V(-0.186, 1.0, 0.015), (0.014, 0.04, 0.022), 0.006))                          # tahalí
+    g = np.minimum(g, cap(P, V(-0.188, 1.05, 0.015), V(-0.184, 1.125, 0.012), 0.011))                        # empuñadura
+    metal = np.minimum(metal, esf(P, V(-0.184, 1.135, 0.012), 0.0085))                                      # pomo
+    cant = eli(P, V(0.19, 0.965, 0.065), (0.034, 0.062, 0.046))                                              # cantimplora con funda de lona
+    metal = np.minimum(metal, cap(P, V(0.19, 1.025, 0.065), V(0.19, 1.05, 0.065), 0.011))                  # tapón
+    mac = caja(P, V(0, 1.26, 0.158), (0.088, 0.085, 0.03), 0.022)                                          # macuto a la espalda
+    mac = np.minimum(mac, caja(P, V(0, 1.305, 0.166), (0.092, 0.045, 0.032), 0.018))                       # tapa
+    lona = np.minimum(cant, mac)
+    manta = cap(P, V(-0.11, 1.40, 0.16), V(0.11, 1.40, 0.16), 0.043)                                 # manta enrollada sobre el macuto
+    manta = manta - 0.003 * np.sin(95 * P[:, 0])
+    for s in (-1, 0, 1): g = np.minimum(g, toro_x(P, V(s * 0.075, 1.40, 0.16), 0.045, 0.006))             # trincas de la manta
+    return g, metal, lona, manta
+
+def toro_x(P, c, R, r):  # toro con el eje en x
+    p = P - c; q = np.stack([np.sqrt(p[:, 1] ** 2 + p[:, 2] ** 2) - R, p[:, 0]], -1); return L(q) - r
 
 def ropa(P, t, brazos, manos, piernas):
     """Volumen de la ropa y material de cada punto."""
@@ -160,10 +179,11 @@ def cuerpo_legionario(m):
         cuerpo = smin(cuerpo, np.minimum(pi[0], pi[1]), 0.03)
         infl, mat, mez = ropa(P, t, br, ma, pi)
         d = cuerpo - infl
-        g, hebilla = correaje(P)
-        d = np.minimum(d, g)
+        g, metal, lona, manta = correaje(P, d)
+        d = np.minimum(np.minimum(d, g), np.minimum(metal, np.minimum(lona, manta)))
         if not con_mat: return d
-        mat[g < 0.005] = 3; mat[hebilla < 0.003] = 10; mez[g < 0.005] = 1
+        mat[lona < 0.005] = 5; mez[lona < 0.005] = 1; mat[manta < 0.005] = 18; mez[manta < 0.005] = 1
+        mat[g < 0.005] = 3; mez[g < 0.005] = 1; mat[metal < 0.004] = 10; mez[metal < 0.004] = 1
         return d, mat, mez
     return f
 
@@ -407,12 +427,12 @@ def guarda(nombre, v, n, mat, mez, caras, jnt, wgt):
     ent['idx32'] = len(v) >= 65536
     manifiesto['mallas'][nombre] = ent
 
-CAJA_CUERPO = ((-0.46, -0.01, -0.23), (0.46, 1.63, 0.21))
+CAJA_CUERPO = ((-0.46, -0.01, -0.23), (0.46, 1.63, 0.26))
 CAJA_CABEZA = ((-0.13, 1.43, -0.18), (0.13, 1.84, 0.16))
 TRONCO = ['cadera', 'columna', 'pecho', 'cuello']
 for nombre, m in (('atletico', 0.0), ('cachas', 1.0), ('muycachas', 2.0)):
     f = cuerpo_legionario(m)
-    for nivel, paso, obj in (('alta', 0.0065, 26000), ('media', 0.008, 9500), ('baja', 0.011, 3600)):
+    for nivel, paso, obj in (('alta', 0.0065, 26000), ('media', 0.0065, 9500), ('baja', 0.0065, 4200)):
         if nivel != 'alta' and nombre == 'atletico': continue
         print('cuerpo', nombre, nivel); v, n, mat, mez, c = extraer(f, *CAJA_CUERPO, paso, obj)
         jnt, wgt = pesos(v); guarda(f'cuerpo_{nombre}_{nivel}', v, n, mat, mez, c, jnt, wgt)

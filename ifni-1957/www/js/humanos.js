@@ -5,7 +5,7 @@ const Humanos = (() => {
   const geos = {};
   // materiales del generador: 0 piel 1 camisa 2 pantalón 3 cuero 4 bota 5 polaina 6 pelo 7 labio 8 ojo 9 iris 10 metal
   // 11 tela del gorrillo 12 borla 13 casco 14 turbante 15 chilaba 16 pupila
-  const BASE = [0xc8956c, 0x7f8256, 0x6c6e48, 0x4e351f, 0x1e1914, 0xa59c78, 0x1c1612, 0xa86a5c, 0xe8e2d6, 0x4a2e1a, 0xb8962e, 0x3c4a33, 0xb3261e, 0x535a3e, 0xe8e0cc, 0x8d7b62, 0x0a0806, 0xd8ccb0, 0x3a2e24, 0xa32020];
+  const BASE = [0xc8956c, 0x7f8256, 0x6c6e48, 0x4e351f, 0x1e1914, 0xa59c78, 0x1c1612, 0xa86a5c, 0xe8e2d6, 0x4a2e1a, 0xb8962e, 0x3c4a33, 0xb3261e, 0x535a3e, 0xe8e0cc, 0x8d7b62, 0x0a0806, 0xd8ccb0, 0x6b6a52, 0xa32020];
   const PIEL = [0xe0b08a, 0xc8956c, 0xa87650, 0x7a5232];
   const PELO = [0x1c1612, 0x4a3324, 0x8a6a3a, 0x9c9a94];
   const UNIFORME = { caqui: [0x8a8058, 0x766e4c, 0x5a3f25], verde: [0x4f5c3c, 0x434f33, 0x3a2a1a], gala: [0x4f5c3c, 0x434f33, 0xf2f0e8] };
@@ -82,6 +82,9 @@ const Humanos = (() => {
     // cuánto de tela tiene cada vértice (el resto es piel, pelo, cuero o metal): la trama y el polvo solo se pintan ahí
     const tela = new Float32Array(m.length); for (let i = 0; i < m.length; i++) tela[i] = (TELA[m[i]] ? mz[i] / 255 : 0) * (paleta && paleta.camo && (m[i] === 1 || m[i] === 2 || m[i] === 5 || m[i] === 13) ? 2 : 1);
     g.setAttribute('tela', new C.BufferAttribute(tela, 1));
+    // qué prenda es (1 camisa, 2 pantalón): costuras, botones y bolsillos se dibujan en el sombreador sobre la pose de reposo
+    const prenda = new Float32Array(m.length); if (/^cuerpo_/.test(nombre)) for (let i = 0; i < m.length; i++) prenda[i] = mz[i] > 127 && (m[i] === 1 || m[i] === 2) ? m[i] : 0;
+    g.setAttribute('prenda', new C.BufferAttribute(prenda, 1));
     return g;
   }
   const TELA = { 1: 1, 2: 1, 5: 1, 11: 1, 14: 1, 15: 1, 17: 1, 18: 1, 19: 1 };
@@ -91,10 +94,11 @@ const Humanos = (() => {
     if (matPiel) return matPiel;
     matPiel = new C.MeshStandardMaterial({ vertexColors: true, skinning: true, roughness: 0.82, metalness: 0 });
     matPiel.onBeforeCompile = sh => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tela;\nvarying float vTela;\nvarying vec3 vPosO;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTela = tela;\nvPosO = position;');
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float tela;\nattribute float prenda;\nvarying float vTela;\nvarying float vPrenda;\nvarying vec3 vPosO;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTela = tela;\nvPrenda = prenda;\nvPosO = position;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying float vTela; varying vec3 vPosO; float gHb;
+varying float vTela; varying float vPrenda; varying vec3 vPosO; float gHb;
+float raya(float d, float w) { return 1.0 - smoothstep(w, w * 2.2, abs(d)); }
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
@@ -111,6 +115,21 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.50, 0.46, 0.38), camo * osc);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.24, 1.21, 1.10), camo * cla);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.80, 0.55), camo * ver); }
+  { vec3 q = vPosO; float ax = abs(q.x), del = step(q.z, -0.03), det = step(0.03, q.z), cos = 0.0, luz = 0.0; // costuras (oscuro) y desgaste (claro)
+    float cam = smoothstep(0.6, 0.9, vPrenda) * (1.0 - smoothstep(1.1, 1.4, vPrenda)), pan = smoothstep(1.6, 1.9, vPrenda);
+    float tor = step(ax, 0.2);
+    cos += cam * del * tor * raya(ax - 0.014, 0.0012) * step(1.07, q.y) * step(q.y, 1.40);                              // tapeta de botones
+    cos += cam * del * step(length(vec2(q.x, mod(q.y - 1.10, 0.075) - 0.0375)), 0.0048) * step(1.07, q.y) * step(q.y, 1.38) * 1.4; // botones
+    { vec2 b = vec2(ax - 0.055, q.y - 1.315); float caja = max(abs(b.x) - 0.031, abs(b.y) - 0.038);                     // bolsillos de pecho con tapa
+      cos += cam * del * (raya(caja, 0.0012) + step(caja, 0.0) * raya(b.y - 0.016 + 0.25 * abs(b.x), 0.0011) + step(length(b - vec2(0.0, 0.006)), 0.004) * 1.4); }
+    cos += cam * det * tor * raya(q.y - 1.40 + 0.12 * ax, 0.0012);                                                      // canesú de la espalda
+    cos += cam * step(0.2, ax) * raya(q.z + 0.005, 0.001) * 0.7;                                                        // costura de la manga
+    cos += pan * raya(q.z - 0.012, 0.0011) * step(0.085, ax) * 0.8;                                                     // costura lateral del pantalón
+    cos += pan * del * raya(q.x, 0.0011) * step(0.86, q.y);                                                             // bragueta
+    cos += pan * del * raya((q.y - 0.985) + 1.7 * (ax - 0.075), 0.0016) * step(0.075, ax) * step(ax, 0.125);            // bolsillos al bies
+    luz += pan * del * exp(-dot(vec2(ax - 0.1, q.y - 0.52), vec2(ax - 0.1, q.y - 0.52)) / 0.0035) * (0.5 + 0.5 * g1);   // rodillas gastadas
+    luz += cam * step(0.2, ax) * exp(-pow((q.y - 1.19) / 0.035, 2.0)) * 0.5 * g1;                                       // codos
+    diffuseColor.rgb *= (1.0 - 0.36 * min(cos, 1.4)) * (1.0 + 0.2 * luz); gHb += 0.5 * min(cos, 1.0); }
   float polvo = smoothstep(0.62, 0.02, vPosO.y) * (0.45 + 0.55 * g1); // polvo de la pista de rodillas para abajo
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.42, 0.26), polvo * 0.5); }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.56, 0.93, min(vTela, 1.0));') // la piel, el cuero y el metal brillan algo; la tela, nada

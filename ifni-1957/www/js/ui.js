@@ -135,6 +135,13 @@ const UI = (() => {
       b.innerHTML = '<span class="mis-n">Orden del día' + (D.hecha ? ' · cumplida' : '') + ' · racha: día ' + pos + ' de 7</span>' + esc(D.texto) + '<small>' + (D.hecha ? 'Vuelve mañana para seguir la racha' : 'Premio de hoy: ' + D.premio) + '</small><span class="racha">' + [1, 2, 3, 4, 5, 6, 7].map(k => '<i class="' + (k < pos || (k === pos && D.hecha) ? 'on' : '') + '"></i>').join('') + '</span>';
       b.onclick = () => IfniDiaria.jugar(); l.appendChild(b);
     }
+    if (window.IfniSemanal) { const S = IfniSemanal.info(); if (S) { const b = document.createElement('button'); b.className = 'mis diaria'; b.type = 'button'; b.disabled = !!S.hecha;
+      b.innerHTML = '<span class="mis-n">Reto de la semana' + (S.hecha ? ' · cumplido' : (S.quedan === 1 ? ' · último día' : ' · quedan ' + S.quedan + ' días')) + '</span>' + esc(S.texto) + '<small>' + (S.hecha ? 'El lunes sale otro' : 'Premio: ' + S.premio) + '</small>';
+      b.onclick = () => IfniSemanal.jugar(); l.appendChild(b); } }
+    { // cuadro de honor: lo mejor de este legionario
+      const mej = P.mejor || {}, top = Object.keys(mej).map(id => [MISIONES.find(m => m.id === id), mej[id]]).filter(x => x[0]).sort((a, b) => b[1] - a[1]).slice(0, 3), d = document.createElement('p'); d.className = 'nota'; d.style.gridColumn = '1 / -1';
+      d.innerHTML = '<b>Cuadro de honor</b> · Última posición: ' + (P.ultima || 0) + ' oleadas · Ceuta 2027: ' + (P.c2027 || 0) + ' oleadas · retos semanales: ' + ((P.semanal || {}).n || 0) + ' · medallas: ' + Object.values(P.medallas || {}).reduce((a, b) => a + b, 0) + (top.length ? '<br>Mejores marcas: ' + top.map(x => esc(x[0].tit) + ' ' + fmt(x[1])).join(' · ') : '');
+      l.appendChild(d); }
     if (window.IfniCampana && typeof CAMPANAS !== 'undefined') CAMPANAS.forEach((c, ci) => { // campañas largas, por etapas: se abren en orden
       const abierta = IfniCampana.abierta(ci), hechas = c.etapas.filter(id => P.hechas[id]).length, est = c.etapas.reduce((a, id) => a + (E[id] || 0), 0), b = document.createElement('button'); b.className = 'mis camp' + (abierta ? '' : ' cerrada'); b.type = 'button';
       b.innerHTML = '<span class="mis-n">Campaña ' + ['I', 'II', 'III', 'IV', 'V', 'VI'][ci] + ((P.campanas || {})[c.id] ? ' · cumplida' : '') + (abierta ? '' : ' · cerrada') + '</span>' + esc(c.tit) + '<small>' + esc(c.dato) + '</small><small class="mejor">' + (abierta ? c.etapas.length + ' etapas · ' + ((P.campProg || {})[c.id] ? 'vas por la etapa ' + ((P.campProg || {})[c.id] + 1) : hechas + ' de ' + c.etapas.length + ' superadas') + ' · ★ ' + est + '/' + c.etapas.length * 3 : 'Se abre al cumplir «' + esc(CAMPANAS[ci - 1].tit) + '»') + '</small>';

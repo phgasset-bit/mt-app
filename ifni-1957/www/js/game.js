@@ -1523,7 +1523,7 @@
     if (m.moderno) { P.avion = 2; G.mort = 3; P.curas += 2; P.granadas += 2; G.difX = m.frontera ? 0.14 : m.carrosApoyo ? 0.07 : 0.4; }
     { const aj = (Progreso.P.ajuste || {})[m.id]; if (aj && AJ.dif < 1.5 && !m.instruccion) G.difX = (G.difX || 1) * aj; } // dificultad que se ajusta sola: la puntería enemiga de esta misión baja si caes y sube si la pasas sobrado
     if (m.carrosApoyo && !m.carro) G.carros = [-1, 1].map(lado => { const a = World.carro(0x4f5638); scene.add(a.g); return Object.assign(a, { pos: new V3(m.inicio[0] + lado * 4, 0, m.inicio[1] + 10 + (lado > 0 ? 9 : 0)), yaw: 0, lado, t: rnd(4, 7), polvoT: 0, vel: 0, apoyo: true }); });
-    if (G.diaria) { const md = G.diaria.mod.id; if (md === 'sinCuras') P.curas = 0; if (md === 'sinGranadas') P.granadas = 0; G.difX = md === 'duro' ? 1.35 : 1; }
+    if (G.diaria) { const tm = id => G.diaria.mod.id === id || (G.diaria.mod2 && G.diaria.mod2.id === id); if (tm('sinCuras')) P.curas = 0; if (tm('sinGranadas')) P.granadas = 0; G.difX = (G.difX || 1) * (tm('duro') ? 1.35 : 1); }
     if (m.carro) {
       const c = m.jeep ? World.jeep() : World.carro(m.moderno ? 0x4f5638 : 0); scene.add(c.g);
       G.carro = Object.assign(c, { yaw: 0, vel: 0, rec: 0, obuses: 48, mgT: 0, n: 0, polvoT: 0, cab: 0, bal: 0, retro: 0 });
@@ -1549,7 +1549,7 @@
         const x = m.inicio[0] + (k % 2 ? 1 : -1) * (4 + Math.floor(k / 2) * 3.6);
         crearSoldado('L', x, m.inicio[1], k, legionario(k, { muralla: true, elev: 4.4 }));
       }
-    } else if (m.caza) { /* el piloto vuela solo */ } else for (let k = 0; k < (G.diaria && G.diaria.mod.id === 'pocos' ? Math.ceil(nAli / 2) : nAli); k++) {
+    } else if (m.caza) { /* el piloto vuela solo */ } else for (let k = 0; k < (G.diaria && (G.diaria.mod.id === 'pocos' || (G.diaria.mod2 && G.diaria.mod2.id === 'pocos')) ? Math.ceil(nAli / 2) : nAli); k++) {
       const cmp = k === 0 ? Progreso.P.companero : null; // el legionario de un amigo, con su aspecto, en el primer puesto de la escuadra
       const h = huecos[k % huecos.length], s = crearSoldado('L', P.pos.x + h[0], P.pos.z + h[1], k, cmp ? { hueco: k, cad: 1.9, nombre: cmp.n, av: cmp.av, amigo: true } : legionario(k));
       if (k === 1 || (cmp && cmp.a && cmp.a !== 'mauser' && !/astra|star/.test(cmp.a))) s.tipoArma = 'fao';
@@ -1975,6 +1975,15 @@
     const diaR = hecha ? R.n : R.dia === fechaDia(-1) ? R.n + 1 : 1, pr = Progreso.PREMIOS_RACHA[(diaR - 1) % 7];
     return { dia, idx, mod, hecha, diaR, texto: MISIONES[idx].tit + ', ' + mod.t, premio: '₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro };
   }
+  function semanal() { // reto de la semana: una misión más larga con dos condiciones a la vez; cambia cada lunes
+    const d = new Date(), lun = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)), sem = 'S' + lun.getFullYear() + '-' + (lun.getMonth() + 1) + '-' + lun.getDate(); let h = 7; for (const c of sem) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+    const lista = MISIONES.map((m, i) => i).filter(i => { const m = MISIONES[i]; return !m.carro && !m.nido && !m.salto && !m.caza && !m.extra && m.fases.length >= 3 && misionAbierta(m.id); });
+    if (!lista.length) return null;
+    const idx = lista[h % lista.length], a = (h >>> 4) % MODS.length, mod = MODS[a], mod2 = MODS[(a + 1 + (h >>> 9) % (MODS.length - 1)) % MODS.length], S = Progreso.P.semanal || {};
+    const dias = 7 - ((d.getDay() + 6) % 7);
+    return { dia: sem, semanal: true, idx, mod, mod2, hecha: S.sem === sem && !!S.hecha, quedan: dias, texto: MISIONES[idx].tit + ', ' + mod.t + ' y ' + mod2.t, premio: '₧ 9.000 y ◆ 6' };
+  }
+  window.IfniSemanal = { info: semanal, jugar() { G_diaria = semanal(); if (G_diaria) abrirParte(G_diaria.idx); } };
   window.IfniDiaria = { info: diaria, jugar() { G_diaria = diaria(); abrirParte(G_diaria.idx); } };
   window.IfniInstruccion = { jugar() { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === 'instruccion')); }, hecha: () => !!Progreso.P.instruido };
   window.Ifni2027 = { jugar(id) { G_diaria = null; abrirParte(MISIONES.findIndex(m => m.id === (id || 'ifni2027'))); } };
@@ -2031,7 +2040,8 @@
     if (inf) { const o = G.ola || 0, kr = m.rec || 'ultima', rec = o > (PP[kr] || 0); if (rec) PP[kr] = o; Progreso.guardar(); extra = G.ganada ? '<p><b>¡Puesto defendido!</b> Has rechazado las ' + o + ' oleadas.</p>' : '<p><b>' + (rec && o ? '¡Nuevo récord! ' : '') + 'Has aguantado ' + o + ' oleadas' + (m.fases[0].olas ? ' de ' + m.fases[0].olas : '') + '.</b> Tu récord: ' + (PP[kr] || 0) + '.</p>'; }
     else if (ok) {
       extra = cierreComun(m, datosR()).html;
-      if (G.diaria) { const D = PP.diaria || {}; if (!(D.dia === G.diaria.dia && D.hecha)) { const R = PP.racha || { n: 0, dia: '' }; R.n = R.dia === fechaDia(-1) ? R.n + 1 : 1; R.dia = G.diaria.dia; PP.racha = R; const pr = Progreso.PREMIOS_RACHA[(R.n - 1) % 7]; PP.diaria = { dia: G.diaria.dia, hecha: true }; PP.pts += pr.pts; PP.oro += pr.oro; extra += '<p><b>Orden del día cumplida</b> (día ' + ((R.n - 1) % 7 + 1) + ' de 7 de tu racha): +₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro + '</p>'; } }
+      if (G.diaria && G.diaria.semanal) { const S = PP.semanal || {}; if (!(S.sem === G.diaria.dia && S.hecha)) { PP.semanal = { sem: G.diaria.dia, hecha: true, n: (S.n || 0) + 1 }; PP.pts += 9000; PP.oro += 6; extra += '<p><b>Reto de la semana cumplido:</b> +₧ 9.000 y ◆ 6</p>'; } }
+      else if (G.diaria) { const D = PP.diaria || {}; if (!(D.dia === G.diaria.dia && D.hecha)) { const R = PP.racha || { n: 0, dia: '' }; R.n = R.dia === fechaDia(-1) ? R.n + 1 : 1; R.dia = G.diaria.dia; PP.racha = R; const pr = Progreso.PREMIOS_RACHA[(R.n - 1) % 7]; PP.diaria = { dia: G.diaria.dia, hecha: true }; PP.pts += pr.pts; PP.oro += pr.oro; extra += '<p><b>Orden del día cumplida</b> (día ' + ((R.n - 1) % 7 + 1) + ' de 7 de tu racha): +₧ ' + pr.pts.toLocaleString('es-ES') + ' y ◆ ' + pr.oro + '</p>'; } }
       if (G_camp) {
         const c = CAMPANAS[G_camp.ci], nueva = !(PP.campanas || {})[c.id]; PP.campanas = PP.campanas || {}; PP.campanas[c.id] = 1; (PP.campProg = PP.campProg || {})[c.id] = 0; PP.pts += 300;
         let t = '<p><b>Campaña cumplida: ' + c.tit + '</b> · ' + c.etapas.length + ' etapas · ' + (G_camp.puntos + res.puntos).toLocaleString('es-ES') + ' puntos en total · premio de campaña ₧ 300</p>';
@@ -2804,7 +2814,7 @@
     G_camp = null; Snd.narrar(null);
     Snd.init(); misionIdx = i; const m = MISIONES[i];
     $('pDato').textContent = m.dato; $('pTit').textContent = m.tit;
-    $('pTxt').innerHTML = m.parte.map(p => '<p>' + p + '</p>').join('') + (G_diaria && G_diaria.idx === i ? '<p><b>Orden del día:</b> cúmplela ' + G_diaria.mod.t + '. Premio: ' + G_diaria.premio + '.</p>' : '') + (m.infinito ? '<p class="nota"><b>Tu récord:</b> ' + (Progreso.P[m.rec || 'ultima'] || 0) + ' oleadas</p>' : '<p class="nota"><b>Méritos (₧ 100 cada uno):</b> ' + meritos(m).map(x => x.t).join(' · ') + ((Progreso.P.mejorVet || {})[m.id] ? ' · <b>Tu mejor marca en Veterano:</b> ' + Progreso.P.mejorVet[m.id].toLocaleString('es-ES') : '') + '</p>');
+    $('pTxt').innerHTML = m.parte.map(p => '<p>' + p + '</p>').join('') + (G_diaria && G_diaria.idx === i ? '<p><b>' + (G_diaria.semanal ? 'Reto de la semana' : 'Orden del día') + ':</b> cúmplela ' + G_diaria.mod.t + (G_diaria.mod2 ? ' y ' + G_diaria.mod2.t : '') + '. Premio: ' + G_diaria.premio + '.</p>' : '') + (m.infinito ? '<p class="nota"><b>Tu récord:</b> ' + (Progreso.P[m.rec || 'ultima'] || 0) + ' oleadas</p>' : '<p class="nota"><b>Méritos (₧ 100 cada uno):</b> ' + meritos(m).map(x => x.t).join(' · ') + ((Progreso.P.mejorVet || {})[m.id] ? ' · <b>Tu mejor marca en Veterano:</b> ' + Progreso.P.mejorVet[m.id].toLocaleString('es-ES') : '') + '</p>');
     $('menu').hidden = true; $('parte').hidden = false; Snd.musica(true);
   }
   function alMenu() {

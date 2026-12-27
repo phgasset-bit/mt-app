@@ -925,10 +925,15 @@
     for (const c of G.tanques) {
       if (c.muerto) { c.humoT -= dt; if (c.humoT <= 0 && dist2D(c.pos, P.pos) < 260) { c.humoT = 0.35; particula(new V3(c.pos.x + rnd(-0.5, 0.5), c.pos.y + 2.2, c.pos.z + rnd(-0.5, 0.5)), 0x2a2622, rnd(1.6, 2.6), rnd(2.5, 4), 3, 0.3); } continue; }
       // objetivo: el jugador o el carro propio más cercano
-      let obj = P, md = dist2D(c.pos, P.pos); for (const a of G.carros || []) { const d = dist2D(c.pos, a.pos) * 1.25; if (d < md) { md = d; obj = a; } }
+      if (c.aTi == null || (c.aTiT -= dt) <= 0) { c.aTi = Math.random() < 0.55; c.aTiT = rnd(12, 20); } // la mitad del tiempo van a por ti aunque tengan un carro de apoyo más cerca
+      let obj = P, md = dist2D(c.pos, P.pos) * (c.aTi && G.m.carro ? 0.5 : 1); for (const a of G.carros || []) { const d = dist2D(c.pos, a.pos) * 1.25; if (d < md) { md = d; obj = a; } }
       const dx = obj.pos.x - c.pos.x, dz = obj.pos.z - c.pos.z, d = Math.hypot(dx, dz);
       let dy = Math.atan2(-dx, -dz) - c.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283;
-      const v = d > c.para ? (Math.abs(dy) < 0.6 ? 4.5 : 1.2) : 0; if (v) c.yaw += clamp(dy, -dt * 0.5, dt * 0.5);
+      let v = d > c.para ? (Math.abs(dy) < 0.6 ? 4.5 : 1.2) : 0;
+      if (!v && !c.lento && G.m.carro) { // a distancia de tiro no se quedan clavados: cambian de posición en diagonal entre disparo y disparo
+        c.manT = (c.manT == null ? rnd(1, 4) : c.manT) - dt; if (c.manT <= 0) { c.manT = rnd(7, 11); c.mov = rnd(3.5, 5.5); c.lado = Math.random() < 0.5 ? -1 : 1; }
+        if (c.mov > 0) { c.mov -= dt; dy = Math.atan2(-dx, -dz) + c.lado * (d < c.para * 0.75 ? 1.75 : 1.15) - c.yaw; while (dy > Math.PI) dy -= 6.283; while (dy < -Math.PI) dy += 6.283; v = Math.abs(dy) < 0.7 ? 4.2 : 1.6; } }
+      if (v) c.yaw += clamp(dy, -dt * 0.6, dt * 0.6);
       c.vel += (v - c.vel) * Math.min(1, dt * 1.2); c.pos.x -= Math.sin(c.yaw) * c.vel * dt; c.pos.z -= Math.cos(c.yaw) * c.vel * dt; World.colisiona(c.pos, 2.1);
       const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hA = H(c.pos.x - sy * 2.2, c.pos.z - cy * 2.2), hB = H(c.pos.x + sy * 2.2, c.pos.z + cy * 2.2);
       c.pos.y = (hA + hB) / 2; c.g.position.copy(c.pos); c.g.rotation.set(Math.atan2(hA - hB, 4.4), c.yaw, 0, 'YXZ');
@@ -937,11 +942,11 @@
       c.torre.rotation.y += clamp(dt2, -dt * 0.9, dt * 0.9);
       c.t -= dt;
       if (c.t <= 0 && Math.abs(dt2) < 0.07 && d < 260 && !P.muerto) {
-        c.t = rnd(9, 13) / Math.min(1.3, AJ.dif) * (c.lento ? 1.6 : 1);
+        c.t = (G.m.carro && !c.lento ? rnd(5.5, 8) : rnd(9, 13)) / Math.min(1.3, AJ.dif) * (c.lento ? 1.6 : 1);
         c.g.updateMatrixWorld(true); const b = c.boca.clone().applyMatrix4(c.cuna.matrixWorld);
         const disp = obj === P ? (Math.abs(G.carro ? G.carro.vel : 0) > 2.5 ? 13 : 6.5) + d * 0.02 : 7, fin = new V3(obj.pos.x + rnd(-disp, disp), 0, obj.pos.z + rnd(-disp, disp)); fin.y = H(fin.x, fin.z) + 0.3;
         const dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L);
-        Snd.explosion(dist2D(c.pos, P.pos) * 0.6, panDe(c.pos)); particula(b, 0xffe2a0, 3, 0.14, 1.5, 0, true); for (let i = 0; i < 4; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2), 2, 0.6);
+        Snd.explosion(dist2D(c.pos, P.pos) * 0.6, panDe(c.pos)); particula(b, 0xffe2a0, 5.5, 0.2, 1.5, 0, true); for (let i = 0; i < 4; i++) particula(b.clone().addScaledVector(dir, rnd(0.5, 3)), 0xb9ab95, rnd(1.5, 3), rnd(1.2, 2), 2, 0.6);
         const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(4, 4, 3); m.position.copy(b); m.lookAt(fin); scene.add(m);
         G.proy.push({ tipo: 'obusE', m, v: dir.multiplyScalar(240), t: L / 240, fin, de: c.pos.clone() });
       }

@@ -846,6 +846,12 @@
     for (const j of cazasVivos()) { _v.copy(j.pos).sub(_o); const d = _v.length(); if (d > 750) continue; const a = Math.acos(clamp(_v.dot(_f) / d, -1, 1)); if (a < ma) { ma = a; mejor = j; } }
     return mejor;
   }
+  function blancoTierra() { // misil aire-tierra del caza moderno: el blanco de la fase más cercano a la cruz, dentro de un cono amplio
+    if (!G.m.moderno || !G.fase || G.fase.tipo !== 'take') return null;
+    cam.updateMatrixWorld(); cam.getWorldPosition(_o); _f.set(0, 0, -1).applyQuaternion(cam.quaternion); let mejor = null, ma = 0.6;
+    for (const e of World.blancosDe(G.fase)) { if (G.proy.some(q => q.bl === e)) continue; _v.set(e.x - _o.x, H(e.x, e.z) + 2 - _o.y, e.z - _o.z); const d = _v.length(); if (d > 1300 || d < 60) continue; const a = Math.acos(clamp(_v.dot(_f) / d, -1, 1)); if (a < ma) { ma = a; mejor = e; } }
+    return mejor;
+  }
   function derribarCazaE(j, jug) {
     j.hp = 0; j.cae = 5; j.m.children.forEach(o => { if (o.isSprite) o.visible = false; }); explosionFx(j.pos); Snd.explosion(j.pos.distanceTo(P.pos) * 0.4, panDe(j.pos));
     if (jug) { G.derribos = (G.derribos || 0) + 1; marcaImpacto(true); cartel('¡DERRIBADO!'); }
@@ -1558,6 +1564,7 @@
     if (G.faseI > 0 && !G.caza && !G.carro && !G.rescate) { let dado = false; ARMAS.forEach(a => { const m = Math.round(resIni(a) * 0.6); if (a.res < m) { a.res = m; dado = true; } }); if (dado) { G.avisoMun = 0; setTimeout(() => G && aviso('Reparto de munición', 2.5), 2500); } }
     G.faseT = 0; G.disparada = false; G.asalto = false; G.avisoEnemigo = false; G.desborde = 0; G.morteroT = rnd(16, 24); G.contraHecho = false;
     G.carav = null; G.mortero = null;
+    if (G.caza && G.m.moderno && f.tipo === 'take') { G.caza.cohetes = Math.max(G.caza.cohetes, 12); G.caza.mun = Math.max(G.caza.mun, 300); G.caza.sinT = null; setTimeout(() => G && G.fase === f && aviso('Misiles aire-tierra: lleva la cruz hacia un blanco marcado y pulsa MISIL, se guía solo', 6), 3000); }
     if (G.anillo) { scene.remove(G.anillo); G.anillo = null; }
     if (f.tipo === 'carros') crearCarrosE(f);
     if (f.tipo === 'cazas') crearCazasE(f);
@@ -2313,7 +2320,10 @@
       const pide = G.cohetePed || (teclas.Space && !C.spc); C.spc = !!teclas.Space; G.cohetePed = false;
       if (pide) {
         if (C.cohetes <= 0) aviso('No quedan cohetes', 1.5); else {
-          const jm = G.cazasE ? blancoMisil() : null;
+          const jm = G.cazasE ? blancoMisil() : null, bt = jm ? null : blancoTierra();
+          if (bt) { C.cohetes--; G.tiros++; const fin = new V3(bt.x, H(bt.x, bt.z) + 1.5, bt.z), b = C.pos.clone(), dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L || 1);
+            const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(5, 5, 2.5); m.position.copy(b); m.lookAt(fin); scene.add(m);
+            G.proy.push({ tipo: 'obus', m, v: dir.multiplyScalar(300), t: L / 300, fin, jug: true, r: 13, estela: true, bl: bt }); Snd.silbido(0); aviso('Misil al blanco · quedan ' + C.cohetes, 1.5); } else
           if (jm) { C.cohetes--; G.tiros++; const m = new THREE.Mesh(geoTraza, matTraza); m.scale.set(5, 5, 2.5); m.position.copy(C.pos); scene.add(m); G.proy.push({ tipo: 'misil', m, obj: jm, t: 7 }); Snd.silbido(0); aviso('Misil fuera · quedan ' + C.cohetes, 1.5); } else {
           C.cohetes--; G.tiros++; apunta(); const fin = _ap.clone(), lado = C.cohetes % 2 ? 3 : -3;
           const b = C.pos.clone().add(new V3(Math.cos(C.yaw) * lado, -0.4, -Math.sin(C.yaw) * lado)), dir = fin.clone().sub(b), L = dir.length(); dir.divideScalar(L || 1);
@@ -2430,7 +2440,7 @@
         if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); Snd.explosion(dist2D(p.fin, P.pos) * 0.5, panDe(p.fin)); if (dist2D(p.fin, P.pos) < 4.5) { herir(P, 80, p.de, false, false, 'contracarro'); G.temblor = 1; } }
         continue;
       }
-      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.estela && Math.random() < dt * 45) particula(p.m.position.clone(), 0xd8d0c0, 0.8, 0.9, 1.8, 0.2); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explotar(p.fin, p.r || 11, p.l || 5, true, !!p.solo); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 5.5 ? 2 : 1, p.jug); } } continue; }
+      if (p.tipo === 'obus') { p.m.position.addScaledVector(p.v, dt); if (p.estela && Math.random() < dt * 45) particula(p.m.position.clone(), 0xd8d0c0, 0.8, 0.9, 1.8, 0.2); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); if (p.bl && p.bl.vida > 0) { G.aciertos++; derrumbes(World.danar(p.fin, 9, 3)); } explotar(p.fin, p.r || 11, p.l || 5, true, !!p.solo); for (const c of tanquesVivos()) { const dc = dist2D(c.pos, p.fin); if (p.jug ? dc < 7 : dc < 5) danoTanque(c, p.jug && dc < 5.5 ? 2 : 1, p.jug); } } continue; }
       if (p.tipo === 'misil') { const j = p.obj; _v.copy(j.pos).sub(p.m.position); const L = _v.length(); p.m.lookAt(j.pos); p.m.position.addScaledVector(_v, Math.min(1, 230 * dt / (L || 1))); if (Sierra.estado) Sierra.estela(p.m.position, 2); else if (Math.random() < dt * 40) particula(p.m.position.clone(), 0xe8e0d0, 1.2, 0.9, 1.6, 0.2); if (j.hp <= 0 || p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); } else if (L < 9) { scene.remove(p.m); G.proy.splice(i, 1); derribarCazaE(j, true); } continue; }
       if (p.tipo === 'obusE') { p.m.position.addScaledVector(p.v, dt); if (p.t <= 0) { scene.remove(p.m); G.proy.splice(i, 1); explosionFx(p.fin); polvo(p.fin, 2, 1); const dj = dist2D(p.fin, P.pos); Snd.explosion(dj * 0.5, panDe(p.fin)); G.temblor = Math.max(G.temblor, clamp(1.2 - dj / 30, 0, 1)); if (dj < 5.5) herir(P, dj < 2.5 ? 55 : 30, p.de, false, false, 'contracarro'); } continue; }
       p.v.y -= 9.8 * dt; p.m.position.addScaledVector(p.v, dt);
